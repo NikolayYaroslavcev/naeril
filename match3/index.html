@@ -442,6 +442,13 @@ function chooser(id) {
 }
 
 function finale() {
+  // Тизер «В следующей главе…» – один раз, перед последними словами главы.
+  if (VILLAGE.teaser && s.teased !== CHAPTER) {
+    s.teased = CHAPTER;
+    s.queue.push(...VILLAGE.teaser);
+    save();
+    return talk(currentPlace(s));
+  }
   $('panel').innerHTML = `<div id="text"></div>
     ${TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].leave}</button>` : ''}<button id="stay" class="plain">Остаться в деревне</button>`;
   $('text').textContent = VILLAGE.finale;
