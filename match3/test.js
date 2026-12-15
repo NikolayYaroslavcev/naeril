@@ -63,7 +63,7 @@ if (process.argv[2] === 'balance') {
 }
 
 const board = (rows) => {
-  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
+  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', e: 'враг', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
   return rows.join('').split('').map((c) => g3.piece(key[c]));
 };
 // Фон без единого ряда: соседние фишки всегда разные.
@@ -189,6 +189,7 @@ test('цели уровней выполнимы: помех и тумана н�
     assert.equal((level.goals['бродяга'] || 0), map.split('w').length - 1, `бродяга ${n + 1}`);
     assert.equal((level.goals['находка'] || 0), map.split('d').length - 1, `находка ${n + 1}`);
     assert.equal((level.goals['колокол'] || 0), map.split('b').length - 1, `колокол ${n + 1}`);
+    assert.equal((level.goals['враг'] || 0), (map.split('e').length - 1) * (level.enemy?.hp || 0), `враг ${n + 1}`);
     Object.keys(level.goals).filter((k) => g3.COLORS.includes(k)).forEach((k) => assert.ok(g3.COLORS.indexOf(k) < level.colors));
   });
 });
@@ -327,4 +328,31 @@ test('неуспокоенный колокол раз в RING ходов пер
   assert.deepEqual([...column()].sort(), [...before].sort());
   const calm = make(put(plain(), 0, 'лкBялко'));
   for (let k = 0; k < g3.RING * 2; k++) assert.deepEqual(g3.ring(calm), []);
+});
+
+// Враг с запасом сил hp на клетке i: на фоне board() фишка 'враг' без сил, их ставим здесь.
+const withFoe = (g, i, hp, every = 99) => { g.cells[i] = { ...g.cells[i], hp, every, ring: every }; return g; };
+
+test('враг: ряд вплотную снимает 1 силу, стрела – 2, без сил враг уходит и бой выигран', () => {
+  const g = withFoe(make(put(put(plain(), 7, 'ккгeяол'), 6, 'оякогло'), { goals: { враг: 3 } }), 52, 3);
+  assert.equal(g3.play(g, 52, 53), null); // двигать врага нельзя
+  assert.equal(g3.play(g, 44, 51).find((f) => f.type === 'clear').goals['враг'], 2);
+  const arrow = withFoe(make(put(plain(), 3, 'ког-eко'), { goals: { враг: 3 } }), 25, 3);
+  assert.equal(g3.play(arrow, 24, 24).find((f) => f.type === 'clear').goals['враг'], 1);
+  const last = withFoe(make(put(put(plain(), 7, 'ккгeяол'), 6, 'оякогло'), { goals: { враг: 1 } }), 52, 1);
+  g3.play(last, 44, 51);
+  assert.equal(last.cells.some((p) => p.kind === 'враг'), false);
+  assert.equal(g3.status(last), 'win');
+});
+
+test('враг раз в every ходов ставит терновник рядом с собой, копии поля не трогает', () => {
+  const g = withFoe(make(put(plain(), 3, 'когeлко')), 24, 1, 2);
+  const shared = [...g.cells];
+  assert.deepEqual(g3.attack(g), []);
+  assert.equal(shared[24].ring, 2);
+  const [[from, to]] = g3.attack(g);
+  assert.equal(from, 24);
+  assert.ok([17, 23, 25, 31].includes(to));
+  assert.equal(g.cells[to].kind, 'терновник');
+  assert.equal(g.cells[24].ring, 2);
 });

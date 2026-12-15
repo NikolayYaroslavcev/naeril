@@ -8,12 +8,15 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 // Помехи не двигаются игроком и снимаются рядом вплотную или взрывом. Голем просыпается от первого удара (голем1) и уходит от второго.
 // Бродяга после каждого хода переходит на соседнюю клетку. Находка – вещь в капле, снимается одним ударом, как терновник.
 // Колокол, как голем, снимается двумя ударами; пока его не успокоили (колокол1), он раз в RING ходов звенит и перемешивает свой столбец.
-const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1'];
-const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол' };
+// Враг (уровень-бой, level.enemy = { hp, every }): ряд вплотную снимает 1 силу, стрела и сфера – 2; цель «враг» – сумма сил.
+// Раз в every ходов враг ставит терновник на соседнюю фишку (щит); счётчик хода – то же поле ring, что у колокола.
+const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг'];
+const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг' };
 const TWO_HITS = { голем: 'голем1', колокол: 'колокол1' }; // первый удар меняет вид, цель двигает второй
 const RING = 4;
 let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
+const foe = ({ hp, every }) => ({ id: nextId++, kind: 'враг', hp, every, ring: every });
 const isColor = (p) => !!p && COLORS.includes(p.kind);
 const isSpecial = (p) => !!p && (p.kind.startsWith('ракета') || p.kind === 'бомба');
 const isBlocker = (p) => !!p && BLOCKERS.includes(p.kind);
@@ -25,7 +28,7 @@ const ALL = [...Array(SIZE).keys()];
 function createGame(level, rng = Math.random) {
   const map = (level.map || []).join('');
   const g = {
-    cells: ALL.map((i) => (ON_MAP[map[i]] ? piece(ON_MAP[map[i]]) : null)),
+    cells: ALL.map((i) => (map[i] === 'e' ? foe(level.enemy) : ON_MAP[map[i]] ? piece(ON_MAP[map[i]]) : null)),
     fog: ALL.filter((i) => map[i] === 'f'),
     goals: { ...level.goals },
     moves: level.moves,
@@ -104,10 +107,17 @@ function resolve(g, seeds, focus) {
     const matched = groups.flatMap((x) => x.cells);
     const hit = new Set([...seeds, ...matched]);
     if (!hit.size) return frames;
-    for (const i of hit) blast(g.cells[i], i).forEach((j) => hit.add(j));
+    const blasted = new Set();
+    for (const i of hit) blast(g.cells[i], i).forEach((j) => { hit.add(j); blasted.add(j); });
     for (const i of matched) ALL.filter((j) => near(i, j) && isBlocker(g.cells[j])).forEach((j) => hit.add(j));
 
     for (const i of hit) {
+      if (g.cells[i].kind === 'враг') {
+        const hp = Math.max(g.cells[i].hp - (blasted.has(i) ? 2 : 1), 0);
+        for (let k = hp; k < g.cells[i].hp; k++) count(g, 'враг');
+        g.cells[i] = hp ? { ...g.cells[i], hp } : null; // новый объект: копии поля делят фишки
+        continue;
+      }
       const woke = TWO_HITS[g.cells[i].kind];
       if (woke) {
         g.cells[i] = piece(woke);
@@ -175,6 +185,8 @@ function play(g, a, b) {
   if (status(g) === 'play' && wander(g)) frames.push(frame(g, 'wander'));
   const rang = status(g) === 'play' ? ring(g) : [];
   if (rang.length) frames.push({ ...frame(g, 'ring'), rang });
+  const struck = status(g) === 'play' ? attack(g) : [];
+  if (struck.length) frames.push({ ...frame(g, 'attack'), struck });
   if (status(g) === 'play' && !findMove(g)) {
     shuffle(g);
     frames.push(frame(g, 'shuffle'));
@@ -219,6 +231,24 @@ function ring(g) {
   return rang;
 }
 
+// Враги считают ходы; у кого счёт дошёл до нуля, тот ставит терновник на соседнюю цветную фишку, а если их нет – на любую.
+// Возвращает пары [где враг, куда лёг терновник].
+function attack(g) {
+  const struck = [];
+  for (const i of ALL.filter((k) => g.cells[k].kind === 'враг')) {
+    const left = g.cells[i].ring - 1;
+    g.cells[i] = { ...g.cells[i], ring: left || g.cells[i].every };
+    if (left > 0) continue;
+    const around = ALL.filter((j) => near(i, j) && isColor(g.cells[j]));
+    const places = around.length ? around : ALL.filter((j) => isColor(g.cells[j]));
+    if (!places.length) continue;
+    const j = places[Math.floor(g.rng() * places.length)];
+    g.cells[j] = piece('терновник');
+    struck.push([i, j]);
+  }
+  return struck;
+}
+
 function shuffle(g) {
   const places = ALL.filter((i) => isColor(g.cells[i]));
   for (let attempt = 0; ; attempt++) {
@@ -239,5 +269,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring, attack };
 }

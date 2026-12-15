@@ -130,6 +130,16 @@
   .p.hint .face { animation: hint .7s ease-in-out 3; }
   .p[data-ring]::after { content: attr(data-ring); position: absolute; right: 4%; bottom: 4%; min-width: 34%; border-radius: 9px; background: #2a1d12e0; color: #ffd98a; font: calc(var(--cell) * .26)/1.3 Alice, serif; text-align: center; pointer-events: none; }
   .p[data-ring="1"]::after { color: #fff3cf; background: #a8462ee8; }
+  /* Бой: портрет врага и полоска сил вместо счётчика цели; враг вздрагивает от удара и делает выпад, когда ставит терновник. */
+  .goal.foe { flex: 1 1 45%; gap: 6px; }
+  .goal.foe .face, #goals.many .goal.foe .face { width: 46px; height: 46px; filter: drop-shadow(0 0 6px #c0392b88); }
+  .goal.foe .bar { flex: 1; height: 12px; min-width: 70px; border-radius: 6px; background: #1a120c; box-shadow: inset 0 0 0 1px #6b4a2a, 0 0 0 1px #0008; overflow: hidden; }
+  .goal.foe .bar i { display: block; height: 100%; background: linear-gradient(#e0604a, #9c2d1f); transition: width .35s ease-out; }
+  .p[data-kind="враг"] .face img { filter: drop-shadow(0 0 calc(var(--cell) * .08) #d2452f); }
+  .face.hurt { animation: hurt .3s ease-out; }
+  @keyframes hurt { 25% { translate: -8% 0; filter: brightness(2) saturate(.4); } 55% { translate: 6% 0; } }
+  .face.strike { animation: strike .45s ease-in-out; }
+  @keyframes strike { 40% { scale: 1.25; filter: drop-shadow(0 0 8px #e0604a); } }
   .face.rang { animation: rang .45s ease-in-out; transform-origin: 50% 10%; }
   @keyframes rang { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 6deg; } }
   .p.born .face { animation: born .32s cubic-bezier(.34, 1.56, .64, 1); }
@@ -557,7 +567,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -568,8 +578,17 @@ let elements = new Map();
 
 const levelName = () => (s.inForest ? `${path(s).name.toLowerCase()}, «${path(s)[s.trail].title}»` : `${CHAPTER ? `${VILLAGE.name}, ` : ''}уровень ${s.level + 1}`);
 
+// Враг уровня-боя: { name, face, hp, every, says } в level.enemy; полоска сил – цель «враг» от начального запаса.
+let enemy = null;
+let enemyMax = 0;
+let taunt = 0;
+
 function startLevel() {
   g = s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
+  enemy = (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
+  FACES['враг'] = enemy?.face;
+  enemyMax = g.goals['враг'] || 0;
+  taunt = 0;
   elements = new Map();
   busy = false;
   picked = null;
@@ -585,8 +604,8 @@ function startLevel() {
   remind(s.level ? 8000 : 1200);
 }
 
-function tip(text) {
-  $('tip').innerHTML = text ? `<span><b>Наэриль:</b> ${text}</span>` : '';
+function tip(text, who = 'Наэриль') {
+  $('tip').innerHTML = text ? `<span><b>${who}:</b> ${text}</span>` : '';
 }
 
 // Первая ракета и первая бомба объясняются один раз за игру.
@@ -603,7 +622,9 @@ function explain() {
 function paint(f) {
   $('moves').innerHTML = `${f.moves}<small>ходов</small>`;
   $('goals').classList.toggle('many', Object.keys(f.goals).length > 3);
-  $('goals').innerHTML = Object.entries(f.goals).map(([k, n]) => `<div class="goal ${n ? '' : 'ok'}" data-k="${k}">${face(k)}${n || '<img class="ico" src="img/i_ok.webp" alt="готово">'}</div>`).join('');
+  $('goals').innerHTML = Object.entries(f.goals).map(([k, n]) => (k === 'враг'
+    ? `<div class="goal foe" data-k="враг" title="${enemy.name}">${face(k)}<span class="bar" role="meter" aria-label="Силы врага" aria-valuemin="0" aria-valuemax="${enemyMax}" aria-valuenow="${n}"><i style="width:${(n / enemyMax) * 100}%"></i></span>${n}</div>`
+    : `<div class="goal ${n ? '' : 'ok'}" data-k="${k}">${face(k)}${n || '<img class="ico" src="img/i_ok.webp" alt="готово">'}</div>`)).join('');
   let flyers = 0;
   const collect = (kind, el) => { if ((wanted[kind] || 0) > 0 && flyers++ < 8) fly(kind, el); };
   document.querySelectorAll('.fog').forEach((el) => {
@@ -643,6 +664,7 @@ function paint(f) {
     }
     el.dataset.i = i;
     if (p.ring) el.dataset.ring = p.ring; // ходов до звона
+    if (p.hp) { if (el.dataset.hp > p.hp) hurt(el, i); el.dataset.hp = p.hp; } // враг устоял после удара и вздрагивает
     if (isNew && f.type === 'fall') return fresh.push([el, i]);
     el.style.transform = at(i);
   });
@@ -656,7 +678,7 @@ function paint(f) {
     const kind = el.dataset.kind;
     flash(kind, Number(el.dataset.i));
     bits(kind, Number(el.dataset.i));
-    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), /голем|колокол/.test(kind) ? 1.8 : 1.3, 380);
+    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), /голем|колокол|враг/.test(kind) ? 1.8 : 1.3, 380);
     collect({ голем1: 'голем', колокол1: 'колокол', голем: '', колокол: '' }[kind] ?? kind, el); // первый удар по голему и колоколу цель не двигает
     el.classList.add('gone');
     setTimeout(() => el.remove(), 200);
@@ -667,7 +689,7 @@ function paint(f) {
 
 // Сок поля: искры от снятых фишек, полёт к цели, тряска от взрывов, слова за цепочки.
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a', находка: '#9fd8e8', колокол: '#c98b4a', колокол1: '#c98b4a' };
+const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a', находка: '#9fd8e8', колокол: '#c98b4a', колокол1: '#c98b4a', враг: '#7a9a3c' };
 let wanted = {};
 let impact = 0;
 
@@ -733,6 +755,12 @@ function shakeStep(now) {
   shaking = k ? requestAnimationFrame(shakeStep) : 0;
 }
 
+function hurt(el, i) {
+  puff('spark', i, 1.6, 380, 'bright');
+  const look = el.firstElementChild;
+  look.classList.remove('hurt'); look.offsetWidth; look.classList.add('hurt');
+}
+
 function say(text) {
   if (calm()) return;
   const el = document.createElement('div');
@@ -743,7 +771,7 @@ function say(text) {
 }
 
 // Нарисованный эффект на клетке i: size – в клетках, вспыхивает и тает.
-const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring' };
+const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring', враг: 'dust' };
 function puff(name, i, size = 1.4, ms = 420, cls = '') {
   if (calm()) return;
   const el = document.createElement('img');
@@ -809,6 +837,16 @@ async function move(a, b) {
           look.classList.remove('rang'); look.offsetWidth; look.classList.add('rang');
         });
       }
+      if (f.type === 'attack') {
+        sounds.boom();
+        shake(0.35);
+        f.struck.forEach(([from, to]) => {
+          puff('thorns', to, 1.8, 520);
+          const look = elements.get(f.cells[from].id).firstElementChild;
+          look.classList.remove('strike'); look.offsetWidth; look.classList.add('strike');
+        });
+        if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
+      }
       if (f.type === 'clear') {
         if (f.cells.filter((p) => !p).length >= 7) sounds.boom();
         sounds.match(chain++);
@@ -817,7 +855,7 @@ async function move(a, b) {
         if (chain === 5) say('Чудесно!');
         if (chain === 7) say('Волшебно!');
       }
-      await wait(f.type === 'clear' ? 190 + impact : f.type === 'fall' ? Math.max(falling, 120) + 50 : f.type === 'ring' ? 450 : 200);
+      await wait(f.type === 'clear' ? 190 + impact : f.type === 'fall' ? Math.max(falling, 120) + 50 : f.type === 'ring' || f.type === 'attack' ? 450 : 200);
       impact = 0;
     }
     game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
@@ -849,7 +887,7 @@ function remind(delay = 8000) {
 function finish() {
   const won = status(g) === 'win';
   const name = levelName();
-  const left = Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `${k} ${x}`).join(', ');
+  const left = Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `${k === 'враг' ? 'силы врага' : k} ${x}`).join(', ');
   const forest = s.inForest;
   if (forest) finishForestLevel(s, won);
   else finishLevel(s, won, g.got);
@@ -857,7 +895,7 @@ function finish() {
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${enemy ? 'Враг бежит. ' : ''}${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
     : `<img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2><p>Не хватило: ${left}</p>${offerAd() ? '<button id="extra">Посмотреть ролик: +5 ходов</button>' : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
@@ -943,7 +981,7 @@ showTitle();
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
-[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'spark', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>
 </body>
 </html>

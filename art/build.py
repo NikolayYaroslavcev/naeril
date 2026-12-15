@@ -84,6 +84,9 @@ ITEMS["54"] = {"forge0": (101, 13, 299, 228, 300), "forge1": (485, 13, 714, 228,
                "tongue0": (103, 241, 296, 442, 160), "tongue1": (503, 241, 698, 442, 160), "tongue2": (899, 240, 1100, 444, 160),
                "door0": (96, 456, 304, 671, 260), "door1": (495, 456, 705, 671, 260), "door2": (896, 456, 1104, 671, 260),
                "bell_new": (111, 685, 288, 891, 240), "bell_old": (500, 685, 700, 890, 240), "ladle": (887, 696, 1114, 879, 220)}
+# Пепельная орда (лист без номера: номера 55–109 заняты промптами), python build.py orcs_a
+ITEMS["orcs_a"] = {"gob": (103, 130, 369, 434, 0), "orc": (461, 49, 765, 434, 0), "shaman": (814, 81, 1123, 434, 0),
+                   "troll": (60, 477, 385, 863, 0), "chief": (445, 467, 732, 868, 0), "skarn": (835, 472, 1069, 868, 0)}
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
 
@@ -118,8 +121,13 @@ def trim(im):
     return im.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
 
 
+def sheet(path):
+    name = os.path.basename(path)
+    return name[:2] if name[:2].isdigit() else name.split(".")[0]
+
+
 def build(path):
-    num = os.path.basename(path)[:2]
+    num = sheet(path)
     im = Image.open(path).convert("RGB")
     if num == "01":
         im.resize((1080, 1920), Image.LANCZOS).save(os.path.join(OUT, "title.jpg"), quality=82, optimize=True, progressive=True)
@@ -155,6 +163,6 @@ def build(path):
     print(os.path.basename(path))
 
 
-for f in sorted(glob.glob(os.path.join(ART, "[0-9][0-9]_*.jpeg"))):
-    if len(sys.argv) == 1 or os.path.basename(f)[:2] in sys.argv[1:]:
+for f in sorted(glob.glob(os.path.join(ART, "[0-9][0-9]_*.jpeg")) + glob.glob(os.path.join(ART, "orcs_*.jpeg"))):
+    if len(sys.argv) == 1 or sheet(f) in sys.argv[1:]:
         build(f)
