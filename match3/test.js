@@ -50,11 +50,14 @@ if (process.argv[2] === 'balance') {
     const rate = (bot) => {
       const games = Array.from({ length: N }, (_, i) => runLevel(n, i + 1, bot));
       const won = games.filter((g) => g3.status(g) === 'win');
-      return [Math.round((won.length / N) * 100), won.length ? (won.reduce((a, g) => a + g.moves, 0) / won.length).toFixed(1) : '-'];
+      const lost = games.filter((g) => g3.status(g) !== 'win').map(left);
+      // Нехватка при проигрыше: сколько фишек цели не добрал; «почти» – не хватило 1–3 (к месту ролик за +5 ходов).
+      const short = lost.length ? `не хватило ${(lost.reduce((a, b) => a + b, 0) / lost.length).toFixed(1)}, почти ${Math.round((lost.filter((x) => x <= 3).length / lost.length) * 100)}%` : '';
+      return [Math.round((won.length / N) * 100), won.length ? (won.reduce((a, g) => a + g.moves, 0) / won.length).toFixed(1) : '-', short];
     };
-    const [c, spare] = rate(careful);
-    const [r] = rate(random);
-    console.log(`${n + 1}\tходов ${level.moves}\tвнимательный ${c}% (остаток ${spare})\tслучайный ${r}%`);
+    const [c, spare, short] = rate(careful);
+    const [r, , rshort] = rate(random);
+    console.log(`${n + 1}\tходов ${level.moves}\tвнимательный ${c}% (остаток ${spare}${short && '; ' + short})\tслучайный ${r}%${rshort && ' (' + rshort + ')'}`);
   });
   return;
 }
