@@ -5,8 +5,9 @@ const g3 = require('./game.js');
 const st = require('./story.js');
 const fo = require('./forest.js');
 const hill = st.CHAPTERS[1].levels;
-const LEVELS = [...st.LEVELS, ...fo.TRAIL.filter((x) => x.level).map((x) => x.level), ...hill]; // 14–17 – лес, 18–30 – Ветряной Холм
-const FIRST = [0, LEVELS.length - hill.length]; // номер первого уровня главы в LEVELS
+const trailLevels = (t) => t.filter((x) => x.level).map((x) => x.level);
+const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1])]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал
+const FIRST = [0, st.LEVELS.length + trailLevels(fo.TRAILS[0]).length]; // номер первого уровня главы в LEVELS
 const chapterState = (n) => { const s = st.newState(); if (n) st.startChapter(s, n); return s; };
 
 function seeded(seed) {
@@ -245,14 +246,16 @@ test('новая глава: уровни и искры с нуля, выбор�
   st.newState();
 });
 
-test('лесная тропа проходится при любом выборе, подарок действует до победы', () => {
-  for (const option of [0, 1]) {
-    const s = st.newState();
+test('каждая тропа проходится при любом выборе, подарок действует до победы', () => {
+  for (const [ch, TRAIL] of fo.TRAILS.entries()) for (const option of [0, 1]) {
+    const s = chapterState(ch);
+    const queued = s.queue.length;
     fo.enterForest(s);
     fo.enterForest(s); // повторный вход не сбрасывает путь и не дублирует реплики
-    assert.equal(s.queue.length, st.newState().queue.length + fo.TRAIL[0].intro.length);
-    while (s.trail < fo.TRAIL.length - 1) {
-      const stop = fo.TRAIL[s.trail];
+    assert.equal(s.queue.length, queued + TRAIL[0].intro.length);
+    assert.equal(fo.path(s), TRAIL);
+    while (s.trail < TRAIL.length - 1) {
+      const stop = TRAIL[s.trail];
       if (stop.choices) {
         fo.choose(s, option);
         assert.ok(fo.GIFTS[s.gift]);
@@ -269,5 +272,18 @@ test('лесная тропа проходится при любом выбор�
       fo.finishForestLevel(s, true);
       assert.deepEqual([s.gift, s.trail], [undefined, trail + 1]);
     }
+    assert.ok(TRAIL.end.text && TRAIL.go && TRAIL.leave);
   }
+});
+
+// Пройденный лес из главы 1 не мешает выйти на перевал в главе 2: путь начинается заново.
+test('тропа прошлой главы сбрасывается в новой главе', () => {
+  const s = st.newState();
+  fo.enterForest(s);
+  Object.assign(s, { trail: 7, gift: 'ходы' });
+  st.startChapter(s, 1);
+  fo.enterForest(s);
+  assert.deepEqual([s.trail, s.trailOf, s.gift], [0, 1, undefined]);
+  assert.equal(s.queue.at(-1)[1], fo.TRAILS[1][0].intro.at(-1)[1]);
+  st.newState();
 });

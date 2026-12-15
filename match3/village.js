@@ -52,20 +52,25 @@ function drawPlace(place, look, extra) {
 }
 
 // Карта тропы: очищенные камни светятся, Мох сидит на текущей остановке.
-const STOPS = [[410, 972], [515, 866], [255, 752], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]];
+const STOPS = [
+  [[410, 972], [515, 866], [255, 752], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]],
+  [[413, 997], [289, 798], [344, 674], [509, 550], [440, 481], [481, 330], [385, 261], [413, 206]],
+];
+const MAPS = ['map', 'map2'];
 function drawTrail(now) {
-  const points = STOPS.map(([x, y], i) => {
+  const trail = path(s), stops = STOPS[s.trailOf || 0];
+  const points = stops.map(([x, y], i) => {
     const k = 0.55 + y / 2000;
-    if (TRAIL[i].level) return `${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
-    if (!TRAIL[i].choices) return '';
+    if (trail[i].level) return `${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
+    if (!trail[i].choices) return '';
     return `<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
   }).join('');
-  const [x, y] = STOPS[now];
+  const [x, y] = stops[now];
   const k = 0.55 + y / 2000;
-  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта лесной тропы"><image href="img/map.webp" width="825" height="1100"/>${points}${pic('moh', x + (TRAIL[now].level ? (now ? 70 : -70) * k : 0), y + 24 * k, 96 * k)}</svg>`;
+  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта: ${trail.name}"><image href="img/${MAPS[s.trailOf || 0]}.webp" width="825" height="1100"/>${points}${pic('moh', x + (trail[now].level ? (now ? 70 : -70) * k : 0), y + 24 * k, 96 * k)}</svg>`;
 }
 
 // Встреча крупным планом.
 function drawMeeting(name, back = 'meeting', w = 88) {
-  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${TRAIL[s.trail].title}"><image href="img/${back}.webp" width="400" height="300"/>${name ? pic(name, w > 100 ? 280 : 240, w > 100 ? 290 : 264, w) : ''}${pic('moh', 140, 278, 62)}</svg>`;
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${path(s)[s.trail].title}"><image href="img/${back}.webp" width="400" height="300"/>${name ? pic(name, w > 100 ? 280 : 240, w > 100 ? 290 : 264, w) : ''}${pic('moh', 140, 278, 62)}</svg>`;
 }
