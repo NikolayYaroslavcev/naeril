@@ -63,12 +63,19 @@
   .quest { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
   .quest p { font-size: 14px; color: var(--dim); }
   .quest button { grid-column: 2; grid-row: 1 / 3; padding: 8px 14px; }
-  .quest meter { width: 100%; height: 10px; }
+  .quest meter { width: 100%; height: 10px; margin-top: 4px; appearance: none; border: 0; border-radius: 5px; background: #1a120c; box-shadow: inset 0 0 0 1px #6b4a2a; }
+  .quest meter::-webkit-meter-bar { background: #1a120c; border: 0; border-radius: 5px; box-shadow: inset 0 0 0 1px #6b4a2a; }
+  .quest meter::-webkit-meter-optimum-value { background: linear-gradient(#f6d27a, #c98a2b); border-radius: 5px; }
+  .quest meter::-moz-meter-bar { background: linear-gradient(#f6d27a, #c98a2b); border-radius: 5px; }
   #who { color: var(--lamp); min-height: 1.4em; }
   #text { font-size: 20px; flex: 1; white-space: pre-line; overflow-y: auto; }
   #talk { flex: 1; min-height: 0; display: flex; gap: 10px; }
   #talk > div { flex: 1; min-height: 0; display: flex; flex-direction: column; color: #2b2217; border: 16px solid transparent; border-image: url(img/dialog.webp) 56 fill / 16px stretch; padding: 0 4px; }
   #talk #who { color: #7a4a12; }
+  /* Рассказчик (реплика без имени): текст посередине пергамента. */
+  #talk.narr #who { display: none; }
+  #talk.narr > div { justify-content: center; text-align: center; }
+  #talk.narr #text { flex: 0 1 auto; font-size: 22px; padding: 0 6px; }
   #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
   @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
   #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
@@ -165,6 +172,8 @@
   #talk.fresh > img, #talk.fresh #who { animation: speaker .4s cubic-bezier(.2, .8, .3, 1); }
   @keyframes line { from { opacity: 0; translate: 0 6px; } }
   @keyframes speaker { from { opacity: 0; translate: 16px 0; } }
+  #places .here { fill: #ffd98a33; stroke: #ffd98a; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: here 1.6s ease-in-out infinite; }
+  @keyframes here { 50% { opacity: .35; scale: 1.15; } }
   #places .walker { transition: transform 1.2s cubic-bezier(.45, 0, .3, 1); }
   .glow { position: fixed; mix-blend-mode: screen; pointer-events: none; z-index: 5; translate: -50% -50%; }
   @keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
@@ -173,14 +182,15 @@
   #result .plaque.lose { animation: none; }
   @keyframes spark { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.25); } }
   #sparks.plus { animation: hint .5s ease-in-out 2; }
-  #result > div { position: relative; animation: rise .38s cubic-bezier(.2, .8, .3, 1); width: calc(var(--wide) - 48px); background: var(--moss); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  #result > div { position: relative; animation: rise .38s cubic-bezier(.2, .8, .3, 1); width: calc(var(--wide) - 48px); color: #2b2217; border: 18px solid transparent; border-image: url(img/dialog.webp) 56 fill / 18px stretch; padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+  #result h2 { color: #7a4a12; }
   dialog { margin: auto; max-width: 420px; width: calc(100% - 24px); background: var(--moss); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
   dialog::backdrop { background: #0009; }
   dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
   /* Вытянутые телефоны (уже 1:2): место почти квадратное, сверху видно небо (фон *_tall в village.js); пергамент реплики не растягивается до кнопки. */
   @media (max-aspect-ratio: 1/2) { #places:has(.tall) { height: min(calc(var(--wide) - 24px), 44dvh); } #talk { flex: 0 1 40dvh; } #talk + button { margin-top: auto; } }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
 </style>
 </head>
 <body>
@@ -210,7 +220,7 @@
 <dialog id="reportBox">
   <p>Отчёт хранится только на этом устройстве. Скопируйте его и отправьте автору.</p>
   <textarea readonly aria-label="Отчёт"></textarea>
-  <div class="row"><button id="copy">Скопировать</button><button id="close" class="plain">Закрыть</button></div>
+  <div class="row"><button id="copy">Скопировать</button><button id="close" class="plain" autofocus>Закрыть</button></div>
 </dialog>
 
 <script src="game.js"></script>
@@ -430,9 +440,12 @@ function showTitle() {
 }
 $('report').onclick = showReport;
 $('menu').onclick = () => { save(); showTitle(); };
+let back = false; // «вернулся» – раз за запуск, а не после каждого выхода в меню
 $('start').onclick = () => {
   s.last = 0;
-  log(s.log.length ? 'вернулся в игру' : 'начал игру');
+  if (!s.log.length) log('начал игру');
+  else if (!back) log('вернулся в игру');
+  back = true;
   showVillage();
 };
 let sure = false;
@@ -488,7 +501,7 @@ function talk(place) {
   }
   const fresh = who !== lastWho;
   lastWho = who;
-  $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
+  $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''} ${who ? '' : 'narr'}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
   $('who').textContent = who;
   $('text').textContent = text;
   $('next').onclick = () => {

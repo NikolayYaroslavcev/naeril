@@ -101,9 +101,10 @@ function drawTrail(now, from = null) {
   const trail = path(s), stops = STOPS[s.trailOf || 0];
   const points = stops.map(([x, y], i) => {
     const k = 0.55 + y / 2000;
-    if (trail[i].level) return `${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
+    const here = i === now ? `<circle class="here" cx="${x}" cy="${y - (trail[i].level ? 10 : 0) * k}" r="${(trail[i].level ? 60 : 34) * k}"/>` : ''; // куда идти сейчас
+    if (trail[i].level) return `${here}${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
     if (!trail[i].choices && !trail[i].rest) return '';
-    return `<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
+    return `${here}<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
   }).join('');
   const [x, y, k] = mohAt(now);
   const [x0, y0] = from === null ? [x, y] : mohAt(from);
