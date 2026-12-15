@@ -497,6 +497,9 @@ const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 've
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
   Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob' }; // Дарен – портрета пока нет
+// В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
+const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Вета: 'Архивариус', Ниса: 'Девочка', Дарен: 'Почтальон' };
+const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
 const VETA = { грусть: 'veta_sad', смех: 'veta_laugh', запись: 'veta_write' };
 
 // Деревня.
@@ -536,7 +539,7 @@ function talk(place) {
   const fresh = who !== lastWho;
   lastWho = who;
   $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''} ${who ? '' : 'narr'} ${text.length < 30 ? 'short' : ''}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
-  $('who').textContent = who;
+  $('who').textContent = shown(who);
   $('text').textContent = text;
   $('next').onclick = () => {
     s.queue.shift();
@@ -562,7 +565,7 @@ function home() {
 }
 
 function questList() {
-  const row = (x, extra, button) => `<div class="quest"><div><h2>${x.title}</h2></div>${button}<p>${x.who}: ${x.text}${extra}</p></div>`;
+  const row = (x, extra, button) => `<div class="quest"><div><h2>${x.title}</h2></div>${button}<p>${shown(x.who)}: ${x.text}${extra}</p></div>`;
   const done = QUESTS.filter((q) => isDone(s, q.id));
   $('panel').innerHTML = `<div id="list">
     ${openQuests(s).map((q) => row(q, '', `<button data-quest="${q.id}" ${q.cost > s.sparks ? 'disabled' : ''}>Искры: ${q.cost}</button>`)).join('')}
@@ -594,7 +597,7 @@ function chooser(id) {
   drawVillage(q.place, { ...s.done, [id]: option });
   // Под вариантами – просьба того, кто дал квест, в рамке разговора.
   $('panel').innerHTML = `<h2>${q.title}</h2><div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${o}</button>`).join('')}</div>
-    <div id="talk"><div><div id="who">${q.who}</div><div id="text">${q.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div>
+    <div id="talk"><div><div id="who">${shown(q.who)}</div><div id="text">${q.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div>
     <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok">Выбрать</button></div>`;
   const buttons = $('panel').querySelectorAll('.options button');
   buttons.forEach((b, i) => { b.onclick = () => {
