@@ -30,7 +30,8 @@
   .ico { width: 1.5em; height: 1.5em; vertical-align: -.4em; margin-right: .2em; }
   button.icon .ico { margin: 0; width: 26px; height: 26px; }
   /* Подпись под значком: сумка и ветка сами по себе не говорят, что делают. */
-  button.icon { display: grid; justify-items: center; line-height: 1; font-size: 11px; padding: 0 6px; }
+  button.icon { display: grid; justify-items: center; align-content: center; line-height: 1; font-size: 11px; padding: 0 6px; border-width: 6px; border-image-width: 6px; }
+  button.icon .ico { width: 23px; height: 23px; }
   /* Сюжетный кадр: шапка с местом и искрами не мешает. */
   #village.cine #where, #village.cine #sparks { visibility: hidden; }
   [hidden] { display: none !important; }
@@ -79,6 +80,10 @@
   #talk > div { flex: 1; min-height: 0; display: flex; flex-direction: column; color: #2b2217; border: 16px solid transparent; border-image: url(img/dialog.webp) 56 fill / 16px stretch; padding: 0 4px; }
   #talk #who { color: #7a4a12; }
   /* Рассказчик (реплика без имени): текст посередине пергамента. */
+  /* Имя и текст посередине пергамента, короткая реплика крупнее: пергамент высокий, чтобы «Дальше» не прыгала, и иначе пустует. */
+  #talk.short > div { justify-content: center; }
+  #talk.short #text { flex: 0 1 auto; }
+  #talk.short #text { font-size: 24px; }
   #talk.narr #who { display: none; }
   #talk.hint { flex: 0 1 auto; min-height: min(30dvh, 240px); }
   #talk.narr > div { justify-content: center; text-align: center; }
@@ -86,6 +91,7 @@
   #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
   @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
   #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
+  #talk img.full { height: auto; aspect-ratio: .65; max-height: 100%; object-fit: cover; object-position: 50% 0; mask-image: linear-gradient(#000 85%, #0000); }
   .options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .options button { border-image-source: url(img/btn_card.webp); min-height: 64px; line-height: 1.2; }
   .options button[aria-pressed=true] { border-image-source: url(img/btn_card_on.webp); color: #6b3a0c; }
@@ -486,7 +492,9 @@ $('restart').onclick = () => {
   showTitle();
 };
 
-const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}">`;
+// Жители глав 2–3 нарисованы в полный рост, Наэриль и жители Брода по колено: у первых показываем верх фигуры в той же пропорции.
+const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'veta_calm', 'veta_sad', 'veta_laugh', 'veta_write']);
+const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
   Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob' }; // Дарен – портрета пока нет
 const VETA = { грусть: 'veta_sad', смех: 'veta_laugh', запись: 'veta_write' };
@@ -527,7 +535,7 @@ function talk(place) {
   $('village').classList.toggle('cine', !!shot && shot.startsWith('cg_'));
   const fresh = who !== lastWho;
   lastWho = who;
-  $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''} ${who ? '' : 'narr'}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
+  $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''} ${who ? '' : 'narr'} ${text.length < 30 ? 'short' : ''}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
   $('who').textContent = who;
   $('text').textContent = text;
   $('next').onclick = () => {
