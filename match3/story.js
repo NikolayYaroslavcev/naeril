@@ -107,7 +107,7 @@ const MOON_ERRANDS = [
 ];
 
 const MOON = {
-  name: 'Лунный Брод', backs: ['bridge', 'tea', 'glade'], places: MOON_PLACES, tips: TIPS,
+  name: 'Лунный Брод', dusk: '#0000', backs: ['bridge', 'tea', 'glade'], places: MOON_PLACES, tips: TIPS,
   alive: 'Лунный Брод ожил. Вид построек можно менять в заданиях.',
   finale: 'Лунный Брод снова живёт.\n\nА за холмами туман накрыл ещё одну деревню. Наэриль поправляет сумку, Мох уже бежит впереди.',
   levels: MOON_LEVELS, intro: MOON_INTRO, quests: MOON_QUESTS, errands: MOON_ERRANDS,

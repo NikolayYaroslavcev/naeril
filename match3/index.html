@@ -93,7 +93,8 @@
   #moves { font-size: 26px; min-width: 3ch; text-align: center; line-height: 1; }
   #moves small { display: block; font-size: 11px; color: var(--dim); }
   #boardBox { flex: 1; min-height: 0; display: grid; align-content: center; justify-content: center; justify-items: center; gap: 10px; }
-  #level { background: linear-gradient(#1d2829d9, #1d2829a6 30%, #1d2829a6 70%, #1d2829d9), url(img/levelbg.webp) center / cover; }
+  /* --dusk: тьма главы (поле dusk в данных главы и тропы), ровная тень и вдвое гуще по краям. */
+  #level { --dusk: #0000; background: radial-gradient(ellipse at center, #0000 45%, var(--dusk)), linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#1d2829d9, #1d2829a6 30%, #1d2829a6 70%, #1d2829d9), url(img/levelbg.webp) center / cover; }
   /* Рамка из корней (лист 36) лежит поверх поля и не ловит касания. */
   /* Срезы 84 100 80 100 – толщина брёвен на картинке; border-image сжимает их до ширины рамки, фишки не мельчают. */
   #frame { position: relative; padding: calc(var(--cell) * .5) calc(var(--cell) * .45); }
@@ -568,6 +569,7 @@ function startLevel() {
   $('result').hidden = true;
   $('board').innerHTML = g.fog.map((i) => `<div class="fog" data-fog="${i}" style="transform:${at(i)}"></div>`).join('')
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
+  $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
   tip(s.inForest ? GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
   wanted = { ...g.goals };
