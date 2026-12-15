@@ -1,0 +1,15 @@
+{
+  "name": "poka-pomnyat-app",
+  "private": true,
+  "scripts": {
+    "web": "node copy-web.js",
+    "apk": "node copy-web.js && npx cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
