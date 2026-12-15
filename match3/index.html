@@ -61,6 +61,9 @@
   #places svg { width: 100%; height: 100%; display: block; transition: filter 1s; }
   #places.map { display: block; overflow: hidden auto; height: min(calc((var(--wide) - 24px) * 4 / 3), 58dvh); }
   #places.map svg { height: auto; }
+  #places .dots { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; display: flex; gap: 7px; padding: 4px 8px; border-radius: 9px; background: #1d282999; }
+  #places .dots i { width: 7px; height: 7px; border-radius: 50%; background: #efe6d266; }
+  #places .dots i.on { background: var(--lamp); }
   #places span { position: absolute; left: 10px; top: 8px; background: #1d2829cc; padding: 2px 10px; border-radius: 6px; font-size: 14px; }
   #panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
   #list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -167,11 +170,11 @@
   .p.born .face { animation: born .32s cubic-bezier(.34, 1.56, .64, 1); }
   @keyframes hint { 50% { transform: scale(1.18); } }
   @keyframes born { from { transform: scale(.3); filter: brightness(2.2) drop-shadow(0 0 6px #fff); } }
-  /* Нарисованные эффекты (лист 45) на чёрном фоне: screen убирает чёрное. Центр – на клетке, анимация в JS. */
-  #board > .puff { width: auto; height: auto; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; pointer-events: none; z-index: 2; }
+  /* Нарисованные эффекты (лист 45): build.py переводит чёрный фон в прозрачность. mix-blend-mode не ставить: на телефоне поле замирало на 0,5 с. */
+  #board > .puff { width: auto; height: auto; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; z-index: 2; }
   #board > .puff.beam { aspect-ratio: auto; }
   #board > .puff.bright { filter: brightness(1.9) saturate(1.3); }
-  #result .salute { position: absolute; left: 50%; top: -12%; width: 70%; translate: -50% 0; mix-blend-mode: screen; pointer-events: none; animation: salute 1.4s ease-out forwards; }
+  #result .salute { position: absolute; left: 50%; top: -12%; width: 70%; translate: -50% 0; pointer-events: none; animation: salute 1.4s ease-out forwards; }
   @keyframes salute { from { scale: .3; opacity: 0; } 25% { opacity: 1; } to { scale: 1.15; opacity: 0; } }
   .face { position: absolute; inset: 7%; }
   .goal .face { inset: auto; }
@@ -190,7 +193,7 @@
   #places .here { fill: #ffd98a33; stroke: #ffd98a; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: here 1.6s ease-in-out infinite; }
   @keyframes here { 50% { opacity: .35; scale: 1.15; } }
   #places .walker { transition: transform 1.2s cubic-bezier(.45, 0, .3, 1); }
-  .glow { position: fixed; mix-blend-mode: screen; pointer-events: none; z-index: 5; translate: -50% -50%; }
+  .glow { position: fixed; pointer-events: none; z-index: 5; translate: -50% -50%; }
   @keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
   #result .spark { width: 96px; height: 96px; margin: auto; animation: spark .7s ease-out; }
   #result .plaque { width: 100%; max-width: 300px; margin: -6px auto 0; display: block; animation: spark .7s ease-out; }
@@ -508,7 +511,9 @@ function drawVillage(place, look = s.done) {
   $('where').textContent = VILLAGE.name;
   $('places').classList.remove('map');
   $('sparks').innerHTML = `<img class="ico" src="img/i_spark.webp" alt="Искры:">${s.sparks}`;
-  $('places').innerHTML = PLACES.map((name, i) => `<div>${drawPlace(i, look, s.claimed)}<span>${name}</span></div>`).join('');
+  // Точки внизу: места листаются вбок, без них это не видно.
+  const dots = (i) => (PLACES.length > 1 ? `<b class="dots" aria-hidden="true">${PLACES.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</b>` : '');
+  $('places').innerHTML = PLACES.map((name, i) => `<div>${drawPlace(i, look, s.claimed)}<span>${name}</span>${dots(i)}</div>`).join('');
   $('places').scrollLeft = place * $('places').clientWidth;
 }
 
@@ -848,13 +853,17 @@ function paint(f) {
     $('board').offsetWidth; // фиксирует начальное место над полем, иначе падения не видно
     fresh.forEach(([el, i]) => { el.style.transform = at(i); });
   }
+  // Вспышки и искры – не больше 10 за кадр, равномерно по снятым фишкам: на большом комбо их десятки, и телефон замирал на полсекунды.
+  const gone = [...elements.keys()].filter((id) => !alive.has(id)).length;
+  const every = Math.max(1, Math.ceil(gone / 10));
+  let nth = 0;
   for (const [id, el] of elements) {
     if (alive.has(id)) continue;
     elements.delete(id);
     const kind = el.dataset.kind;
     flash(kind, Number(el.dataset.i));
-    bits(kind, Number(el.dataset.i));
-    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), /голем|колокол|враг/.test(kind) ? 1.8 : 1.3, 380);
+    if (nth++ % every === 0) bits(kind, Number(el.dataset.i));
+    if (PUFFS[kind] && (nth - 1) % every === 0) puff(PUFFS[kind], Number(el.dataset.i), /голем|колокол|враг/.test(kind) ? 1.8 : 1.3, 380);
     collect({ голем1: 'голем', колокол1: 'колокол', голем: '', колокол: '' }[kind] ?? kind, el); // первый удар по голему и колоколу цель не двигает
     el.classList.add('gone');
     setTimeout(() => el.remove(), 200);
@@ -1102,7 +1111,15 @@ function leaveLevel() {
   clearTimeout(hintTimer);
   showVillage();
 }
+// Выход посреди уровня – вторым касанием: случайное нажатие не сбрасывает попытку.
+let leaving = 0;
 $('leave').onclick = () => {
+  if (g && status(g) === 'play' && !leaving) {
+    $('leave').lastChild.textContent = 'точно?';
+    leaving = setTimeout(() => { leaving = 0; $('leave').lastChild.textContent = 'выйти'; }, 2500);
+    return;
+  }
+  clearTimeout(leaving); leaving = 0; $('leave').lastChild.textContent = 'выйти';
   if (g && status(g) === 'play') log(`${levelName()}: вышел`);
   else if (g && $('result').hidden) return; // последний ход ещё доигрывается
   leaveLevel();

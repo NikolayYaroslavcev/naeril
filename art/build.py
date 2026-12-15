@@ -125,6 +125,16 @@ def trim(im):
     return im.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
 
 
+def screen_alpha(im):
+    """Эффект на чёрном -> прозрачный: яркость становится прозрачностью, цвет делится на неё.
+    Обычное наложение такой картинки выглядит как screen, а mix-blend-mode на телефоне замораживал поле на полсекунды."""
+    import numpy as np
+    rgb = np.asarray(im.convert("RGB")).astype(np.float32)
+    a = rgb.max(axis=2, keepdims=True)
+    col = np.where(a > 0, rgb * 255 / np.maximum(a, 1), 0)
+    return Image.fromarray(np.concatenate([col, a], axis=2).clip(0, 255).astype(np.uint8), "RGBA")
+
+
 def sheet(path):
     name = os.path.basename(path)
     digits = len(name) - len(name.lstrip("0123456789"))  # все цифры в начале: 110_x – лист 110, а не 11
@@ -140,8 +150,8 @@ def build(path):
         w, h = im.width / 4, im.height / 3
         for n, name in enumerate(FX):
             x, y = n % 4 * w, n // 4 * h
-            im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS).save(
-                os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
+            fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
+            screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
     elif num in BACKS:
         im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
     for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():
