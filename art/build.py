@@ -15,7 +15,8 @@ KEEP = {"mushroom", "sphere", "berry", "drop", "fog"}  # фиолетовый и
 BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", "16": "meeting", "24": "mills", "26": "bakery", "28": "nest",
          "30": "map2", "31": "levelbg", "38": "cg_arrive", "39": "cg_feast", "40": "cg_storm", "41": "cg_flight",
          "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city",
-         "51": "market", "53": "foundry"}
+         "51": "market", "53": "foundry",
+         "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh"}
 # Эффекты на чёрном фоне (лист 45): фон не вырезается, в игре они кладутся с mix-blend-mode: screen. Сетка 4×3.
 FX = "spark fog thorns dust beam ring pollen steps leaves splash halo salute".split()
 # имя: (слева, сверху, справа, снизу, ширина результата)

@@ -7,7 +7,7 @@ const fo = require('./forest.js');
 const hill = st.CHAPTERS[1].levels;
 const trailLevels = (t) => t.filter((x) => x.level).map((x) => x.level);
 const town = st.CHAPTERS[2].levels;
-const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1]), ...town]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал, 35–50 – Звонград
+const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1]), ...town, ...trailLevels(fo.TRAILS[2])]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал, 35–50 – Звонград, 51–54 – чаща
 const FIRST = [0, LEVELS.indexOf(hill[0]), LEVELS.indexOf(town[0])]; // номер первого уровня главы в LEVELS
 const chapterState = (n) => { const s = st.newState(); if (n) st.startChapter(s, n); return s; };
 
@@ -264,8 +264,15 @@ test('каждая тропа проходится при любом выбор�
     assert.equal(fo.path(s), TRAIL);
     while (s.trail < TRAIL.length - 1) {
       const stop = TRAIL[s.trail];
+      if (stop.rest) {
+        fo.rest(s);
+        assert.equal(s.gift, stop.rest);
+        continue;
+      }
       if (stop.choices) {
+        const talk = s.queue.length;
         fo.choose(s, option);
+        assert.equal(s.queue.length, talk + stop.choices[option][2].length + (stop.outro || []).length + TRAIL[s.trail].intro.length);
         assert.ok(fo.GIFTS[s.gift]);
         continue;
       }
@@ -277,8 +284,10 @@ test('каждая тропа проходится при любом выбор�
       const { gift, trail } = s;
       fo.finishForestLevel(s, false);
       assert.deepEqual([s.gift, s.trail], [gift, trail]);
+      const talk = s.queue.length;
       fo.finishForestLevel(s, true);
       assert.deepEqual([s.gift, s.trail], [undefined, trail + 1]);
+      assert.equal(s.queue.length, talk + (stop.after || []).length + TRAIL[trail + 1].intro.length); // реплики после победы, затем приход на новую остановку
     }
     assert.ok(TRAIL.end.text && TRAIL.go && TRAIL.leave);
   }

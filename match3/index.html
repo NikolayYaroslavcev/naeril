@@ -338,7 +338,7 @@ $('restart').onclick = () => {
 
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}">`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
-  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm' }; // Дарен – портрета пока нет
+  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob' }; // Дарен – портрета пока нет
 const VETA = { грусть: 'veta_sad', смех: 'veta_laugh', запись: 'veta_write' };
 
 // Деревня.
@@ -502,13 +502,13 @@ function showForest() {
   $('where').textContent = `${trail.name}: ${trail[shown].title}`;
   $('sparks').innerHTML = `<img class="ico" src="img/i_map.webp" alt="">${shown + 1} из ${trail.length}`;
   const guest = reply ? shot : stop.pic;
-  const cg = !guest && stop.cg;
+  const cg = !guest && (!s.queue.length || shot) && stop.cg; // реплики без кадра (после боя) идут на карте, иначе talk и showForest зацикливаются
   const map = !guest && !stop.back && !cg;
   $('places').classList.toggle('map', map);
   const of = s.trailOf || 0;
   const from = map && !calm() && shownStop && shownStop[0] === of && shownStop[1] < s.trail ? shownStop[1] : null;
   if (map) shownStop = [of, s.trail];
-  $('places').innerHTML = `<div>${map ? drawTrail(s.trail, from) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="">`
+  $('places').innerHTML = `<div>${map ? drawTrail(s.trail, from) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'">`
     : guest ? drawMeeting(guest, trail.meet) : drawMeeting(stop.sleeper, stop.back, 150)}</div>`;
   if (map) {
     const top = (i) => STOPS[of][i][1] / 1100 * $('places').scrollHeight - $('places').clientHeight * 0.6;
@@ -516,7 +516,8 @@ function showForest() {
     else {
       $('places').scrollTop = top(from);
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        $('places').querySelector('.walker').style.transform = '';
+        const walker = $('places').querySelector('.walker'); // реплика с кадром могла уже заменить карту
+        if (walker) walker.style.transform = '';
         $('places').scrollTo({ top: top(s.trail), behavior: 'smooth' });
       }));
     }
@@ -538,6 +539,15 @@ function showForest() {
         showForest();
       };
     });
+  } else if (stop.rest) {
+    $('panel').innerHTML = `<div id="text"></div><button id="go">Идти дальше</button>${back}`;
+    $('text').textContent = stop.text;
+    $('go').onclick = () => {
+      log(`${stop.title}: отдохнули`);
+      rest(s);
+      save();
+      showForest();
+    };
   } else if (!trail.end.buy) {
     const next = CHAPTERS[trail.end.next];
     $('panel').innerHTML = `<div id="text"></div>${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
@@ -597,7 +607,7 @@ function startLevel() {
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
-  tip(s.inForest ? GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
+  tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
   wanted = { ...g.goals };
   paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
   log(`${levelName()}: начал`);

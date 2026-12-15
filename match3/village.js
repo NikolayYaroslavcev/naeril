@@ -81,8 +81,9 @@ function drawPlace(place, look, extra) {
 const STOPS = [
   [[410, 972], [515, 866], [255, 752], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]],
   [[413, 997], [289, 798], [344, 674], [509, 550], [440, 481], [481, 330], [385, 261], [413, 206]],
+  [[410, 972], [515, 866], [255, 752], [420, 690], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]], // заглушка: точки на карте леса, пока нет map3
 ];
-const MAPS = ['map', 'map2'];
+const MAPS = ['map', 'map2', 'map'];
 // Где стоит Мох на остановке i: у камня чуть сбоку, на встрече – на метке.
 function mohAt(i) {
   const [x, y] = STOPS[s.trailOf || 0][i];
@@ -96,7 +97,7 @@ function drawTrail(now, from = null) {
   const points = stops.map(([x, y], i) => {
     const k = 0.55 + y / 2000;
     if (trail[i].level) return `${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
-    if (!trail[i].choices) return '';
+    if (!trail[i].choices && !trail[i].rest) return '';
     return `<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
   }).join('');
   const [x, y, k] = mohAt(now);
