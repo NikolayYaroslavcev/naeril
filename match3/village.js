@@ -74,7 +74,12 @@ function drawPlace(place, look, extra) {
       ${has('feast3') ? pic('bunting', 200, 120, 170) : ''}
       ${extra.includes('quills') ? pic('leaf', 160, 290, 26) : ''}`,
   ]][CHAPTER][place]();
-  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${PLACES[place]}" style="filter:grayscale(${gray * 0.9}) brightness(${1 - gray * 0.15})"><image href="img/${VILLAGE.backs[place]}.webp" width="400" height="300"/>${art}</svg>`;
+  // Над местом есть полоса неба (фон *_tall, 400×400). Рамка 4:3 срезает её по низу, на вытянутых экранах рамка квадратная и небо видно.
+  // Обычный фон лежит поверх с мягким верхним краем: если высокий нарисован чуть иначе, стыка не видно, а предметы стоят как раньше.
+  const back = VILLAGE.backs[place];
+  return `<svg class="tall" viewBox="0 -100 400 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${PLACES[place]}" style="filter:grayscale(${gray * 0.9}) brightness(${1 - gray * 0.15})">
+    <defs><linearGradient id="fadeTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".12" stop-color="#fff"/></linearGradient><mask id="soft"><rect width="400" height="300" fill="url(#fadeTop)"/></mask></defs>
+    <image href="img/${back}_tall.webp" y="-100" width="400" height="400"/><image href="img/${back}.webp" width="400" height="300" mask="url(#soft)"/>${art}</svg>`;
 }
 
 // Карта тропы: очищенные камни светятся, Мох сидит на текущей остановке.

@@ -16,7 +16,10 @@ BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", 
          "30": "map2", "31": "levelbg", "38": "cg_arrive", "39": "cg_feast", "40": "cg_storm", "41": "cg_flight",
          "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city",
          "51": "market", "53": "foundry",
-         "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh"}
+         "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh",
+         # высокие фоны мест 1:1 для вытянутых экранов (village.js кладёт их под обычный фон)
+         "110": "bridge_tall", "111": "tea_tall", "112": "glade_tall", "113": "mills_tall", "114": "bakery_tall",
+         "115": "nest_tall", "116": "market_tall", "117": "foundry_tall"}
 # Эффекты на чёрном фоне (лист 45): фон не вырезается, в игре они кладутся с mix-blend-mode: screen. Сетка 4×3.
 FX = "spark fog thorns dust beam ring pollen steps leaves splash halo salute".split()
 # имя: (слева, сверху, справа, снизу, ширина результата)
@@ -124,7 +127,8 @@ def trim(im):
 
 def sheet(path):
     name = os.path.basename(path)
-    return name[:2] if name[:2].isdigit() else name.split(".")[0]
+    digits = len(name) - len(name.lstrip("0123456789"))  # все цифры в начале: 110_x – лист 110, а не 11
+    return name[:digits] if digits else name.split(".")[0]
 
 
 def build(path):
@@ -164,6 +168,6 @@ def build(path):
     print(os.path.basename(path))
 
 
-for f in sorted(glob.glob(os.path.join(ART, "[0-9][0-9]_*.jpeg")) + glob.glob(os.path.join(ART, "orcs_*.jpeg"))):
+for f in sorted(glob.glob(os.path.join(ART, "[0-9][0-9]_*.jpeg")) + glob.glob(os.path.join(ART, "[0-9][0-9][0-9]_*.jpeg")) + glob.glob(os.path.join(ART, "orcs_*.jpeg"))):
     if len(sys.argv) == 1 or sheet(f) in sys.argv[1:]:
         build(f)

@@ -1,11 +1,13 @@
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
 OUT = sys.argv[1]; errors = []
+PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()  # игра рядом с проверкой, в любой копии папки
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 844})
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file:///D:/MIE/poka-pomnyat/match3/index.html"); pg.click("#start"); pg.screenshot(path=f"{OUT}/e0.png")
+    pg.goto(PAGE); pg.click("#start"); pg.screenshot(path=f"{OUT}/e0.png")
     pg.evaluate("s.level=2;s.sparks=13;s.got={'ягода':80,'ракета':8,'терновник':25}")
     n = 0; overflow = []
     while True:

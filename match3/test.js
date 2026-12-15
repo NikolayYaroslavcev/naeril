@@ -71,6 +71,11 @@ const plain = () => ['лкогрлк', 'огрлког', 'рлкогрл', 'ко
 const make = (rows, extra = {}) => ({ cells: board(rows), fog: [], goals: { лист: 999 }, moves: 10, colors: g3.COLORS, got: {}, rng: seeded(7), ...extra });
 const put = (rows, r, text) => rows.map((x, i) => (i === r ? text : x));
 
+test('у каждого фона места есть высокая версия для вытянутых экранов', () => {
+  const missing = st.CHAPTERS.flatMap((c) => c.backs).filter((b) => !require('node:fs').existsSync(`${__dirname}/img/${b}_tall.webp`));
+  assert.deepStrictEqual(missing, [], 'сделать: python art/tall.py <имя> (временный) или нарисовать по промптам 110–117');
+});
+
 test('фон для тестов без готовых рядов', () => {
   assert.equal(g3.findGroups(board(plain())).length, 0);
 });

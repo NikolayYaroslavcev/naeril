@@ -11,4 +11,17 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
+
+    // WebView не узнаёт, что приложение свёрнуто, поэтому говорим странице сами: музыка в фоне молчит.
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (bridge != null) bridge.triggerDocumentJSEvent("pause");
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (bridge != null) bridge.triggerDocumentJSEvent("resume");
+    }
 }

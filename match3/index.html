@@ -177,6 +177,8 @@
   dialog { margin: auto; max-width: 420px; width: calc(100% - 24px); background: var(--moss); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
   dialog::backdrop { background: #0009; }
   dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
+  /* Вытянутые телефоны (уже 1:2): место почти квадратное, сверху видно небо (фон *_tall в village.js); пергамент реплики не растягивается до кнопки. */
+  @media (max-aspect-ratio: 1/2) { #places:has(.tall) { height: min(calc(var(--wide) - 24px), 44dvh); } #talk { flex: 0 1 40dvh; } #talk + button { margin-top: auto; } }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
   @media (prefers-reduced-motion: reduce) { .mote { display: none; } .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } }
 </style>
@@ -263,41 +265,152 @@ $('copy').onclick = async () => {
   $('copy').textContent = 'Скопировано';
 };
 
-// Звук: короткие ноты без файлов.
-let audio = null;
-function notes(list, type = 'triangle', volume = 0.12) {
-  if (s.mute) return;
+// Звук без файлов: челеста, колокол и стук дерева из синтеза, общий реверб.
+let audio = null, out, rev;
+function ready() {
+  if (s.mute) return false;
   try {
-    audio = audio || new AudioContext();
+    if (!audio) {
+      audio = new AudioContext();
+      const comp = audio.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.connect(audio.destination);
+      out = audio.createGain();
+      out.gain.value = 0.9;
+      out.connect(comp);
+      const len = audio.sampleRate * 2.2, ir = audio.createBuffer(2, len, audio.sampleRate); // реверб: импульс из затухающего шума
+      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+      const conv = audio.createConvolver();
+      conv.buffer = ir;
+      rev = audio.createGain();
+      rev.gain.value = 0.28;
+      rev.connect(conv).connect(comp);
+    }
     audio.resume();
-    list.forEach(([freq, start, length]) => {
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      const t = audio.currentTime + start;
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(volume, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + length);
-    });
-  } catch {}
+    return true;
+  } catch { return false; }
 }
-const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047];
-const sounds = {
-  match: (n) => notes([[SCALE[Math.min(n, 7)], 0, 0.25]]),
-  boom: () => notes([[110, 0, 0.4], [73, 0.04, 0.5]], 'sawtooth'),
-  win: () => notes([[523, 0, 0.3], [659, 0.13, 0.3], [784, 0.26, 0.3], [1047, 0.4, 0.8]]),
-  lose: () => notes([[330, 0, 0.4], [262, 0.25, 0.7]]),
-  build: () => notes([[392, 0, 0.7], [494, 0.08, 0.7], [587, 0.16, 0.9]]),
-  bell: () => notes([[659, 0, 1.1], [988, 0, 0.6], [659, 0.32, 0.9]], 'sine', 0.1),
+function send(g, wet, bus = out) {
+  g.connect(bus);
+  if (!wet) return;
+  const w = audio.createGain();
+  w.gain.value = wet;
+  g.connect(w).connect(rev);
+}
+function tone(f, at, dur, { type = 'sine', vol = 0.1, attack = 0.005, wet = 1, to = 0, bus = out } = {}) {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  send(g, wet, bus);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+function noise(at, dur, { freq = 1000, q = 1, vol = 0.2, to = 0, type = 'bandpass', wet = 0.5 } = {}) {
+  const n = audio.createBufferSource(), b = audio.createBuffer(1, Math.ceil(audio.sampleRate * dur), audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  n.buffer = b;
+  const f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime + at;
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.15);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(f).connect(g);
+  send(g, wet);
+  n.start(t);
+}
+// Челеста: тон и негармоничные обертоны, высокие гаснут быстрее. Колокол: обертоны настоящего колокола.
+const celesta = (f, at, vol = 0.09, dur = 1.2) => [[1, 1], [2.76, 0.35], [5.4, 0.12], [8.93, 0.05]]
+  .forEach(([r, v], i) => tone(f * r, at, dur / (1 + i * 1.5), { vol: vol * v, attack: 0.003 }));
+const bellTone = (f, at, vol = 0.07) => [[0.56, 1, 4], [0.92, 0.7, 3], [1.19, 0.6, 2.5], [1.71, 0.5, 2], [2, 0.45, 1.6], [2.74, 0.3, 1.2], [3, 0.25, 1], [4.07, 0.15, 0.7]]
+  .forEach(([r, v, d]) => tone(f * r, at, d, { vol: vol * v, attack: 0.002 }));
+const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]; // пентатоника: любая цепочка звучит без фальши
+const SOUNDS = {
+  match: (n) => { const f = PENTA[Math.min(n, 8)]; celesta(f, 0); tone(f * 2, 0.03, 0.25, { vol: 0.02 }); noise(0, 0.08, { freq: 3000, q: 2, vol: 0.05 }); },
+  boom: () => {
+    tone(140, 0, 0.5, { vol: 0.35, to: 45, wet: 0.3 });
+    noise(0, 0.6, { freq: 2000, to: 150, type: 'lowpass', vol: 0.3 });
+    [1047, 1319, 1568, 2093].forEach((f, i) => celesta(f, 0.12 + i * 0.05, 0.05, 0.8));
+  },
+  win: () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => celesta(f, i * 0.11, 0.1, 1.6));
+    [262, 330, 392].forEach((f) => tone(f, 0.45, 2.2, { vol: 0.05, attack: 0.3 }));
+    bellTone(1047, 0.55, 0.04);
+  },
+  lose: () => {
+    [[440, 0], [392, 0.28], [330, 0.56]].forEach(([f, at]) => tone(f, at, 0.9, { type: 'triangle', vol: 0.07, attack: 0.04 }));
+    tone(220, 0.56, 1.6, { vol: 0.05, attack: 0.2 });
+  },
+  build: () => {
+    noise(0, 0.07, { freq: 700, q: 6, vol: 0.4, wet: 0.2 });
+    noise(0.16, 0.07, { freq: 560, q: 6, vol: 0.35, wet: 0.2 });
+    [392, 494, 587, 784].forEach((f, i) => celesta(f, 0.32 + i * 0.07, 0.08, 1.5));
+  },
+  bell: () => { bellTone(659, 0, 0.08); bellTone(988, 0.35, 0.05); },
+  swap: () => noise(0, 0.16, { freq: 600, to: 2400, q: 1.5, vol: 0.12, wet: 0.2 }),
+  wrong: () => { noise(0, 0.06, { freq: 300, q: 5, vol: 0.3, wet: 0.1 }); noise(0.09, 0.06, { freq: 260, q: 5, vol: 0.25, wet: 0.1 }); },
+  tap: () => { tone(1568, 0, 0.12, { vol: 0.05, wet: 0.3 }); noise(0, 0.03, { freq: 4000, q: 3, vol: 0.05, wet: 0 }); },
 };
+const sounds = Object.fromEntries(Object.entries(SOUNDS).map(([k, f]) => [k, (...a) => { if (ready()) try { f(...a); } catch {} }]));
+// Нажатие любой кнопки, кроме кнопки звука: у неё свой отклик.
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'sound') sounds.tap(); });
+
+// Фоновая музыка без файлов: тихие аккорды по 6 с и редкие ноты челесты из той же гаммы, каждый круг немного иначе.
+// Начинается с первого касания (так требует браузер), молчит при выключенном звуке и в свёрнутом приложении.
+const CHORDS = [[131, 196, 330], [110, 165, 262], [87, 131, 220], [98, 147, 247]]; // до, ля минор, фа, соль
+const BAR = 6;
+let music = null, musicTimer = 0, bar = 0;
+function playBar() {
+  if (s.mute || !ready()) return;
+  if (!music) {
+    music = audio.createGain();
+    music.gain.value = 0.5;
+    music.connect(out);
+    const w = audio.createGain();
+    w.gain.value = 0.8;
+    music.connect(w).connect(rev);
+  }
+  const chord = CHORDS[bar++ % CHORDS.length];
+  chord.forEach((f) => tone(f, 0.1, BAR + 1.5, { vol: 0.03, attack: 1.8, wet: 0, bus: music }));
+  tone(chord[0] / 2, 0.1, BAR + 1, { vol: 0.03, attack: 1, wet: 0, bus: music });
+  const notes = PENTA.slice(0, 6);
+  for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
+    const f = notes[Math.floor(Math.random() * notes.length)];
+    tone(f, 0.6 + Math.random() * (BAR - 1.5), 2.2, { vol: 0.025, attack: 0.01, wet: 0, bus: music });
+  }
+  musicTimer = setTimeout(playBar, BAR * 1000);
+}
+function musicOn() {
+  clearTimeout(musicTimer);
+  if (!s.mute && !document.hidden && !away) playBar();
+}
+addEventListener('pointerdown', () => { if (!musicTimer) musicOn(); });
+let away = false;
+function background(hidden) {
+  away = hidden;
+  if (hidden) { clearTimeout(musicTimer); musicTimer = 0; audio?.suspend(); }
+  else if (musicTimer === 0 && audio) { audio.resume(); musicOn(); }
+}
+document.addEventListener('visibilitychange', () => background(document.hidden));
+document.addEventListener('pause', () => background(true)); // из MainActivity: в APK WebView не меняет document.hidden
+document.addEventListener('resume', () => background(false));
 $('sound').onclick = () => {
   s.mute = !s.mute;
   if (s.log.length) save();
   soundLabel();
   sounds.match(2);
+  clearTimeout(musicTimer);
+  musicTimer = 0;
+  music?.disconnect(); // уже запущенные ноты замолкают сразу
+  music = null;
+  if (!s.mute) musicOn();
 };
 const soundLabel = () => { $('sound').innerHTML = `<img class="ico" src="img/i_${s.mute ? 'mute' : 'sound'}.webp" alt="">${s.mute ? 'Звук выкл.' : 'Звук вкл.'}`; };
 
@@ -831,7 +944,9 @@ async function move(a, b) {
   const game = g;
   const frames = play(game, a, b);
   busy = true;
+  if (a !== b) sounds.swap();
   if (!frames) {
+    sounds.wrong();
     await bounce(a, b);
   } else {
     let chain = 0;
@@ -988,8 +1103,8 @@ function tryMove(a, b) {
 
 showTitle();
 // Картинки загружаются заранее, чтобы не мигали при первом появлении.
-const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
-  .concat('mills bakery nest dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
+const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade bridge_tall tea_tall glade_tall map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
+  .concat('mills bakery nest mills_tall bakery_tall nest_tall dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
 [...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>

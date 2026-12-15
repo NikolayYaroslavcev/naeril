@@ -1,7 +1,9 @@
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
 OUT = sys.argv[1]; errors = []; shots = []
+PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()  # игра рядом с проверкой, в любой копии папки
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, h in [(320, 568), (390, 844), (1280, 800)]:
@@ -9,7 +11,7 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("requestfailed", lambda r: errors.append(r.url))
         def shot(n):
             f = f"{OUT}/a_{w}_{n}.png"; pg.wait_for_timeout(250); pg.screenshot(path=f); shots.append(f)
-        pg.goto("file:///D:/MIE/poka-pomnyat/match3/index.html"); pg.click("#start")
+        pg.goto(PAGE); pg.click("#start")
         # все реплики: влезают ли, есть ли портрет
         bad = pg.evaluate("""()=>{const all=[...INTRO.flat(),...QUESTS.flatMap(q=>q.options.flatMap((_,i)=>q.done(i))),...ERRANDS.flatMap(e=>e.done)];const bad=[];
           for(const l of all){s.queue=[l];talk(0);const t=document.querySelector('#text');if(t.scrollHeight>t.clientHeight+1)bad.push('scroll '+t.scrollHeight+'>'+t.clientHeight+' '+l[1].slice(0,40));

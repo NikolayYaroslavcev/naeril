@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "web": "node copy-web.js",
-    "apk": "node copy-web.js && npx cap sync android && cd android && gradlew.bat assembleDebug"
+    "apk": "node copy-web.js && npx cap sync android && cd android && .\\gradlew.bat assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
