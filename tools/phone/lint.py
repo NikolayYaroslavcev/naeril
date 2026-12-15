@@ -1,5 +1,5 @@
 """lint.py: проверить текущий экран телефона: мелкие кнопки, обрезанный текст, кнопки за краем, прокрутка реплики, битые картинки, состояние."""
-import os
+import os, sys
 from playwright.sync_api import sync_playwright
 JS = r"""(()=>{const out=[];const W=innerWidth,H=innerHeight;
 const vis=e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.opacity!=='0'};
@@ -13,5 +13,6 @@ if(document.documentElement.scrollHeight>H)out.push('страница прокр
 out.push(`глава ${s.chapter+1}, уровень ${s.level}, тропа ${s.inForest?s.trail:'-'}, искры ${s.sparks}, реплик в очереди ${(s.queue||[]).length}`);
 return out})()"""
 with sync_playwright() as p:
-    pg = p.chromium.connect_over_cdp("http://localhost:9222").contexts[0].pages[0]
+    try: pg = p.chromium.connect_over_cdp("http://localhost:9222").contexts[0].pages[0]
+    except Exception: sys.exit("нет связи с отладчиком: запустите conn.sh")
     print("\n".join(pg.evaluate(JS)))
