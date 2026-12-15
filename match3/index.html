@@ -52,13 +52,19 @@
   #title h1.framed { width: min(100%, 420px); aspect-ratio: 900 / 220; margin: 0 auto; display: grid; place-items: center; padding: 0 24% 0 26%; white-space: nowrap;
     font-size: clamp(22px, 7.6vw, 34px); text-shadow: 0 0 6px #f4f1e6, 0 0 12px #f4f1e6cc; background: url(img/ornament.webp) center / contain no-repeat; }
   #title p { color: #26393a; flex: 1; }
+  /* Длинные экраны: картина поднята за счёт пустого неба, чтобы Мох внизу не прятался за кнопками. */
+  @media (max-aspect-ratio: 1/2) { #title { background-size: auto, auto 112%; background-position: 0 0, center bottom; } }
   /* Название проступает в овале орнамента, как надписи на лентах итога. */
   /* Название «Наэриль» (с 15.12.2026, было «Пока помнят»), под ним подзаголовок. */
   #title h1.framed { align-content: center; }
-  #title h1.framed span { font-size: clamp(28px, 9vw, 40px); line-height: 1; }
-  #title h1.framed small { display: block; margin-top: -6px; font: 13px/1 Alice, Georgia, serif; letter-spacing: .08em; animation: ink 1.3s 1s ease-out backwards; }
+  #title h1.framed span { font-size: clamp(32px, 10.5vw, 46px); line-height: 1; }
+  /* Подзаголовок под орнаментом: в овале он был слишком мелким. */
+  #title p.sub { flex: none; margin-top: -4px; font-size: 21px; letter-spacing: .12em; color: #26393a; text-shadow: 0 0 6px #f4f1e6, 0 0 14px #f4f1e6cc; animation: ink 1.3s 1s ease-out backwards; }
   #title h1 span { display: inline-block; animation: ink 1.3s .35s ease-out backwards; }
-  #title .row button { padding: 2px 2px; font-size: 14px; }
+  #title .row button { padding: 2px 6px; font-size: 15px; }
+  #title #start small { display: block; font-size: 13px; line-height: 1.1; color: #6b4a22; text-shadow: none; }
+  /* «Начать заново» стирает прогресс, поэтому скромной ссылкой под кнопками, а не планкой рядом с ними. */
+  #title button.link { align-self: center; min-height: 40px; padding: 0 16px; border: 0; border-image: none; background: none; color: var(--paper); font-size: 14px; text-decoration: underline dotted 1px; text-underline-offset: 4px; text-shadow: 0 1px 3px #000c; opacity: .85; }
 
   #places { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 10px; flex: none; height: min(calc((var(--wide) - 24px) * .75), 46dvh); scrollbar-width: none; }
   #places > div { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
@@ -231,19 +237,20 @@
   #village.cine #talk { flex: 0 1 auto; min-height: min(24dvh, 200px); }
   #village.cine #talk + button { margin-top: 0; }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title h1 small, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title p.sub, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
 </style>
 </head>
 <body>
 <main id="title">
-  <h1 class="framed"><span>Наэриль</span><small>тысяча лет пути</small></h1>
-  <p id="saved"></p>
+  <h1 class="framed"><span>Наэриль</span></h1>
+  <p class="sub">тысяча лет пути</p>
+  <p></p>
   <button id="start">Играть</button>
   <div class="row">
-    <button id="restart" class="plain">Начать заново</button>
-    <button id="report" class="plain"><img class="ico" src="img/i_book.webp" alt="">Отчёт</button>
     <button id="sound" class="plain"></button>
+    <button id="report" class="plain"><img class="ico" src="img/i_book.webp" alt="">Отчёт</button>
   </div>
+  <button id="restart" class="link">Начать заново</button>
 </main>
 
 <main id="village" hidden>
@@ -473,7 +480,8 @@ function show(screen) {
 function showTitle() {
   show('title');
   $('start').textContent = s.log.length ? 'Продолжить' : 'Играть';
-  $('saved').textContent = s.log.length ? (s.inForest ? path(s).name : VILLAGE.name) : '';
+  // Под «Продолжить» мелко – куда вернёшься.
+  if (s.log.length) $('start').innerHTML = `Продолжить<small>${s.inForest ? path(s).name : VILLAGE.name}</small>`;
   $('restart').hidden = $('report').hidden = !s.log.length;
   soundLabel();
   sure = false;
