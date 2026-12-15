@@ -6,8 +6,9 @@ const st = require('./story.js');
 const fo = require('./forest.js');
 const hill = st.CHAPTERS[1].levels;
 const trailLevels = (t) => t.filter((x) => x.level).map((x) => x.level);
-const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1])]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал
-const FIRST = [0, st.LEVELS.length + trailLevels(fo.TRAILS[0]).length]; // номер первого уровня главы в LEVELS
+const town = st.CHAPTERS[2].levels;
+const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1]), ...town]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал, 35–50 – Звонград
+const FIRST = [0, LEVELS.indexOf(hill[0]), LEVELS.indexOf(town[0])]; // номер первого уровня главы в LEVELS
 const chapterState = (n) => { const s = st.newState(); if (n) st.startChapter(s, n); return s; };
 
 function seeded(seed) {
@@ -59,7 +60,7 @@ if (process.argv[2] === 'balance') {
 }
 
 const board = (rows) => {
-  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
+  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
   return rows.join('').split('').map((c) => g3.piece(key[c]));
 };
 // Фон без единого ряда: соседние фишки всегда разные.
@@ -183,6 +184,8 @@ test('цели уровней выполнимы: помех и тумана н�
     assert.equal((level.goals['туман'] || 0), map.split('f').length - 1, `туман ${n + 1}`);
     assert.equal((level.goals['голем'] || 0), map.split('g').length - 1, `голем ${n + 1}`);
     assert.equal((level.goals['бродяга'] || 0), map.split('w').length - 1, `бродяга ${n + 1}`);
+    assert.equal((level.goals['находка'] || 0), map.split('d').length - 1, `находка ${n + 1}`);
+    assert.equal((level.goals['колокол'] || 0), map.split('b').length - 1, `колокол ${n + 1}`);
     Object.keys(level.goals).filter((k) => g3.COLORS.includes(k)).forEach((k) => assert.ok(g3.COLORS.indexOf(k) < level.colors));
   });
 });
@@ -190,8 +193,8 @@ test('цели уровней выполнимы: помех и тумана н�
 test('в каждой главе искр хватает ровно на все квесты в любом порядке', () => {
   for (let seed = 0; seed < 100; seed++) {
     const rng = seeded(seed);
-    const s = chapterState(seed % 2);
-    const count = st.CHAPTERS[seed % 2].levels.length;
+    const s = chapterState(seed % st.CHAPTERS.length);
+    const count = st.CHAPTERS[seed % st.CHAPTERS.length].levels.length;
     while (!st.isFinished(s)) {
       const ready = st.openQuests(s).filter((q) => q.cost <= s.sparks);
       if (ready.length && rng() < 0.6) {
@@ -216,7 +219,7 @@ test('квест: нельзя без искр и раньше времени, �
 });
 
 test('поручения успевают выполниться за главу', () => {
-  for (const ch of [0, 1]) {
+  for (const ch of st.CHAPTERS.keys()) {
     const s = chapterState(ch);
     for (let n = 0; n < st.CHAPTERS[ch].levels.length; n++) {
       for (let seed = 1; s.level === n; seed++) {
@@ -242,7 +245,8 @@ test('новая глава: уровни и искры с нуля, выбор�
   assert.equal(s.queue.at(-1)[1], st.CHAPTERS[1].intro[0].at(-1)[1]);
   const ids = st.CHAPTERS.flatMap((c) => [...c.quests, ...c.errands].map((q) => q.id));
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(st.CHAPTERS[1].places.length, st.CHAPTERS[1].intro.length);
+  st.CHAPTERS.forEach((c) => assert.equal(c.places.length, c.intro.length));
+  st.CHAPTERS.forEach((c) => assert.equal(c.backs.length, c.places.length));
   st.newState();
 });
 
@@ -286,4 +290,38 @@ test('тропа прошлой главы сбрасывается в ново�
   assert.deepEqual([s.trail, s.trailOf, s.gift], [0, 1, undefined]);
   assert.equal(s.queue.at(-1)[1], fo.TRAILS[1][0].intro.at(-1)[1]);
   st.newState();
+});
+
+test('находка лопается от ряда вплотную, двигать её нельзя', () => {
+  const g = make(put(put(plain(), 7, 'ккгdяол'), 6, 'оякогло'), { goals: { находка: 1 } });
+  assert.equal(g3.play(g, 52, 53), null);
+  g3.play(g, 44, 51);
+  assert.equal(g.goals['находка'], 0);
+  assert.equal(g.cells.some((p) => p.kind === 'находка'), false);
+});
+
+test('колокол: первый ряд успокаивает, второй снимает', () => {
+  const first = make(put(put(plain(), 7, 'ккгbяол'), 6, 'оякогло'), { goals: { колокол: 1 } });
+  g3.play(first, 44, 51);
+  assert.equal(first.cells[52].kind, 'колокол1');
+  assert.equal(first.goals['колокол'], 1);
+  const second = make(put(put(plain(), 7, 'ккгBяол'), 6, 'оякогло'), { goals: { колокол: 1 } });
+  g3.play(second, 44, 51);
+  assert.equal(second.goals['колокол'], 0);
+  assert.equal(second.cells.some((p) => p.kind.startsWith('колокол')), false);
+});
+
+test('неуспокоенный колокол раз в RING ходов перемешивает свой столбец без готовых рядов', () => {
+  const g = make(put(plain(), 0, 'лкbялко'));
+  const column = () => g.cells.filter((_, i) => i % 7 === 2).map((p) => p.kind);
+  const before = column();
+  const shared = [...g.cells]; // копия поля, как у бота: счёт настоящего колокола не должен меняться
+  for (let k = 1; k < g3.RING; k++) assert.deepEqual(g3.ring(g), []);
+  assert.equal(shared[2].ring, g3.RING);
+  assert.deepEqual(g3.ring(g), [2]);
+  assert.equal(g.cells[2].ring, g3.RING);
+  assert.equal(g3.findGroups(g.cells).length, 0);
+  assert.deepEqual([...column()].sort(), [...before].sort());
+  const calm = make(put(plain(), 0, 'лкBялко'));
+  for (let k = 0; k < g3.RING * 2; k++) assert.deepEqual(g3.ring(calm), []);
 });

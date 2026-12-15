@@ -12,7 +12,7 @@ function drawPlace(place, look, extra) {
     () => `${one('lights', ['', '', [[168, 262, 34], [232, 250, 28], [214, 284, 40]].map(([x, y, w]) => pic('lily', x, y, w)).join('')])}
       ${extra.includes('boat') ? pic('boat', 196, 292, 62) : ''}
       ${has('deck') ? pic('deck' + look.deck, 207, 236, 176) : ''}
-      ${has('rails') ? pic('rails' + look.rails, 207, 219, 166) : ''}
+      ${has('rails') ? pic('rails' + look.rails, 207, 198, 166) : ''}
       ${one('lights', [pic('crystal', 118, 226, 22) + pic('crystal', 298, 226, 22), pic('garland', 207, 206, 196), ''])}
       ${one('builder', [pic('board', 338, 262, 62) + '<text x="338" y="222" font-size="11" fill="#3b2616" text-anchor="middle">ЙОРВЕН</text>', pic('notes', 207, 128, 120)])}
       ${pic(extra.includes('scarf') ? 'moh-scarf' : 'moh', 78, 262, 46)}`,
@@ -47,6 +47,32 @@ function drawPlace(place, look, extra) {
       ${has('flight') ? pic('dragon1', 205, 192, 150) : pic('dragon0', 296, 294, 120)}
       ${has('bands') ? pic('band' + look.bands, 72, 276, 50) : ''}
       ${has('kite') ? pic('kite' + look.kite, has('flight') ? 330 : 110, has('flight') ? 92 : 292, 44) : ''}`,
+  ], [
+    // Глава 3, Звонград. Верёвка через площадь нарисована на фоне 51, поэтому «снять» её пока не видно.
+    () => `${has('lanterns') ? pic('lights' + look.lanterns, 200, 112, 150) : ''}
+      ${has('plates') ? pic('plate' + look.plates, 37, 176, 30) + pic('plate' + look.plates, 365, 176, 30) : ''}
+      ${one('rope', ['', pic('rope1', 212, 216, 150)])}
+      ${has('stall') ? pic('tea' + look.stall, 108, 288, 118) : ''}
+      ${extra.includes('tea') ? pic('basket', 300, 290, 50) : ''}`,
+
+    () => `${has('forge') ? pic('forge' + look.forge, 140, 200, 50) : ''}
+      ${has('tower') ? pic('door' + look.tower, 256, 128, 18) : ''}
+      ${has('tongue') ? pic('tongue' + look.tongue, 300, 214, 14) : ''}
+      ${one('oldbell', [pic('bell_new', 342, 288, 62), pic('bell_old', 342, 288, 74)])}
+      ${extra.includes('copper') ? pic('ladle', 205, 290, 46) : ''}`,
+
+    // Заглушки до листа 56: готовые предметы из других глав.
+    () => `${one('dance', [pic('bunting', 200, 120, 170), pic('ribbons', 200, 130, 30)])}
+      ${has('strings') ? pic('garland', 200, 160, 170) : ''}
+      ${has('stage') ? pic('btable' + look.stage, 200, 284, 120) : ''}
+      ${has('oldman') ? pic('notes', 330, 262, 60) : ''}`,
+
+    // Заглушки до листа 58.
+    () => `${has('shelves') ? pic('board', 110, 284, 70) : ''}
+      ${has('ink') ? pic('crystal', 216, 272, 24) : ''}
+      ${has('record') ? pic('notes', 300, 272, 64) : ''}
+      ${has('feast3') ? pic('bunting', 200, 120, 170) : ''}
+      ${extra.includes('quills') ? pic('leaf', 160, 290, 26) : ''}`,
   ]][CHAPTER][place]();
   return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${PLACES[place]}" style="filter:grayscale(${gray * 0.9}) brightness(${1 - gray * 0.15})"><image href="img/${VILLAGE.backs[place]}.webp" width="400" height="300"/>${art}</svg>`;
 }

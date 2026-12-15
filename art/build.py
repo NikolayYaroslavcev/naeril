@@ -9,12 +9,13 @@ from PIL import Image, ImageEnhance
 
 ART = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ART, "..", "match3", "img")
-WARM = {"notes", "garland", "crystal", "star", "spark", "arrow", "lamp", "spirit", "i_spark", "win", "btn_main", "btn_main_down", "btn_card_on"}  # свечение остаётся янтарным
+WARM = {"notes", "garland", "lights0", "lights1", "lights2", "ladle", "forge0", "forge1", "forge2", "crystal", "star", "spark", "arrow", "lamp", "spirit", "i_spark", "win", "btn_main", "btn_main_down", "btn_card_on"}  # свечение остаётся янтарным
 KEEP = {"mushroom", "sphere", "berry", "drop", "fog"}  # фиолетовый и синий край не трогаем
 
 BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", "16": "meeting", "24": "mills", "26": "bakery", "28": "nest",
          "30": "map2", "31": "levelbg", "38": "cg_arrive", "39": "cg_feast", "40": "cg_storm", "41": "cg_flight",
-         "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city"}
+         "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city",
+         "51": "market", "53": "foundry"}
 # Эффекты на чёрном фоне (лист 45): фон не вырезается, в игре они кладутся с mix-blend-mode: screen. Сетка 4×3.
 FX = "spark fog thorns dust beam ring pollen steps leaves splash halo salute".split()
 # имя: (слева, сверху, справа, снизу, ширина результата)
@@ -73,6 +74,16 @@ ITEMS["37"] = {"win": (34, 121, 585, 319, 520), "lose": (615, 135, 1165, 319, 52
 ITEMS["46"] = {"ornament": (50, 16, 1150, 293, 900)}
 ITEMS["47"] = {name: box + (0,) for name, box in zip("veta_calm veta_write veta_laugh veta_sad".split(),
                [(43, 61, 263, 663), (314, 65, 604, 652), (650, 64, 879, 662), (905, 65, 1165, 662)])}
+# Глава 3, Звонград: жители, площадь, литейный двор. Строки 3 и 4 листа 52 слиты свечением фонарей, поэтому заданы руками.
+ITEMS["50"] = {"gorn": (25, 51, 318, 657, 0), "tilda": (348, 74, 594, 656, 0), "nisa": (656, 155, 855, 656, 0), "yan": (972, 153, 1125, 656, 0)}
+ITEMS["52"] = {"tea0": (62, 33, 354, 310, 380), "tea1": (461, 44, 739, 310, 380), "tea2": (836, 37, 1147, 310, 380),
+               "plate0": (52, 341, 364, 477, 300), "plate1": (445, 333, 755, 485, 300), "plate2": (819, 332, 1165, 485, 300),
+               "lights0": (34, 505, 382, 680, 420), "lights1": (425, 505, 776, 680, 420), "lights2": (818, 505, 1167, 662, 420),
+               "rope0": (45, 684, 383, 868, 380), "rope1": (423, 684, 769, 868, 380), "basket": (877, 670, 1103, 870, 220)}
+ITEMS["54"] = {"forge0": (101, 13, 299, 228, 300), "forge1": (485, 13, 714, 228, 300), "forge2": (904, 13, 1096, 227, 300),
+               "tongue0": (103, 241, 296, 442, 160), "tongue1": (503, 241, 698, 442, 160), "tongue2": (899, 240, 1100, 444, 160),
+               "door0": (96, 456, 304, 671, 260), "door1": (495, 456, 705, 671, 260), "door2": (896, 456, 1104, 671, 260),
+               "bell_new": (111, 685, 288, 891, 240), "bell_old": (500, 685, 700, 890, 240), "ladle": (887, 696, 1114, 879, 220)}
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
 

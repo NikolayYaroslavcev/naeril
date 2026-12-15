@@ -6,11 +6,14 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 
 // Фишка: { id, kind }, где kind – цвет из COLORS, помеха из BLOCKERS, 'ракета-', 'ракета|' или 'бомба'.
 // Помехи не двигаются игроком и снимаются рядом вплотную или взрывом. Голем просыпается от первого удара (голем1) и уходит от второго.
-// Бродяга после каждого хода переходит на соседнюю клетку.
-const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга'];
-const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга' };
+// Бродяга после каждого хода переходит на соседнюю клетку. Находка – вещь в капле, снимается одним ударом, как терновник.
+// Колокол, как голем, снимается двумя ударами; пока его не успокоили (колокол1), он раз в RING ходов звенит и перемешивает свой столбец.
+const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1'];
+const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол' };
+const TWO_HITS = { голем: 'голем1', колокол: 'колокол1' }; // первый удар меняет вид, цель двигает второй
+const RING = 4;
 let nextId = 1;
-const piece = (kind) => ({ id: nextId++, kind });
+const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
 const isColor = (p) => !!p && COLORS.includes(p.kind);
 const isSpecial = (p) => !!p && (p.kind.startsWith('ракета') || p.kind === 'бомба');
 const isBlocker = (p) => !!p && BLOCKERS.includes(p.kind);
@@ -105,11 +108,13 @@ function resolve(g, seeds, focus) {
     for (const i of matched) ALL.filter((j) => near(i, j) && isBlocker(g.cells[j])).forEach((j) => hit.add(j));
 
     for (const i of hit) {
-      if (g.cells[i].kind === 'голем') {
-        g.cells[i] = piece('голем1');
+      const woke = TWO_HITS[g.cells[i].kind];
+      if (woke) {
+        g.cells[i] = piece(woke);
         continue;
       }
-      count(g, g.cells[i].kind === 'голем1' ? 'голем' : g.cells[i].kind);
+      const kind = g.cells[i].kind;
+      count(g, kind === 'голем1' ? 'голем' : kind === 'колокол1' ? 'колокол' : kind);
       g.cells[i] = null;
       if (g.fog.includes(i)) {
         g.fog = g.fog.filter((f) => f !== i);
@@ -168,6 +173,8 @@ function play(g, a, b) {
   const frames = [frame(g, 'swap')];
   frames.push(...resolve(g, [...new Set([a, b])].filter((i) => isSpecial(g.cells[i])), [b, a]));
   if (status(g) === 'play' && wander(g)) frames.push(frame(g, 'wander'));
+  const rang = status(g) === 'play' ? ring(g) : [];
+  if (rang.length) frames.push({ ...frame(g, 'ring'), rang });
   if (status(g) === 'play' && !findMove(g)) {
     shuffle(g);
     frames.push(frame(g, 'shuffle'));
@@ -186,6 +193,30 @@ function wander(g) {
     moved = true;
   }
   return moved;
+}
+
+// Колокола считают ходы; тот, у кого счёт дошёл до нуля, перемешивает цветные фишки своего столбца без готовых рядов.
+function ring(g) {
+  const rang = [];
+  for (const i of ALL.filter((k) => g.cells[k].kind === 'колокол')) {
+    const left = g.cells[i].ring - 1; // новый объект: копии поля (бот, кадры) делят фишки
+    g.cells[i] = { ...g.cells[i], ring: left || RING };
+    if (left > 0) continue;
+    const places = ALL.filter((k) => col(k) === col(i) && isColor(g.cells[k]));
+    const before = places.map((k) => g.cells[k]);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const pool = [...before];
+      for (let k = pool.length - 1; k > 0; k--) {
+        const n = Math.floor(g.rng() * (k + 1));
+        [pool[k], pool[n]] = [pool[n], pool[k]];
+      }
+      places.forEach((k, n) => { g.cells[k] = pool[n]; });
+      if (!findGroups(g.cells).length) break;
+      places.forEach((k, n) => { g.cells[k] = before[n]; });
+    }
+    rang.push(i);
+  }
+  return rang;
 }
 
 function shuffle(g) {
@@ -208,5 +239,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring };
 }

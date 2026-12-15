@@ -72,12 +72,11 @@
   #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
   @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
   #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
-  .options { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; align-content: flex-start; }
-  .options button { border-image-source: url(img/btn_card.webp); }
+  .options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .options button { border-image-source: url(img/btn_card.webp); min-height: 64px; line-height: 1.2; }
   .options button[aria-pressed=true] { border-image-source: url(img/btn_card_on.webp); color: #6b3a0c; }
   /* Выбор воспоминания из двух: карточки «правда» и «надежда» (лист 37). */
-  .options.cards { flex-wrap: nowrap; }
-  .options.cards button { flex: 1; min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 19px/1.2 Alice, Georgia, serif; transition: transform .2s; }
+  .options.cards button { min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 19px/1.2 Alice, Georgia, serif; transition: transform .2s; }
   .options.cards button + button { background-image: url(img/card_hope.webp); }
   .options.cards button[aria-pressed=true] { transform: translateY(-6px); filter: drop-shadow(0 0 10px #f0b54a); }
   .row { display: flex; gap: 8px; }
@@ -120,7 +119,18 @@
   #board > .word { width: 100%; height: auto; top: 40%; text-align: center; font-size: 44px; color: #fff3cf; text-shadow: 0 2px 8px #000c, 0 0 18px #f0b54a; pointer-events: none; z-index: 3; animation: word .9s ease-out forwards; }
   @keyframes word { from { transform: scale(.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-40%); opacity: 0; } }
   .p.picked .face { outline: 3px solid var(--paper); outline-offset: 1px; }
+  /* Тихая магия в паузах: стрелы и сферы дышат светом, над полем плывут светлячки, на длинных цепочках края поля разгораются. */
+  .p[data-kind^="ракета"] .face img, .p[data-kind="бомба"] .face img { animation: aura 2.6s ease-in-out infinite; }
+  @keyframes aura { 50% { filter: drop-shadow(0 0 calc(var(--cell) * .12) #ffe7a3) brightness(1.12); } }
+  #board > .mote { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: radial-gradient(#fff8d6, #f3cf72aa 35%, #f3cf7200 70%); pointer-events: none; z-index: 2; opacity: 0;
+    animation: mote var(--t) ease-in-out var(--d) infinite; }
+  @keyframes mote { 15%, 85% { opacity: .85; } 50% { opacity: .35; translate: var(--dx) var(--dy); } to { translate: calc(var(--dx) * -.4) calc(var(--dy) * 1.6); opacity: 0; } }
+  #board { box-shadow: inset 0 0 calc(var(--cell) * .9 * var(--glow, 0)) rgb(243 207 114 / calc(.6 * var(--glow, 0))); transition: box-shadow .9s ease-out; }
   .p.hint .face { animation: hint .7s ease-in-out 3; }
+  .p[data-ring]::after { content: attr(data-ring); position: absolute; right: 4%; bottom: 4%; min-width: 34%; border-radius: 9px; background: #2a1d12e0; color: #ffd98a; font: calc(var(--cell) * .26)/1.3 Alice, serif; text-align: center; pointer-events: none; }
+  .p[data-ring="1"]::after { color: #fff3cf; background: #a8462ee8; }
+  .face.rang { animation: rang .45s ease-in-out; transform-origin: 50% 10%; }
+  @keyframes rang { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 6deg; } }
   .p.born .face { animation: born .32s cubic-bezier(.34, 1.56, .64, 1); }
   @keyframes hint { 50% { transform: scale(1.18); } }
   @keyframes born { from { transform: scale(.3); filter: brightness(2.2) drop-shadow(0 0 6px #fff); } }
@@ -157,13 +167,13 @@
   dialog::backdrop { background: #0009; }
   dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } }
 </style>
 </head>
 <body>
 <main id="title">
   <h1 class="framed">Пока помнят</h1>
-  <p>Черновик: главы 1 и 2</p>
+  <p>Черновик: главы 1–3</p>
   <button id="start">Играть</button>
   <div class="row">
     <button id="restart" class="plain">Начать заново</button>
@@ -192,6 +202,7 @@
 
 <script src="game.js"></script>
 <script src="hill.js"></script>
+<script src="town.js"></script>
 <script src="story.js"></script>
 <script src="forest.js"></script>
 <script src="village.js"></script>
@@ -269,6 +280,7 @@ const sounds = {
   win: () => notes([[523, 0, 0.3], [659, 0.13, 0.3], [784, 0.26, 0.3], [1047, 0.4, 0.8]]),
   lose: () => notes([[330, 0, 0.4], [262, 0.25, 0.7]]),
   build: () => notes([[392, 0, 0.7], [494, 0.08, 0.7], [587, 0.16, 0.9]]),
+  bell: () => notes([[659, 0, 1.1], [988, 0, 0.6], [659, 0.32, 0.9]], 'sine', 0.1),
 };
 $('sound').onclick = () => {
   s.mute = !s.mute;
@@ -314,7 +326,9 @@ $('restart').onclick = () => {
 };
 
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}">`;
-const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1' };
+const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
+  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm' }; // Дарен – портрета пока нет
+const VETA = { грусть: 'veta_sad', смех: 'veta_laugh', запись: 'veta_write' };
 
 // Деревня.
 function drawVillage(place, look = s.done) {
@@ -340,10 +354,10 @@ let lastWho = '';
 function talk(place) {
   const [speaker, text, shot] = s.queue[0];
   const [who, mood] = speaker.split('|');
-  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : PORTRAITS[who];
+  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Вета' ? VETA[mood] || 'veta_calm' : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
     $('places').classList.remove('map');
-    if (!$('places').querySelector(`[data-cg="${shot}"]`)) $('places').innerHTML = `<div><img class="cg" data-cg="${shot}" src="img/${shot}.webp" alt=""></div>`;
+    if (!$('places').querySelector(`[data-cg="${shot}"]`)) $('places').innerHTML = `<div><img class="cg" data-cg="${shot}" src="img/${shot}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'"></div>`;
   } else if ($('places').querySelector('.cg')) {
     if (s.inForest) return showForest();
     drawVillage(place);
@@ -405,21 +419,25 @@ function chooser(id) {
   const q = QUESTS.find((x) => x.id === id);
   const changing = isDone(s, id);
   let option = changing ? s.done[id] : 0;
-  const draw = () => {
+  drawVillage(q.place, { ...s.done, [id]: option });
+  // Под вариантами – просьба того, кто дал квест, в рамке разговора.
+  $('panel').innerHTML = `<h2>${q.title}</h2><div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${o}</button>`).join('')}</div>
+    <div id="talk"><div><div id="who">${q.who}</div><div id="text">${q.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div>
+    <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok">Выбрать</button></div>`;
+  const buttons = $('panel').querySelectorAll('.options button');
+  buttons.forEach((b, i) => { b.onclick = () => {
+    option = i;
+    buttons.forEach((x, j) => x.setAttribute('aria-pressed', j === i));
     drawVillage(q.place, { ...s.done, [id]: option });
-    $('panel').innerHTML = `<h2>${q.title}</h2><div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${o}</button>`).join('')}</div>
-      <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok">Выбрать</button></div>`;
-    $('panel').querySelectorAll('.options button').forEach((b, i) => { b.onclick = () => { option = i; draw(); }; });
-    $('cancel').onclick = () => { drawVillage(currentPlace(s)); questList(); };
-    $('ok').onclick = () => {
-      doQuest(s, id, option);
-      sounds.build();
-      log(`${changing ? 'сменил вид' : 'квест'}: ${q.title} – ${q.options[option]}`);
-      showVillage(q.place);
-      celebrate();
-    };
+  }; });
+  $('cancel').onclick = () => { drawVillage(currentPlace(s)); questList(); };
+  $('ok').onclick = () => {
+    doQuest(s, id, option);
+    sounds.build();
+    log(`${changing ? 'сменил вид' : 'квест'}: ${q.title} – ${q.options[option]}`);
+    showVillage(q.place);
+    celebrate();
   };
-  draw();
 }
 
 function finale() {
@@ -503,9 +521,15 @@ function showForest() {
       };
     });
   } else if (!trail.end.buy) {
-    $('panel').innerHTML = `<div id="text"></div>${back}`;
+    const next = CHAPTERS[trail.end.next];
+    $('panel').innerHTML = `<div id="text"></div>${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
     $('text').textContent = trail.end.text;
     log(`дошёл до конца тропы: ${trail.name}`);
+    if (next) $('enter').onclick = () => {
+      startChapter(s, trail.end.next);
+      log(`глава ${trail.end.next + 1}: вошёл в ${next.name}`);
+      showVillage();
+    };
   } else {
     $('panel').innerHTML = `<div id="text"></div><button id="buy">Открыть продолжение за $3.99</button>${back}`;
     $('text').textContent = trail.end.text;
@@ -525,7 +549,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -542,7 +566,8 @@ function startLevel() {
   busy = false;
   picked = null;
   $('result').hidden = true;
-  $('board').innerHTML = g.fog.map((i) => `<div class="fog" data-fog="${i}" style="transform:${at(i)}"></div>`).join('');
+  $('board').innerHTML = g.fog.map((i) => `<div class="fog" data-fog="${i}" style="transform:${at(i)}"></div>`).join('')
+    + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   show('level');
   tip(s.inForest ? GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
   wanted = { ...g.goals };
@@ -608,6 +633,7 @@ function paint(f) {
       setTimeout(() => { look.classList.remove('land'); look.offsetWidth; look.classList.add('land'); }, ms);
     }
     el.dataset.i = i;
+    if (p.ring) el.dataset.ring = p.ring; // ходов до звона
     if (isNew && f.type === 'fall') return fresh.push([el, i]);
     el.style.transform = at(i);
   });
@@ -621,8 +647,8 @@ function paint(f) {
     const kind = el.dataset.kind;
     flash(kind, Number(el.dataset.i));
     bits(kind, Number(el.dataset.i));
-    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), kind.startsWith('голем') ? 1.8 : 1.3, 380);
-    collect(kind === 'голем1' ? 'голем' : kind === 'голем' ? '' : kind, el); // первый удар по голему цель не двигает
+    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), /голем|колокол/.test(kind) ? 1.8 : 1.3, 380);
+    collect({ голем1: 'голем', колокол1: 'колокол', голем: '', колокол: '' }[kind] ?? kind, el); // первый удар по голему и колоколу цель не двигает
     el.classList.add('gone');
     setTimeout(() => el.remove(), 200);
   }
@@ -632,7 +658,7 @@ function paint(f) {
 
 // Сок поля: искры от снятых фишек, полёт к цели, тряска от взрывов, слова за цепочки.
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a' };
+const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a', находка: '#9fd8e8', колокол: '#c98b4a', колокол1: '#c98b4a' };
 let wanted = {};
 let impact = 0;
 
@@ -708,7 +734,7 @@ function say(text) {
 }
 
 // Нарисованный эффект на клетке i: size – в клетках, вспыхивает и тает.
-const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps' };
+const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring' };
 function puff(name, i, size = 1.4, ms = 420, cls = '') {
   if (calm()) return;
   const el = document.createElement('img');
@@ -765,17 +791,29 @@ async function move(a, b) {
     for (const f of frames) {
       if (g !== game) return;
       const falling = paint(f);
+      if (f.type === 'ring') {
+        sounds.bell();
+        shake(0.25);
+        f.rang.forEach((i) => {
+          puff('ring', i, 2.4, 560);
+          const look = elements.get(f.cells[i].id).firstElementChild;
+          look.classList.remove('rang'); look.offsetWidth; look.classList.add('rang');
+        });
+      }
       if (f.type === 'clear') {
         if (f.cells.filter((p) => !p).length >= 7) sounds.boom();
         sounds.match(chain++);
+        $('board').style.setProperty('--glow', Math.min(Math.max(chain - 2, 0), 5) / 5);
         if (chain === 3) say('Хорошо!');
         if (chain === 5) say('Чудесно!');
         if (chain === 7) say('Волшебно!');
       }
-      await wait(f.type === 'clear' ? 190 + impact : f.type === 'fall' ? Math.max(falling, 120) + 50 : 200);
+      await wait(f.type === 'clear' ? 190 + impact : f.type === 'fall' ? Math.max(falling, 120) + 50 : f.type === 'ring' ? 450 : 200);
       impact = 0;
     }
+    game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
   }
+  $('board').style.setProperty('--glow', 0);
   if (g !== game) return;
   busy = false;
   if (frames && status(game) === 'play') explain();

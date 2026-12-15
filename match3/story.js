@@ -112,7 +112,7 @@ const MOON = {
   finale: 'Лунный Брод снова живёт.\n\nА за холмами туман накрыл ещё одну деревню. Наэриль поправляет сумку, Мох уже бежит впереди.',
   levels: MOON_LEVELS, intro: MOON_INTRO, quests: MOON_QUESTS, errands: MOON_ERRANDS,
 };
-const CHAPTERS = [MOON, typeof module !== 'undefined' ? require('./hill.js').HILL : HILL];
+const CHAPTERS = typeof module !== 'undefined' ? [MOON, require('./hill.js').HILL, require('./town.js').ZVON] : [MOON, HILL, ZVON];
 
 // Данные текущей главы. id квестов и поручений не повторяются между главами: все выборы лежат в одном s.done.
 let CHAPTER = 0;
@@ -147,7 +147,7 @@ function newState() {
 const isDone = (s, id) => s.done[id] !== undefined;
 const isFinished = (s) => QUESTS.every((q) => isDone(s, q.id));
 const openQuests = (s) => QUESTS.filter((q) => !isDone(s, q.id) && q.after.every((id) => isDone(s, id)));
-const currentPlace = (s) => (isFinished(s) ? 2 : openQuests(s)[0].place);
+const currentPlace = (s) => (isFinished(s) ? PLACES.length - 1 : openQuests(s)[0].place);
 const openErrands = (s) => ERRANDS.filter((e) => e.place <= currentPlace(s) && !s.claimed.includes(e.id));
 
 // Выполняет квест или бесплатно меняет вид уже сделанного.
