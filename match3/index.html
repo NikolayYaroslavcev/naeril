@@ -131,7 +131,7 @@
   #board > .bits { pointer-events: none; z-index: 1; }
   .bits i { position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; border-radius: 50%; background: var(--c); animation: bit .4s ease-out forwards; }
   @keyframes bit { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
-  .flyer { position: fixed; pointer-events: none; z-index: 5; }
+  .flyer { position: fixed; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 6px #ffe7a3) brightness(1.15); }
   .goal.got .face { animation: hint .25s ease-out; }
   #board > .word { width: 100%; height: auto; top: 40%; text-align: center; font-size: 44px; color: #fff3cf; text-shadow: 0 2px 8px #000c, 0 0 18px #f0b54a; pointer-events: none; z-index: 3; animation: word .9s ease-out forwards; }
   @keyframes word { from { transform: scale(.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-40%); opacity: 0; } }
@@ -791,7 +791,7 @@ function paint(f) {
     ? `<div class="goal foe" data-k="враг" title="${enemy.name}">${face(k)}<span class="bar" role="meter" aria-label="Силы врага" aria-valuemin="0" aria-valuemax="${enemyMax}" aria-valuenow="${n}"><i style="width:${(n / enemyMax) * 100}%"></i></span>${n}</div>`
     : `<div class="goal ${n ? '' : 'ok'}" data-k="${k}">${face(k)}${n || '<img class="ico" src="img/i_ok.webp" alt="готово">'}</div>`)).join('');
   let flyers = 0;
-  const collect = (kind, el) => { if ((wanted[kind] || 0) > 0 && flyers++ < 8) fly(kind, el); };
+  const collect = (kind, el) => { if ((wanted[kind] || 0) > 0 && flyers++ < 4) fly(kind, el); };
   document.querySelectorAll('.fog').forEach((el) => {
     if (f.fog.includes(Number(el.dataset.fog))) return;
     collect('туман', el);
@@ -888,10 +888,11 @@ function fly(kind, el) {
   const dx = b.left + b.width / 2 - (a.left + a.width / 2);
   const dy = b.top + b.height / 2 - (a.top + a.height / 2);
   img.animate([
-    { transform: 'translate(0, 0) scale(1.15)' },
-    { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 30}px) scale(1)`, offset: 0.35 },
-    { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`, opacity: 0.7 },
-  ], { duration: 520 + Math.random() * 120, easing: 'cubic-bezier(.45, 0, .7, 1)' }).onfinish = () => {
+    // Сразу уменьшается и светится: улетающую копию не спутать с фишкой на поле.
+    { transform: 'translate(0, 0) scale(.8)', opacity: 0.95 },
+    { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 20}px) scale(.55)`, offset: 0.3 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${Math.min(0.5, b.width / a.width)})`, opacity: 0.5 },
+  ], { duration: 380 + Math.random() * 80, easing: 'cubic-bezier(.45, 0, .7, 1)' }).onfinish = () => {
     img.remove();
     const goal = document.querySelector(`.goal[data-k="${kind}"]`);
     if (!goal) return;
