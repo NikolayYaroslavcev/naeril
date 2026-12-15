@@ -14,7 +14,9 @@ KEEP = {"mushroom", "sphere", "berry", "drop", "fog"}  # фиолетовый и
 
 BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", "16": "meeting", "24": "mills", "26": "bakery", "28": "nest",
          "30": "map2", "31": "levelbg", "38": "cg_arrive", "39": "cg_feast", "40": "cg_storm", "41": "cg_flight",
-         "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3"}
+         "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city"}
+# Эффекты на чёрном фоне (лист 45): фон не вырезается, в игре они кладутся с mix-blend-mode: screen. Сетка 4×3.
+FX = "spark fog thorns dust beam ring pollen steps leaves splash halo salute".split()
 # имя: (слева, сверху, справа, снизу, ширина результата)
 ITEMS = {
     "02": {"naeril": (20, 0, 312, 675, 0), "moh": (270, 0, 468, 675, 0), "faelan": (475, 0, 735, 675, 0),
@@ -68,6 +70,9 @@ ITEMS["35"] = {name: box + (128,) for name, box in zip(
      (60, 645, 263, 836), (344, 635, 563, 850), (657, 638, 836, 842), (924, 662, 1154, 824)])}
 ITEMS["36"] = {"frame": (142, 70, 1049, 1131, 800)}
 ITEMS["37"] = {"win": (34, 121, 585, 319, 520), "lose": (615, 135, 1165, 319, 520), "card_truth": (159, 383, 461, 821, 300), "card_hope": (739, 383, 1042, 821, 300)}
+ITEMS["46"] = {"ornament": (50, 16, 1150, 293, 900)}
+ITEMS["47"] = {name: box + (0,) for name, box in zip("veta_calm veta_write veta_laugh veta_sad".split(),
+               [(43, 61, 263, 663), (314, 65, 604, 652), (650, 64, 879, 662), (905, 65, 1165, 662)])}
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
 
@@ -83,7 +88,11 @@ def cut_background(im, name):
         b = np.where(spill, np.minimum(b, g + 25), b)
     else:
         spill = np.minimum(r, b) > g + 8
-        if name in WARM:
+        if name == "ornament":  # ореол кристалла и светлячков: из сиреневого в бело-голубой
+            halo = spill
+            r = np.where(halo, g, r)
+            b = np.where(halo, np.minimum(255, g + 30), b)
+        elif name in WARM:
             g = np.where(spill, np.maximum(g, r * 0.72), g)
             b = np.where(spill, np.minimum(b, g * 0.6), b)
         else:
@@ -103,6 +112,12 @@ def build(path):
     im = Image.open(path).convert("RGB")
     if num == "01":
         im.resize((1080, 1920), Image.LANCZOS).save(os.path.join(OUT, "title.jpg"), quality=82, optimize=True, progressive=True)
+    elif num == "45":
+        w, h = im.width / 4, im.height / 3
+        for n, name in enumerate(FX):
+            x, y = n % 4 * w, n // 4 * h
+            im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS).save(
+                os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
     elif num in BACKS:
         im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
     for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():
