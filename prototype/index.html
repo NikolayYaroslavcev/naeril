@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пока помнят: черновик</title>
+<style>
+  :root {
+    --night: #1d2829; --moss: #2c3b3a; --line: #465956; --paper: #efe6d2; --dim: #a9b5ab; --lamp: #f0b54a;
+    --wood: #a9744a; --cloth: #b8566b; --light: #e9b23f;
+    --cell: min(calc((min(100vw, 460px) - 24px) / 5), 8dvh);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none; }
+  body { font: 16px/1.4 Georgia, 'Times New Roman', serif; -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: var(--night); background: var(--lamp); border: 0; border-radius: 8px; padding: 12px 20px; min-height: 44px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+  button:disabled { background: var(--line); color: var(--dim); cursor: default; }
+  button.plain { background: none; color: var(--paper); border: 1px solid var(--line); }
+  [hidden] { display: none !important; }
+
+  #app { max-width: 460px; height: 100dvh; margin: auto; display: flex; flex-direction: column; padding: 0 12px env(safe-area-inset-bottom); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  header button { padding: 6px 12px; }
+  #scene { flex: 1; min-height: 0; max-height: calc(min(100vw, 460px) * .5); border-radius: 10px; overflow: hidden; background: var(--moss); }
+  #scene svg { width: 100%; height: 100%; display: block; transition: filter 1.2s; }
+
+  #play { padding-top: 8px; }
+  #task { display: flex; align-items: center; gap: 8px; min-height: 60px; }
+  #need { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .want { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--dim); }
+  .want.ok { color: var(--paper); }
+  .want .item { width: 34px; height: 34px; font-size: 16px; }
+  #board { display: grid; grid-template-columns: repeat(5, var(--cell)); grid-auto-rows: var(--cell); justify-content: center; touch-action: none; }
+  .cell { border: 1px solid var(--line); display: grid; place-items: center; }
+  .fog { background: repeating-linear-gradient(45deg, #56686a, #56686a 6px, #4b5c5e 6px, #4b5c5e 12px); }
+  .source { padding: 2px; min-height: 0; border-radius: 4px; font-size: 12px; width: 100%; height: 100%; border: 3px double; background: var(--moss); color: var(--paper); touch-action: manipulation; }
+  .source.Д { border-color: var(--wood); } .source.Т { border-color: var(--cloth); } .source.С { border-color: var(--light); }
+  .source.locked { opacity: .4; }
+  .item { width: 82%; height: 82%; display: grid; place-items: center; align-content: center; font-size: 20px; line-height: 1; color: #fff; cursor: grab; touch-action: none; }
+  .item small { font-size: 9px; line-height: 1.05; text-align: center; margin-top: 2px; }
+  .item.Д { background: var(--wood); border-radius: 6px; }
+  .item.Т { background: var(--cloth); border-radius: 50%; }
+  .item.С { background: var(--light); color: var(--night); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .item.drag { position: relative; z-index: 5; pointer-events: none; cursor: grabbing; }
+  .pop { animation: pop .22s ease-out; }
+  @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.12); } }
+  #lantern { margin: 8px 0; min-height: 44px; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; color: var(--dim); font-size: 14px; text-align: center; }
+  #lantern.hint { color: var(--lamp); border-color: var(--lamp); }
+
+  #story { padding: 12px 0; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  #story h2 { font-size: 20px; font-weight: normal; }
+  #who { color: var(--lamp); min-height: 1.4em; }
+  #text { font-size: 20px; flex: 1; white-space: pre-line; }
+  .option { text-align: left; background: var(--moss); color: var(--paper); border: 1px solid var(--line); }
+  .option b { color: var(--lamp); display: block; font-weight: normal; font-size: 19px; }
+  #title { height: 100dvh; max-width: 460px; margin: auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  #title h1 { font-size: 42px; font-weight: normal; line-height: 1.1; }
+  #title p { color: var(--dim); }
+  dialog { margin: auto; max-width: 420px; width: calc(100% - 24px); background: var(--moss); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  dialog::backdrop { background: #0009; }
+  dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } #scene svg { transition: none; } }
+</style>
+</head>
+<body>
+<main id="title">
+  <h1>Пока помнят</h1>
+  <p>Черновик первой главы, 20–25 минут. Вместо рисунков простые фигуры.</p>
+  <button id="start">Играть</button>
+  <button id="restart" class="plain">Начать заново</button>
+  <button id="report" class="plain">Отчёт об игре</button>
+</main>
+
+<main id="app" hidden>
+  <header><span id="place"></span><button id="menu" class="plain">Меню</button></header>
+  <div id="scene"></div>
+  <section id="play">
+    <div id="task"><div id="need"></div><button id="give">Отдать</button></div>
+    <div id="board"></div>
+    <div id="lantern"></div>
+  </section>
+  <section id="story"></section>
+</main>
+
+<dialog id="reportBox">
+  <p>Отчёт хранится только на этом устройстве. Скопируйте его и отправьте автору.</p>
+  <textarea readonly aria-label="Отчёт"></textarea>
+  <button id="copy">Скопировать</button>
+  <button id="close" class="plain">Закрыть</button>
+</dialog>
+
+<script src="game.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'poka-pomnyat';
+const HINT = 'Соединяйте одинаковые. Лишнее перетащите сюда, фонарь отпустит.';
+let s = load() || newState();
+let popAt = -1;
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    return saved && saved.v === 1 ? saved : null;
+  } catch { return null; }
+}
+// Паузы длиннее 30 секунд в активное время не входят.
+function save() {
+  const now = Date.now();
+  if (s.last) s.active += Math.min(now - s.last, 30000);
+  s.last = now;
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+function log(event) {
+  save();
+  s.log.push([Math.round(s.active / 1000), event]);
+  save();
+}
+
+const name = (item) => CHAINS[item[0]].items[item[1] - 1];
+const itemHtml = (item, label, extra = '') =>
+  `<div class="item ${item[0]} ${extra}">${item[1]}${label ? `<small>${name(item)}</small>` : ''}</div>`;
+
+function render() {
+  const st = step(s);
+  const playing = st.type === 'task';
+  $('place').textContent = PLACES[st.place];
+  $('scene').innerHTML = scene(st.place, progress(s), s.picks[st.place]);
+  $('play').hidden = !playing;
+  $('story').hidden = playing;
+  if (playing) renderPlay(st);
+  else renderStory(st);
+}
+
+function renderPlay(st) {
+  $('need').innerHTML = st.need.map((n) =>
+    `<span class="want ${s.cells.includes(n) ? 'ok' : ''}">${itemHtml(n)}${name(n)}${s.cells.includes(n) ? ' ✓' : ''}</span>`).join('');
+  $('give').disabled = !canDeliver(s);
+  $('board').innerHTML = s.cells.map((item, i) => {
+    let inner = '';
+    if (SOURCES[i]) inner = `<button class="source ${SOURCES[i]} ${isOpen(s, i) ? '' : 'locked'}">${CHAINS[SOURCES[i]].source}</button>`;
+    else if (item) inner = itemHtml(item, true, i === popAt ? 'pop' : '');
+    return `<div class="cell ${s.fog.includes(i) ? 'fog' : ''}" data-i="${i}">${inner}</div>`;
+  }).join('');
+  popAt = -1;
+  hint(HINT, false);
+}
+
+function hint(text, strong = true) {
+  $('lantern').textContent = text;
+  $('lantern').classList.toggle('hint', strong);
+}
+
+function renderStory(st) {
+  const box = $('story');
+  if (st.type === 'say') {
+    const [who, text] = st.lines(s.picks)[s.line];
+    box.innerHTML = '<div id="who"></div><div id="text"></div><button id="next">Дальше</button>';
+    $('who').textContent = who;
+    $('text').textContent = text;
+    $('next').onclick = () => {
+      if (++s.line >= st.lines(s.picks).length) advance(s);
+      if (step(s).type === 'final') log('дошёл до финала');
+      save();
+      render();
+    };
+  } else if (st.type === 'pick') {
+    box.innerHTML = `<h2>${st.question}</h2>` + st.options.map((o) => `<button class="option"><b>${o.title}</b>${o.text}</button>`).join('');
+    box.querySelectorAll('button').forEach((b, i) => {
+      b.onclick = () => {
+        log(`выбор: ${st.options[i].title}`);
+        choose(s, i);
+        save();
+        render();
+      };
+    });
+  } else {
+    box.innerHTML = `<div id="text">«Не возвращай имя Томас».\n\nКто такой Томас, Нора не помнит.</div>
+      <button id="buy">Открыть продолжение за $3.99</button><button id="finalReport" class="plain">Отчёт об игре</button>`;
+    $('buy').onclick = () => {
+      log('нажал «Открыть продолжение»');
+      $('text').textContent = 'Продолжение ещё в разработке. Деньги не списаны.\n\nСпасибо, что прошли главу.';
+      $('buy').hidden = true;
+    };
+    $('finalReport').onclick = showReport;
+  }
+}
+
+$('give').onclick = () => {
+  const need = step(s).need.map(name).join(' + ');
+  if (!deliver(s)) return;
+  log(`отдано: ${need}`);
+  render();
+};
+
+// Перетаскивание и нажатия на поле.
+let drag = null;
+$('board').addEventListener('click', (e) => {
+  if (!e.target.closest('.source')) return;
+  const result = tapSource(s, Number(e.target.closest('.cell').dataset.i));
+  if (result === 'locked') return hint('Очаг откроется в таверне.');
+  if (result === 'full') return hint('Нет места. Соедините предметы или отпустите лишний сюда.');
+  popAt = result;
+  save();
+  render();
+});
+$('board').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.item');
+  if (!el || drag || e.button) return;
+  drag = { el, id: e.pointerId, from: Number(el.parentNode.dataset.i), x: e.clientX, y: e.clientY };
+  el.classList.add('drag');
+});
+addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.el.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px) scale(1.1)`;
+});
+addEventListener('pointerup', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = target && target.closest('.cell');
+  if (cell && drop(s, drag.from, Number(cell.dataset.i)) === 'merge') popAt = Number(cell.dataset.i);
+  else if (target && target.closest('#lantern')) release(s, drag.from);
+  drag = null;
+  save();
+  render();
+});
+addEventListener('pointercancel', () => { if (drag) { drag = null; render(); } });
+
+// Меню и отчёт.
+function showTitle() {
+  $('title').hidden = false;
+  $('app').hidden = true;
+  $('start').textContent = s.log.length ? 'Продолжить' : 'Играть';
+  $('restart').hidden = $('report').hidden = !s.log.length;
+}
+$('start').onclick = () => {
+  s.last = 0;
+  log(s.log.length ? 'вернулся в игру' : 'начал игру');
+  $('title').hidden = true;
+  $('app').hidden = false;
+  render();
+};
+$('menu').onclick = () => { save(); showTitle(); };
+$('restart').onclick = () => {
+  if (!confirm('Начать заново? Прогресс и отчёт удалятся.')) return;
+  try { localStorage.removeItem(KEY); } catch {}
+  s = newState();
+  showTitle();
+};
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+function showReport() {
+  $('reportBox').querySelector('textarea').value = [
+    `Пока помнят, черновик. Место: ${PLACES[step(s).place]}, финал: ${step(s).type === 'final' ? 'да' : 'нет'}`,
+    `Активное время ${clock(Math.round(s.active / 1000))}, нажатий ${s.taps}, слияний ${s.merges}`,
+    ...s.log.map(([t, e]) => `${clock(t)}  ${e}`),
+  ].join('\n');
+  $('reportBox').showModal();
+}
+$('report').onclick = showReport;
+$('close').onclick = () => $('reportBox').close();
+$('copy').onclick = async () => {
+  const area = $('reportBox').querySelector('textarea');
+  area.select();
+  try { await navigator.clipboard.writeText(area.value); } catch { document.execCommand('copy'); }
+  $('copy').textContent = 'Скопировано';
+};
+
+// Место из простых фигур: с каждым заданием возвращаются цвет и детали.
+function scene(place, { done, total }, choice) {
+  const show = (n, svg) => (done >= n ? svg : '');
+  const full = done === total;
+  const picked = (n, svg) => (full && choice === n ? svg : '');
+  const text = (x, y, t, size = 14) => `<text x="${x}" y="${y}" font-size="${size}" fill="#efe6d2" text-anchor="middle">${t}</text>`;
+  const art = [
+    () => `<rect y="130" width="400" height="70" fill="#3f7f93"/>
+      <path d="M0 110h110v90H0zM290 110h110v90H290z" fill="#5d7a4a"/>
+      ${[0, 1, 2, 3, 4, 5].map((i) => (i < done * 1.5 ? `<rect x="${108 + i * 31}" y="104" width="29" height="12" fill="#a9744a"/>` : '')).join('')}
+      ${show(3, '<path d="M110 84h180M130 84v22M200 84v22M270 84v22" stroke="#b8566b" stroke-width="5"/>')}
+      ${picked(0, '<rect x="160" y="70" width="80" height="26" fill="#6d4a2e"/>' + text(200, 88, 'ЙОРЕН'))}
+      ${picked(1, text(200, 66, '♪  ♫  ♪', 26))}`,
+    () => `<rect y="160" width="400" height="40" fill="#5d7a4a"/>
+      <path d="M90 80h220v90H90z" fill="#8a6a4c"/><path d="M75 82 200 25 325 82z" fill="#6b3f3a"/>
+      ${[0, 1, 2].map((i) => `<rect x="${112 + i * 70}" y="98" width="36" height="30" fill="${done > i + 1 ? '#f0b54a' : '#26302f'}"/>`).join('')}
+      ${show(1, '<path d="M108 92h184" stroke="#b8566b" stroke-width="7"/>')}
+      ${show(4, '<rect x="150" y="150" width="100" height="8" fill="#efe6d2"/>')}
+      ${full ? [0, 1, 2, 3].map((i) => `<rect x="${choice === 0 && i === 3 ? 345 : 158 + i * 24}" y="162" width="13" height="18" fill="#a9744a"/>`).join('') : ''}`,
+    () => `<rect y="120" width="400" height="80" fill="#8b8876"/>
+      <path d="M20 60h80v70H20zM300 60h80v70h-80z" fill="#7a6252"/><path d="M12 62 60 30l48 32zM292 62l48-32 48 32z" fill="#6b3f3a"/>
+      ${done < 2 ? '<path d="M120 150q10-40 20 0M180 170q10-40 20 0M250 150q10-40 20 0" fill="#4f6b41"/>' : ''}
+      ${show(1, '<path d="M40 80h18v20H40zM330 80h18v20h-18z" fill="#f0b54a"/>')}
+      ${show(2, '<path d="M108 66q92 40 184 0" fill="none" stroke="#b8566b" stroke-width="5"/>')}
+      ${show(3, '<path d="M150 176h100v8H150z" fill="#a9744a"/>')}
+      ${picked(0, '<path d="M180 170v-50q20-24 40 0v50z" fill="#c9c6b8"/>')}
+      ${picked(1, '<path d="M197 170V95h6v75z" fill="#4a3a2c"/><circle cx="200" cy="88" r="32" fill="#f0b54a" opacity=".3"/><circle cx="200" cy="88" r="13" fill="#f0b54a"/>')}`,
+  ][place]();
+  return `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="filter:grayscale(${1 - done / total})">
+    <rect width="400" height="200" fill="#7c98a0"/>${art}</svg>`;
+}
+
+showTitle();
+</script>
+</body>
+</html>

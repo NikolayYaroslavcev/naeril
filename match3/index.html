@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пока помнят: три в ряд</title>
+<meta name="claude:search" content="Игра «три в ряд» на русском, черновик первой главы. Игрок проходит 13 уровней с терновником и туманом, получает искры, выполняет квесты жителей и выбирает вид построек забытой магической деревни, а потом идёт по лесной тропе со встречами к следующей. Акварельные персонажи и фишки, героиня – эльфийка с посохом и лисёнком-духом. Match-3 с обустройством, как Homescapes.">
+<style>
+  /* Шрифты OFL из Google Fonts лежат в fonts/: Kurale для текста, Cormorant Garamond для заголовков и имён. */
+  @font-face { font-family: 'Kurale'; font-weight: 400; font-display: swap; src: url(fonts/kurale-cyr.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: 'Kurale'; font-weight: 400; font-display: swap; src: url(fonts/kurale-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: swap; src: url(fonts/cormorant-cyr.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: swap; src: url(fonts/cormorant-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  :root {
+    --night: #1d2829; --moss: #2c3b3a; --line: #465956; --paper: #efe6d2; --dim: #a9b5ab; --lamp: #f0b54a;
+    --wide: min(100vw, 460px);
+    --cell: min(calc((var(--wide) - 24px) / 7.9), 8.2dvh);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none; }
+  body { font: 17px/1.45 Kurale, Georgia, serif; -webkit-user-select: none; user-select: none; }
+  /* Кнопки и рамки нарисованы (листы 33, 34): border-image растягивает середину, углы остаются целыми. */
+  button { font: inherit; color: #2a1c0e; background: none; border: 9px solid transparent; border-image: url(img/btn_main.webp) 34 fill / 9px stretch; padding: 3px 12px; min-height: 46px; cursor: pointer; text-shadow: 0 1px 0 #fff6; }
+  button:active:not(:disabled) { border-image-source: url(img/btn_main_down.webp); }
+  button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+  button:disabled { border-image-source: url(img/btn_off.webp); color: #e2e4de; text-shadow: none; cursor: default; }
+  button.plain { border-image-source: url(img/btn_moss.webp); color: var(--paper); text-shadow: 0 1px 2px #0008; }
+  button.plain:active { border-image-source: url(img/btn_moss_down.webp); }
+  button.icon { padding: 0 4px; min-width: 44px; }
+  .ico { width: 1.5em; height: 1.5em; vertical-align: -.4em; margin-right: .2em; }
+  button.icon .ico { margin: 0; width: 26px; height: 26px; }
+  [hidden] { display: none !important; }
+  h2 { font: 600 23px/1.2 'Cormorant Garamond', Georgia, serif; }
+  #title h1, #who, #where, .word { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; }
+  #who { font-size: 21px; letter-spacing: .02em; }
+
+  main { max-width: 460px; height: 100dvh; margin: auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 12px max(12px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  header > :first-child { flex: 1; }
+  header button { padding: 6px 12px; }
+  #sparks { color: var(--lamp); }
+
+  #title { gap: 10px; padding: max(28px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); text-align: center;
+    background: linear-gradient(#1d282900 62%, #1d2829e6 88%), url(img/title.jpg) center / cover; }
+  #title h1 { font-size: 56px; line-height: 1.1; color: #26393a; }
+  #title p { color: #26393a; flex: 1; }
+  #title .row button { padding: 2px 2px; font-size: 14px; }
+
+  #places { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 10px; flex: none; height: min(calc((var(--wide) - 24px) * .75), 46dvh); scrollbar-width: none; }
+  #places > div { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
+  #places svg { width: 100%; height: 100%; display: block; transition: filter 1s; }
+  #places.map { display: block; overflow: hidden auto; height: min(calc((var(--wide) - 24px) * 4 / 3), 58dvh); }
+  #places.map svg { height: auto; }
+  #places span { position: absolute; left: 10px; top: 8px; background: #1d2829cc; padding: 2px 10px; border-radius: 6px; font-size: 14px; }
+  #panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+  #list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .quest { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  .quest p { font-size: 14px; color: var(--dim); }
+  .quest button { grid-column: 2; grid-row: 1 / 3; padding: 8px 14px; }
+  .quest meter { width: 100%; height: 10px; }
+  #who { color: var(--lamp); min-height: 1.4em; }
+  #text { font-size: 20px; flex: 1; white-space: pre-line; overflow-y: auto; }
+  #talk { flex: 1; min-height: 0; display: flex; gap: 10px; }
+  #talk > div { flex: 1; min-height: 0; display: flex; flex-direction: column; color: #2b2217; border: 16px solid transparent; border-image: url(img/dialog.webp) 56 fill / 16px stretch; padding: 0 4px; }
+  #talk #who { color: #7a4a12; }
+  #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
+  @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
+  #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; align-content: flex-start; }
+  .options button { border-image-source: url(img/btn_card.webp); }
+  .options button[aria-pressed=true] { border-image-source: url(img/btn_card_on.webp); color: #6b3a0c; }
+  /* Выбор воспоминания из двух: карточки «правда» и «надежда» (лист 37). */
+  .options.cards { flex-wrap: nowrap; }
+  .options.cards button { flex: 1; min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 600 21px/1.15 'Cormorant Garamond', Georgia, serif; transition: transform .2s; }
+  .options.cards button + button { background-image: url(img/card_hope.webp); }
+  .options.cards button[aria-pressed=true] { transform: translateY(-6px); filter: drop-shadow(0 0 10px #f0b54a); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  #goals { flex: 1; display: flex; align-items: center; justify-content: space-around; gap: 8px; min-height: 52px; }
+  .goal { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+  .goal .face { width: 32px; height: 32px; position: relative; }
+  .goal.ok { color: var(--lamp); }
+  #goals.many { gap: 2px; }
+  #goals.many .goal { gap: 2px; font-size: 15px; }
+  #level header { gap: 6px; }
+  #goals.many .goal .face { width: 22px; height: 22px; }
+  #moves { font-size: 26px; min-width: 3ch; text-align: center; line-height: 1; }
+  #moves small { display: block; font-size: 11px; color: var(--dim); }
+  #boardBox { flex: 1; min-height: 0; display: grid; align-content: center; justify-content: center; justify-items: center; gap: 10px; }
+  #level { background: linear-gradient(#1d2829d9, #1d2829a6 30%, #1d2829a6 70%, #1d2829d9), url(img/levelbg.webp) center / cover; }
+  /* Рамка из корней (лист 36) лежит поверх поля и не ловит касания. */
+  /* Срезы 84 100 80 100 – толщина брёвен на картинке; border-image сжимает их до ширины рамки, фишки не мельчают. */
+  #frame { position: relative; padding: calc(var(--cell) * .5) calc(var(--cell) * .45); }
+  #frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; border: solid transparent; border-width: calc(var(--cell) * .58) calc(var(--cell) * .52);
+    border-image: url(img/frame.webp) 84 100 80 100 / calc(var(--cell) * .58) calc(var(--cell) * .52) stretch; }
+  #tip { width: calc(var(--cell) * 7); min-height: 48px; display: flex; align-items: end; }
+  #tip b { color: var(--lamp); font-weight: normal; }
+  #board { position: relative; width: calc(var(--cell) * 7); height: calc(var(--cell) * 8); overflow: hidden; touch-action: none; border-radius: 8px;
+    background: conic-gradient(#33454400 25%, #334544 0 50%, #33454400 0 75%, #334544 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2), var(--moss); }
+  #board > * { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); }
+  .fog { background: #b9cbd0; opacity: .55; border-radius: 6px; transition: opacity .25s; }
+  .p { transition: transform .18s cubic-bezier(.3, .7, .4, 1); }
+  .p.gone { pointer-events: none; }
+  .p.gone .face { animation: pop .2s ease-in forwards; }
+  .face.land { animation: land .2s ease-out; transform-origin: 50% 100%; }
+  @keyframes pop { 35% { transform: scale(1.25); filter: brightness(1.5); } to { transform: scale(.15); opacity: 0; } }
+  @keyframes land { 35% { transform: scale(1.12, .84); } 70% { transform: scale(.96, 1.05); } }
+  #board > .bits { pointer-events: none; z-index: 1; }
+  .bits i { position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; border-radius: 50%; background: var(--c); animation: bit .4s ease-out forwards; }
+  @keyframes bit { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+  .flyer { position: fixed; pointer-events: none; z-index: 5; }
+  .goal.got .face { animation: hint .25s ease-out; }
+  #board > .word { width: 100%; height: auto; top: 40%; text-align: center; font-size: 30px; color: #fff3cf; text-shadow: 0 2px 8px #000c, 0 0 18px #f0b54a; pointer-events: none; z-index: 3; animation: word .9s ease-out forwards; }
+  @keyframes word { from { transform: scale(.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-40%); opacity: 0; } }
+  .p.picked .face { outline: 3px solid var(--paper); outline-offset: 1px; }
+  .p.hint .face { animation: hint .7s ease-in-out 3; }
+  .p.born .face { animation: born .32s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes hint { 50% { transform: scale(1.18); } }
+  @keyframes born { from { transform: scale(.3); filter: brightness(2.2) drop-shadow(0 0 6px #fff); } }
+  #board > .fx { pointer-events: none; animation: fx .45s ease-out forwards; z-index: 2; }
+  #board > .fx.row { width: 100%; background: linear-gradient(90deg, #fff0, #fffbe6 30% 70%, #fff0); border-radius: 50%; }
+  #board > .fx.col { height: 100%; background: linear-gradient(#fff0, #e8f6ff 30% 70%, #fff0); border-radius: 50%; }
+  #board > .fx.burst { width: calc(var(--cell) * 5); height: calc(var(--cell) * 5); }
+  @keyframes fx { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.1; } }
+  .face { position: absolute; inset: 7%; }
+  .goal .face { inset: auto; }
+  .face img, .spark img { width: 100%; height: 100%; display: block; }
+  .up img { transform: rotate(90deg); }
+  img { pointer-events: none; }
+
+  #result { position: fixed; inset: 0; display: grid; place-content: center; background: #0009; z-index: 10; }
+  #result .spark { width: 96px; height: 96px; margin: auto; animation: spark .7s ease-out; }
+  #result .plaque { width: 100%; max-width: 300px; margin: -6px auto 0; display: block; animation: spark .7s ease-out; }
+  #result .plaque.lose { animation: none; }
+  @keyframes spark { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.25); } }
+  #sparks.plus { animation: hint .5s ease-in-out 2; }
+  #result > div { width: calc(var(--wide) - 48px); background: var(--moss); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  dialog { margin: auto; max-width: 420px; width: calc(100% - 24px); background: var(--moss); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  dialog::backdrop { background: #0009; }
+  dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
+  @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
+  @media (prefers-reduced-motion: reduce) { .face, .spark, #sparks { animation: none !important; } .fx, .bits, .word { display: none; } #places svg { transition: none; } }
+</style>
+</head>
+<body>
+<main id="title">
+  <h1>Пока помнят</h1>
+  <p>Черновик: главы 1 и 2</p>
+  <button id="start">Играть</button>
+  <div class="row">
+    <button id="restart" class="plain">Начать заново</button>
+    <button id="report" class="plain"><img class="ico" src="img/i_book.webp" alt="">Отчёт</button>
+    <button id="sound" class="plain"></button>
+  </div>
+</main>
+
+<main id="village" hidden>
+  <header><span id="where"></span><span id="sparks"></span><button id="menu" class="plain icon" aria-label="Меню"><img class="ico" src="img/i_menu.webp" alt=""></button></header>
+  <div id="places"></div>
+  <section id="panel"></section>
+</main>
+
+<main id="level" hidden>
+  <header><div id="goals"></div><div id="moves"></div><button id="leave" class="plain icon" aria-label="Выйти"><img class="ico" src="img/i_back.webp" alt=""></button></header>
+  <div id="boardBox"><p id="tip" aria-live="polite"></p><div id="frame"><div id="board"></div></div></div>
+  <div id="result" hidden><div></div></div>
+</main>
+
+<dialog id="reportBox">
+  <p>Отчёт хранится только на этом устройстве. Скопируйте его и отправьте автору.</p>
+  <textarea readonly aria-label="Отчёт"></textarea>
+  <div class="row"><button id="copy">Скопировать</button><button id="close" class="plain">Закрыть</button></div>
+</dialog>
+
+<script src="game.js"></script>
+<script src="hill.js"></script>
+<script src="story.js"></script>
+<script src="forest.js"></script>
+<script src="village.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'poka-pomnyat-match3';
+let s = load() || newState();
+let g = null;
+
+// Сохранение и отчёт.
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (!saved || saved.v !== 1) return null;
+    if (saved.got['ящик']) saved.got['терновник'] = saved.got['ящик']; // старые сохранения
+    useChapter(saved.chapter || 0);
+    return saved;
+  } catch { return null; }
+}
+// Паузы длиннее 30 секунд в активное время не входят.
+function save() {
+  const now = Date.now();
+  if (s.last) s.active += Math.min(now - s.last, 30000);
+  s.last = now;
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+function log(event) {
+  save();
+  s.log.push([Math.round(s.active / 1000), event]);
+  save();
+}
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+function showReport() {
+  $('reportBox').querySelector('textarea').value = [
+    `Пока помнят, три в ряд. Глава ${CHAPTER + 1}, ${VILLAGE.name}. Уровней пройдено: ${s.level} из ${LEVELS.length}, финал: ${isFinished(s) ? 'да' : 'нет'}, остановок в лесу: ${s.trail || 0} из ${TRAIL.length - 1}`,
+    `Активное время ${clock(Math.round(s.active / 1000))}`,
+    ...s.log.map(([t, e]) => `${clock(t)}  ${e}`),
+  ].join('\n');
+  $('copy').textContent = 'Скопировать';
+  $('reportBox').showModal();
+}
+$('close').onclick = () => $('reportBox').close();
+$('copy').onclick = async () => {
+  const area = $('reportBox').querySelector('textarea');
+  area.select();
+  try { await navigator.clipboard.writeText(area.value); } catch { document.execCommand('copy'); }
+  $('copy').textContent = 'Скопировано';
+};
+
+// Звук: короткие ноты без файлов.
+let audio = null;
+function notes(list, type = 'triangle', volume = 0.12) {
+  if (s.mute) return;
+  try {
+    audio = audio || new AudioContext();
+    audio.resume();
+    list.forEach(([freq, start, length]) => {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      const t = audio.currentTime + start;
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + length);
+    });
+  } catch {}
+}
+const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047];
+const sounds = {
+  match: (n) => notes([[SCALE[Math.min(n, 7)], 0, 0.25]]),
+  boom: () => notes([[110, 0, 0.4], [73, 0.04, 0.5]], 'sawtooth'),
+  win: () => notes([[523, 0, 0.3], [659, 0.13, 0.3], [784, 0.26, 0.3], [1047, 0.4, 0.8]]),
+  lose: () => notes([[330, 0, 0.4], [262, 0.25, 0.7]]),
+  build: () => notes([[392, 0, 0.7], [494, 0.08, 0.7], [587, 0.16, 0.9]]),
+};
+$('sound').onclick = () => {
+  s.mute = !s.mute;
+  if (s.log.length) save();
+  soundLabel();
+  sounds.match(2);
+};
+const soundLabel = () => { $('sound').innerHTML = `<img class="ico" src="img/i_${s.mute ? 'mute' : 'sound'}.webp" alt="">${s.mute ? 'Звук выкл.' : 'Звук вкл.'}`; };
+
+function show(screen) {
+  for (const id of ['title', 'village', 'level']) $(id).hidden = id !== screen;
+}
+
+// Начальный экран.
+function showTitle() {
+  show('title');
+  $('start').textContent = s.log.length ? 'Продолжить' : 'Играть';
+  $('restart').hidden = $('report').hidden = !s.log.length;
+  soundLabel();
+  sure = false;
+  $('restart').textContent = 'Начать заново';
+}
+$('report').onclick = showReport;
+$('menu').onclick = () => { save(); showTitle(); };
+$('start').onclick = () => {
+  s.last = 0;
+  log(s.log.length ? 'вернулся в игру' : 'начал игру');
+  showVillage();
+};
+let sure = false;
+$('restart').onclick = () => {
+  if (!sure) {
+    sure = true;
+    $('restart').textContent = 'Точно? Прогресс и отчёт удалятся';
+    return;
+  }
+  try { localStorage.removeItem(KEY); } catch {}
+  s = { ...newState(), mute: s.mute };
+  showTitle();
+};
+
+const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}">`;
+const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven' };
+
+// Деревня.
+function drawVillage(place, look = s.done) {
+  $('where').textContent = VILLAGE.name;
+  $('places').classList.remove('map');
+  $('sparks').innerHTML = `<img class="ico" src="img/i_spark.webp" alt="Искры:">${s.sparks}`;
+  $('places').innerHTML = PLACES.map((name, i) => `<div>${drawPlace(i, look, s.claimed)}<span>${name}</span></div>`).join('');
+  $('places').scrollLeft = place * $('places').clientWidth;
+}
+
+function showVillage(place = currentPlace(s)) {
+  if (s.inForest) return showForest();
+  show('village');
+  drawVillage(place);
+  if (s.queue.length) talk(place);
+  else if (isFinished(s) && !s.ended) finale();
+  else home();
+}
+
+// Реплика: [кто, текст, картинка]. «Наэриль|грусть» – настроение портрета. Картинка cg_* – сюжетный кадр вместо места.
+const MOODS = { грусть: 'naeril_sad', смех: 'naeril_laugh', удивление: 'naeril_wow' };
+function talk(place) {
+  const [speaker, text, shot] = s.queue[0];
+  const [who, mood] = speaker.split('|');
+  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : PORTRAITS[who];
+  if (shot && shot.startsWith('cg_')) {
+    $('places').classList.remove('map');
+    if (!$('places').querySelector(`[data-cg="${shot}"]`)) $('places').innerHTML = `<div><img class="cg" data-cg="${shot}" src="img/${shot}.webp" alt=""></div>`;
+  } else if ($('places').querySelector('.cg')) {
+    if (s.inForest) return showForest();
+    drawVillage(place);
+  }
+  $('panel').innerHTML = `<div id="talk"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
+  $('who').textContent = who;
+  $('text').textContent = text;
+  $('next').onclick = () => {
+    s.queue.shift();
+    save();
+    if (s.queue.length && !s.inForest) talk(place);
+    else showVillage();
+  };
+}
+
+function home() {
+  const ready = openQuests(s).filter((q) => q.cost <= s.sparks).length + openErrands(s).filter((e) => (s.got[e.key] || 0) >= e.need).length;
+  const more = s.level < LEVELS.length;
+  $('panel').innerHTML = `<div id="text"></div>
+    <button id="quests" class="${ready ? '' : 'plain'}"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready ? `: можно выполнить ${ready}` : ''}</button>
+    ${more ? `<button id="go" class="${ready ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
+    ${s.ended && !CHAPTER ? '<button id="forest">Лесная тропа</button>' : ''}`;
+  $('text').textContent = isFinished(s) ? VILLAGE.alive
+    : ready ? 'Есть что сделать. Откройте задания.' : 'Пройдите уровень, чтобы зажечь искру.';
+  $('quests').onclick = questList;
+  if (more) $('go').onclick = startLevel;
+  if (s.ended && !CHAPTER) $('forest').onclick = goForest;
+}
+
+function questList() {
+  const row = (x, extra, button) => `<div class="quest"><div><h2>${x.title}</h2></div>${button}<p>${x.who}: ${x.text}${extra}</p></div>`;
+  const done = QUESTS.filter((q) => isDone(s, q.id));
+  $('panel').innerHTML = `<div id="list">
+    ${openQuests(s).map((q) => row(q, '', `<button data-quest="${q.id}" ${q.cost > s.sparks ? 'disabled' : ''}>Искры: ${q.cost}</button>`)).join('')}
+    ${openErrands(s).map((e) => {
+      const have = Math.min(s.got[e.key] || 0, e.need);
+      return row(e, `<br>${have} из ${e.need}<meter max="${e.need}" value="${have}"></meter>`, `<button data-errand="${e.id}" ${have < e.need ? 'disabled' : ''}>Забрать</button>`);
+    }).join('')}
+    ${done.map((q) => `<div class="quest"><div><h2>${q.title} ✓</h2></div><button class="plain" data-quest="${q.id}">Сменить</button><p>${q.options[s.done[q.id]]}</p></div>`).join('')}
+  </div><button id="back" class="plain">Назад</button>`;
+  $('back').onclick = () => showVillage();
+  $('panel').querySelectorAll('[data-quest]').forEach((b) => { b.onclick = () => chooser(b.dataset.quest); });
+  $('panel').querySelectorAll('[data-errand]').forEach((b) => {
+    b.onclick = () => {
+      const e = ERRANDS.find((x) => x.id === b.dataset.errand);
+      claim(s, e.id);
+      sounds.build();
+      log(`поручение: ${e.title}`);
+      showVillage(e.place);
+    };
+  });
+}
+
+// Выбор вида: нажатие сразу показывает вариант на месте.
+function chooser(id) {
+  const q = QUESTS.find((x) => x.id === id);
+  const changing = isDone(s, id);
+  let option = changing ? s.done[id] : 0;
+  const draw = () => {
+    drawVillage(q.place, { ...s.done, [id]: option });
+    $('panel').innerHTML = `<h2>${q.title}</h2><div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${o}</button>`).join('')}</div>
+      <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok">Выбрать</button></div>`;
+    $('panel').querySelectorAll('.options button').forEach((b, i) => { b.onclick = () => { option = i; draw(); }; });
+    $('cancel').onclick = () => { drawVillage(currentPlace(s)); questList(); };
+    $('ok').onclick = () => {
+      doQuest(s, id, option);
+      sounds.build();
+      log(`${changing ? 'сменил вид' : 'квест'}: ${q.title} – ${q.options[option]}`);
+      showVillage(q.place);
+    };
+  };
+  draw();
+}
+
+function finale() {
+  $('panel').innerHTML = `<div id="text"></div>
+    ${CHAPTER ? '' : '<button id="forest">В путь через лес</button>'}<button id="stay" class="plain">Остаться в деревне</button>`;
+  $('text').textContent = VILLAGE.finale;
+  log(`дошёл до финала главы ${CHAPTER + 1}`);
+  if (!CHAPTER) $('forest').onclick = goForest;
+  $('stay').onclick = () => { s.ended = true; save(); showVillage(); };
+}
+
+// Лесная тропа.
+function goForest() {
+  s.ended = true;
+  enterForest(s);
+  log('вышел на лесную тропу');
+  showVillage();
+}
+
+function showForest() {
+  const stop = TRAIL[s.trail];
+  show('village');
+  const shown = s.queue[0] && s.queue[0][2] ? s.trail - 1 : s.trail;
+  $('where').textContent = `Лес: ${TRAIL[shown].title}`;
+  $('sparks').innerHTML = `<img class="ico" src="img/i_map.webp" alt="">${shown + 1} из ${TRAIL.length}`;
+  const guest = (s.queue[0] && s.queue[0][2]) || stop.pic;
+  const map = !guest && !stop.back;
+  $('places').classList.toggle('map', map);
+  $('places').innerHTML = `<div>${map ? drawTrail(s.trail) : (guest ? drawMeeting(guest) : drawMeeting(stop.sleeper, stop.back, 150))}</div>`;
+  if (map) $('places').scrollTop = STOPS[s.trail][1] / 1100 * $('places').scrollHeight - $('places').clientHeight * 0.6;
+  if (s.queue.length) return talk();
+  const back = '<button id="back" class="plain">Вернуться в деревню</button>';
+  if (stop.level) {
+    $('panel').innerHTML = `<div id="text"></div><button id="go">Уровень «${stop.title}»</button>${back}`;
+    $('text').textContent = s.gift ? GIFTS[s.gift] : 'Сторожевой камень погас. Пройдите уровень, чтобы очистить его.';
+    $('go').onclick = startLevel;
+  } else if (stop.choices) {
+    $('panel').innerHTML = `<div id="text">${stop.text}</div>${stop.choices.map(([name]) => `<button class="choice">${name}</button>`).join('')}${back}`;
+    document.querySelectorAll('.choice').forEach((b, i) => {
+      b.onclick = () => {
+        log(`${stop.title}: ${stop.choices[i][0]}`);
+        choose(s, i);
+        sounds.build();
+        save();
+        showForest();
+      };
+    });
+  } else {
+    $('panel').innerHTML = `<div id="text">Над холмом замерли мельницы. У дороги свернулся клубком старый дракон и не просыпается.\n\nЧто случилось с ветром, Наэриль узнает в следующей главе.</div><button id="buy">Открыть продолжение за $3.99</button>${back}`;
+    log('дошёл до Ветряного Холма');
+    $('buy').onclick = () => {
+      log('нажал «Открыть продолжение»');
+      $('text').textContent = 'В пробной версии продолжение бесплатно. Деньги не списаны.';
+      $('buy').textContent = 'Войти в Ветряной Холм';
+      $('buy').onclick = () => {
+        startChapter(s, 1);
+        log('глава 2: вошёл в Ветряной Холм');
+        showVillage();
+      };
+    };
+  }
+  $('back').onclick = () => { s.inForest = false; save(); showVillage(); };
+}
+
+// Уровень.
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
+const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
+let busy = false;
+let picked = null;
+let hintTimer = 0;
+let elements = new Map();
+
+const levelName = () => (s.inForest ? `лес, «${TRAIL[s.trail].title}»` : `${CHAPTER ? `${VILLAGE.name}, ` : ''}уровень ${s.level + 1}`);
+
+function startLevel() {
+  g = s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
+  elements = new Map();
+  busy = false;
+  picked = null;
+  $('result').hidden = true;
+  $('board').innerHTML = g.fog.map((i) => `<div class="fog" data-fog="${i}" style="transform:${at(i)}"></div>`).join('');
+  show('level');
+  tip(s.inForest ? GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
+  wanted = { ...g.goals };
+  paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
+  log(`${levelName()}: начал`);
+  remind(s.level ? 8000 : 1200);
+}
+
+function tip(text) {
+  $('tip').innerHTML = text ? `<span><b>Наэриль:</b> ${text}</span>` : '';
+}
+
+// Первая ракета и первая бомба объясняются один раз за игру.
+function explain() {
+  s.seen = s.seen || {};
+  for (const key of ['ракета', 'бомба']) {
+    if (s.seen[key] || !g.cells.some((p) => p.kind.startsWith(key))) continue;
+    s.seen[key] = true;
+    tip(TIPS[key]);
+    return;
+  }
+}
+
+function paint(f) {
+  $('moves').innerHTML = `${f.moves}<small>ходов</small>`;
+  $('goals').classList.toggle('many', Object.keys(f.goals).length > 3);
+  $('goals').innerHTML = Object.entries(f.goals).map(([k, n]) => `<div class="goal ${n ? '' : 'ok'}" data-k="${k}">${face(k)}${n || '<img class="ico" src="img/i_ok.webp" alt="готово">'}</div>`).join('');
+  let flyers = 0;
+  const collect = (kind, el) => { if ((wanted[kind] || 0) > 0 && flyers++ < 8) fly(kind, el); };
+  document.querySelectorAll('.fog').forEach((el) => {
+    if (f.fog.includes(Number(el.dataset.fog))) return;
+    collect('туман', el);
+    el.remove();
+  });
+  // Падение: новые фишки стоят стопкой прямо над полем, время растёт как корень из высоты, как у падающего тела.
+  const added = {};
+  if (f.type === 'fall') f.cells.forEach((p, i) => { if (!elements.has(p.id)) added[i % COLS] = (added[i % COLS] || 0) + 1; });
+  const alive = new Set();
+  const fresh = [];
+  let longest = 0;
+  f.cells.forEach((p, i) => {
+    if (!p) return;
+    alive.add(p.id);
+    let el = elements.get(p.id);
+    const isNew = !el;
+    if (isNew) {
+      el = document.createElement('div');
+      el.className = f.type === 'clear' ? 'p born' : 'p';
+      el.innerHTML = face(p.kind);
+      el.dataset.kind = p.kind;
+      el.style.transform = at(i, f.type === 'fall' ? added[i % COLS] : 0);
+      $('board').append(el);
+      elements.set(p.id, el);
+    }
+    const drop = f.type !== 'fall' ? 0 : isNew ? added[i % COLS] : (i - Number(el.dataset.i)) / COLS;
+    el.style.transition = drop > 0 ? `transform ${Math.round(60 + 110 * Math.sqrt(drop))}ms cubic-bezier(.5, 0, .85, .5)` : '';
+    if (drop > 0) {
+      const ms = Math.round(60 + 110 * Math.sqrt(drop));
+      longest = Math.max(longest, ms);
+      const look = el.firstElementChild;
+      setTimeout(() => { look.classList.remove('land'); look.offsetWidth; look.classList.add('land'); }, ms);
+    }
+    el.dataset.i = i;
+    if (isNew && f.type === 'fall') return fresh.push([el, i]);
+    el.style.transform = at(i);
+  });
+  if (fresh.length) {
+    $('board').offsetWidth; // фиксирует начальное место над полем, иначе падения не видно
+    fresh.forEach(([el, i]) => { el.style.transform = at(i); });
+  }
+  for (const [id, el] of elements) {
+    if (alive.has(id)) continue;
+    elements.delete(id);
+    const kind = el.dataset.kind;
+    flash(kind, Number(el.dataset.i));
+    bits(kind, Number(el.dataset.i));
+    collect(kind === 'голем1' ? 'голем' : kind === 'голем' ? '' : kind, el); // первый удар по голему цель не двигает
+    el.classList.add('gone');
+    setTimeout(() => el.remove(), 200);
+  }
+  wanted = { ...f.goals };
+  return longest;
+}
+
+// Сок поля: искры от снятых фишек, полёт к цели, тряска от взрывов, слова за цепочки.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a' };
+let wanted = {};
+let impact = 0;
+
+function bits(kind, i) {
+  if (!BIT_COLORS[kind] || calm()) return;
+  const box = document.createElement('div');
+  box.className = 'bits';
+  box.style.transform = at(i);
+  box.style.setProperty('--c', BIT_COLORS[kind]);
+  box.innerHTML = [0, 1, 2, 3].map((n) => {
+    const a = n * 1.57 + Math.random() * 1.2;
+    const r = 120 + Math.random() * 140;
+    return `<i style="--dx:${Math.round(Math.cos(a) * r)}%;--dy:${Math.round(Math.sin(a) * r)}%"></i>`;
+  }).join('');
+  $('board').append(box);
+  setTimeout(() => box.remove(), 420);
+}
+
+// Фишка, нужная для цели, улетает к счётчику наверху.
+function fly(kind, el) {
+  if (calm()) return;
+  const target = document.querySelector(`.goal[data-k="${kind}"] .face`);
+  if (!target) return;
+  const a = (el.querySelector('.face') || el).getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const img = document.createElement('img');
+  img.src = `img/${FACES[kind]}.webp`;
+  img.className = 'flyer';
+  Object.assign(img.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+  document.body.append(img);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  img.animate([
+    { transform: 'translate(0, 0) scale(1.15)' },
+    { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 30}px) scale(1)`, offset: 0.35 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`, opacity: 0.7 },
+  ], { duration: 520 + Math.random() * 120, easing: 'cubic-bezier(.45, 0, .7, 1)' }).onfinish = () => {
+    img.remove();
+    const goal = document.querySelector(`.goal[data-k="${kind}"]`);
+    if (!goal) return;
+    goal.classList.remove('got');
+    goal.offsetWidth;
+    goal.classList.add('got');
+  };
+}
+
+// Тряска поля: «травма» копится от взрывов и спадает, смещение – её квадрат, чтобы слабые удары почти не трясли.
+let trauma = 0;
+let shaking = 0;
+let shakeAt = 0;
+function shake(amount) {
+  if (calm()) return;
+  trauma = Math.min(1, trauma + amount);
+  if (!shaking) { shakeAt = performance.now(); shaking = requestAnimationFrame(shakeStep); }
+}
+function shakeStep(now) {
+  trauma = Math.max(0, trauma - (now - shakeAt) / 1000 * 1.8);
+  shakeAt = now;
+  const k = trauma * trauma;
+  const board = $('frame');
+  board.style.translate = k ? `${(7 * k * Math.sin(now / 23)).toFixed(2)}px ${(6 * k * Math.sin(now / 17)).toFixed(2)}px` : '';
+  board.style.rotate = k ? `${(0.7 * k * Math.sin(now / 29)).toFixed(3)}deg` : '';
+  shaking = k ? requestAnimationFrame(shakeStep) : 0;
+}
+
+function say(text) {
+  if (calm()) return;
+  const el = document.createElement('div');
+  el.className = 'word';
+  el.textContent = text;
+  $('board').append(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+// Вспышка на месте сработавшей стрелы или сферы.
+function flash(kind, i) {
+  const fx = { 'ракета-': ['row', `translate(0, ${Math.floor(i / COLS) * 100}%)`], 'ракета|': ['col', `translate(${(i % COLS) * 100}%, 0)`],
+    бомба: ['burst', `translate(${(i % COLS - 2) * 20}%, ${(Math.floor(i / COLS) - 2) * 20}%)`] }[kind];
+  if (!fx) return;
+  shake(fx[0] === 'burst' ? 0.65 : 0.3);
+  impact = Math.max(impact, fx[0] === 'burst' ? 90 : 40); // короткая пауза после взрыва, чтобы удар почувствовался
+  const el = document.createElement(fx[0] === 'burst' ? 'img' : 'div');
+  if (fx[0] === 'burst') el.src = 'img/burst.webp';
+  el.className = `fx ${fx[0]}`;
+  el.style.transform = fx[1];
+  $('board').append(el);
+  setTimeout(() => el.remove(), 500);
+}
+
+async function move(a, b) {
+  if (busy) return;
+  select(null);
+  clearTimeout(hintTimer);
+  document.querySelectorAll('.hint').forEach((el) => el.classList.remove('hint'));
+  const game = g;
+  const frames = play(game, a, b);
+  busy = true;
+  if (!frames) {
+    await bounce(a, b);
+  } else {
+    let chain = 0;
+    for (const f of frames) {
+      if (g !== game) return;
+      const falling = paint(f);
+      if (f.type === 'clear') {
+        if (f.cells.filter((p) => !p).length >= 7) sounds.boom();
+        sounds.match(chain++);
+        if (chain === 3) say('Хорошо!');
+        if (chain === 5) say('Чудесно!');
+        if (chain === 7) say('Волшебно!');
+      }
+      await wait(f.type === 'clear' ? 190 + impact : f.type === 'fall' ? Math.max(falling, 120) + 50 : 200);
+      impact = 0;
+    }
+  }
+  if (g !== game) return;
+  busy = false;
+  if (frames && status(game) === 'play') explain();
+  if (status(game) === 'play') remind();
+  else finish();
+}
+
+async function bounce(a, b) {
+  const pair = [[a, b], [b, a]].map(([i, j]) => [elements.get(g.cells[i].id), i, j]);
+  pair.forEach(([el, , j]) => { el.style.transform = at(j); });
+  await wait(200);
+  pair.forEach(([el, i]) => { el.style.transform = at(i); });
+  await wait(200);
+}
+
+function remind(delay = 8000) {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    if (busy || !g || status(g) !== 'play') return;
+    allMoves(g)[0].forEach((i) => elements.get(g.cells[i].id).classList.add('hint'));
+  }, delay);
+}
+
+function finish() {
+  const won = status(g) === 'win';
+  const name = levelName();
+  const left = Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `${k} ${x}`).join(', ');
+  const forest = s.inForest;
+  if (forest) finishForestLevel(s, won);
+  else finishLevel(s, won, g.got);
+  log(won ? `${name}: пройден, осталось ходов ${g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
+  sounds[won ? 'win' : 'lose']();
+  $('result').hidden = false;
+  $('result').firstElementChild.innerHTML = won
+    ? `<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
+    : `<img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2><p>Не хватило: ${left}</p><button id="again">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
+  $('home').onclick = () => {
+    leaveLevel();
+    $('sparks').classList.toggle('plus', won);
+  };
+  if (!won) $('again').onclick = startLevel;
+}
+
+function leaveLevel() {
+  g = null;
+  clearTimeout(hintTimer);
+  showVillage();
+}
+$('leave').onclick = () => {
+  if (g && status(g) === 'play') log(`${levelName()}: вышел`);
+  else if (g && $('result').hidden) return; // последний ход ещё доигрывается
+  leaveLevel();
+};
+
+function select(i) {
+  document.querySelectorAll('.picked').forEach((el) => el.classList.remove('picked'));
+  picked = i;
+  if (i !== null) elements.get(g.cells[i].id).classList.add('picked');
+}
+
+// Смахнуть фишку в сторону или нажать на две соседние.
+let touch = null;
+$('board').addEventListener('pointerdown', (e) => {
+  if (busy || touch || e.button) return;
+  const box = $('board').getBoundingClientRect();
+  const size = box.width / COLS;
+  const c = Math.floor((e.clientX - box.left) / size);
+  const r = Math.floor((e.clientY - box.top) / size);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  touch = { id: e.pointerId, c, r, x: e.clientX, y: e.clientY, size };
+});
+addEventListener('pointermove', (e) => {
+  if (!touch || e.pointerId !== touch.id) return;
+  const dx = e.clientX - touch.x;
+  const dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < touch.size * 0.4) return;
+  const c = touch.c + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0);
+  const r = touch.r + (Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy));
+  const from = touch.r * COLS + touch.c;
+  touch = null;
+  if (c >= 0 && c < COLS && r >= 0 && r < ROWS) tryMove(from, r * COLS + c);
+});
+addEventListener('pointerup', (e) => {
+  if (!touch || e.pointerId !== touch.id) return;
+  const i = touch.r * COLS + touch.c;
+  touch = null;
+  if (busy || !g) return;
+  const kind = g.cells[i].kind;
+  if (isBlocker(g.cells[i])) return select(null);
+  if (picked !== null && near(picked, i)) return tryMove(picked, i);
+  if (isSpecial(g.cells[i])) return move(i, i);
+  select(picked === i ? null : i);
+});
+addEventListener('pointercancel', () => { touch = null; });
+
+function tryMove(a, b) {
+  if (!g || status(g) !== 'play') return;
+  if (isBlocker(g.cells[a]) || isBlocker(g.cells[b])) return select(null);
+  move(a, b);
+}
+
+showTitle();
+// Картинки загружаются заранее, чтобы не мигали при первом появлении.
+const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
+  .concat('mills bakery nest dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
+  .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'spark'])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+</script>
+</body>
+</html>

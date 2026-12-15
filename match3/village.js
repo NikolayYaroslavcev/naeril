@@ -1,0 +1,71 @@
+// Собирает места деревни текущей главы и лесную тропу из картинок. look – выбранные варианты { id квеста: номер }, extra – выполненные поручения.
+// x – середина, y – низ, w – ширина. Высота берётся из пропорций файла.
+const pic = (name, x, y, w, more = '') => `<image href="img/${name}.webp" x="${x - w / 2}" y="${y - 300}" width="${w}" height="300" preserveAspectRatio="xMidYMax meet" ${more}/>`;
+
+function drawPlace(place, look, extra) {
+  const has = (id) => look[id] !== undefined;
+  const one = (id, variants) => (has(id) ? variants[look[id]] : '');
+  const ids = QUESTS.filter((q) => q.place === place).map((q) => q.id);
+  const gray = 1 - ids.filter(has).length / ids.length;
+
+  const art = [[
+    () => `${one('lights', ['', '', [[168, 262, 34], [232, 250, 28], [214, 284, 40]].map(([x, y, w]) => pic('lily', x, y, w)).join('')])}
+      ${extra.includes('boat') ? pic('boat', 196, 292, 62) : ''}
+      ${has('deck') ? pic('deck' + look.deck, 207, 236, 176) : ''}
+      ${has('rails') ? pic('rails' + look.rails, 207, 219, 166) : ''}
+      ${one('lights', [pic('crystal', 118, 226, 22) + pic('crystal', 298, 226, 22), pic('garland', 207, 206, 196), ''])}
+      ${one('builder', [pic('board', 338, 262, 62) + '<text x="338" y="222" font-size="11" fill="#3b2616" text-anchor="middle">ЙОРВЕН</text>', pic('notes', 207, 128, 120)])}
+      ${pic(extra.includes('scarf') ? 'moh-scarf' : 'moh', 78, 262, 46)}`,
+
+    () => `${has('roof') ? pic('roof' + look.roof, 200, 226, 206) : pic('roof2', 200, 226, 206, 'opacity=".4" style="filter:grayscale(1)"')}
+      ${has('sign') ? pic('sign' + look.sign, 330, 234, 62) : ''}
+      ${extra.includes('flowers') ? pic('flowers', 290, 250, 54) : ''}
+      ${one('tables', [pic('table0', 118, 276, 112), pic('table1', 92, 268, 62) + pic('table1', 166, 282, 62), pic('table2', 92, 268, 62) + pic('table2', 166, 282, 62)])}
+      ${one('supper', [pic('chair', 246, 284, 32), look.tables ? pic('cups', 92, 224, 40) + pic('cups', 166, 238, 40) : pic('cups', 118, 236, 44)])}`,
+
+    () => `${has('ground') ? pic('ground' + look.ground, 200, 280, 250) : ''}
+      ${has('tree') ? pic('tree' + look.tree, 168, 224, 108) : ''}
+      ${has('center') ? pic('center' + look.center, 232, 270, 84) : ''}
+      ${one('memory', [pic('stone', 128, 274, 44), pic('lamp', 128, 274, 30)])}`,
+  ], [
+    () => `${has('sails') ? pic('sails' + look.sails, 123, 99, 72) : ''}
+      ${one('storm', ['', pic('vane', 123, 58, 24)])}
+      ${one('flags', [pic('bunting', 168, 128, 110), pic('ribbons', 212, 142, 24)])}
+      ${has('flight') ? pic('dragon1', 318, 128, 66) : ''}
+      ${has('quern') ? pic('quern' + look.quern, 122, 270, 70) : ''}
+      ${one('storm', [pic('boot', 290, 288, 64), ''])}
+      ${extra.includes('sheaf') ? pic('sheaf', 58, 292, 58) : ''}`,
+
+    () => `${has('bsign') ? pic('bsign' + look.bsign, 176, 168, 38) : ''}
+      ${has('oven') ? pic('oven' + look.oven, 292, 252, 64) : ''}
+      ${has('btable') ? pic('btable' + look.btable, 205, 286, [110, 70, 100][look.btable]) : ''}
+      ${one('feast', [pic('bread', 202, 240, 40), pic('pie', 205, 238, 44)])}
+      ${extra.includes('flour') ? pic('flour', 95, 288, 36) : ''}
+      ${extra.includes('jug') ? pic('jug', 340, 294, 40) : ''}`,
+
+    () => `${has('hay') ? pic('hay' + look.hay, 200, 174, 110) : ''}
+      ${has('flight') ? pic('dragon1', 205, 192, 150) : pic('dragon0', 296, 294, 120)}
+      ${has('bands') ? pic('band' + look.bands, 72, 276, 50) : ''}
+      ${has('kite') ? pic('kite' + look.kite, has('flight') ? 330 : 110, has('flight') ? 92 : 292, 44) : ''}`,
+  ]][CHAPTER][place]();
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${PLACES[place]}" style="filter:grayscale(${gray * 0.9}) brightness(${1 - gray * 0.15})"><image href="img/${VILLAGE.backs[place]}.webp" width="400" height="300"/>${art}</svg>`;
+}
+
+// Карта тропы: очищенные камни светятся, Мох сидит на текущей остановке.
+const STOPS = [[410, 972], [515, 866], [255, 752], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]];
+function drawTrail(now) {
+  const points = STOPS.map(([x, y], i) => {
+    const k = 0.55 + y / 2000;
+    if (TRAIL[i].level) return `${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
+    if (!TRAIL[i].choices) return '';
+    return `<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
+  }).join('');
+  const [x, y] = STOPS[now];
+  const k = 0.55 + y / 2000;
+  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта лесной тропы"><image href="img/map.webp" width="825" height="1100"/>${points}${pic('moh', x + (TRAIL[now].level ? (now ? 70 : -70) * k : 0), y + 24 * k, 96 * k)}</svg>`;
+}
+
+// Встреча крупным планом.
+function drawMeeting(name, back = 'meeting', w = 88) {
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${TRAIL[s.trail].title}"><image href="img/${back}.webp" width="400" height="300"/>${name ? pic(name, w > 100 ? 280 : 240, w > 100 ? 290 : 264, w) : ''}${pic('moh', 140, 278, 62)}</svg>`;
+}

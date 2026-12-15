@@ -1,0 +1,134 @@
+"""Собирает картинки игры из исходников: python build.py [номера исходников, например 02 07]
+Розовый фон листов становится прозрачным, предметы вырезаются по рамкам (координаты для ширины 1200)."""
+import glob
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageEnhance
+
+ART = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ART, "..", "match3", "img")
+WARM = {"notes", "garland", "crystal", "star", "spark", "arrow", "lamp", "spirit", "i_spark", "win", "btn_main", "btn_main_down", "btn_card_on"}  # свечение остаётся янтарным
+KEEP = {"mushroom", "sphere", "berry", "drop", "fog"}  # фиолетовый и синий край не трогаем
+
+BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", "16": "meeting", "24": "mills", "26": "bakery", "28": "nest",
+         "30": "map2", "31": "levelbg", "38": "cg_arrive", "39": "cg_feast", "40": "cg_storm", "41": "cg_flight",
+         "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3"}
+# имя: (слева, сверху, справа, снизу, ширина результата)
+ITEMS = {
+    "02": {"naeril": (20, 0, 312, 675, 0), "moh": (270, 0, 468, 675, 0), "faelan": (475, 0, 735, 675, 0),
+           "ivenna": (745, 0, 975, 675, 0), "liel": (982, 0, 1180, 675, 0)},
+    "03": {name: (n % 5 * 240, n // 5 * 337, n % 5 * 240 + 240, n // 5 * 337 + 337, 160) for n, name in
+           enumerate("berry leaf drop star mushroom thorns fog arrow sphere spark".split())},
+    "05": {"deck0": (20, 75, 400, 262, 560), "deck1": (410, 90, 790, 262, 560), "deck2": (805, 85, 1175, 262, 560),
+           "rails0": (30, 290, 395, 447, 540), "rails1": (420, 300, 780, 447, 540), "rails2": (815, 300, 1165, 447, 540),
+           "crystal": (120, 460, 300, 670, 150), "garland": (420, 490, 785, 640, 560), "lily": (840, 490, 1125, 645, 200),
+           "board": (120, 685, 300, 882, 200), "notes": (430, 705, 765, 840, 400), "boat": (850, 660, 1135, 882, 280)},
+    "07": {"roof0": (100, 30, 412, 292, 640), "roof1": (445, 30, 752, 292, 640), "roof2": (785, 30, 1095, 292, 640),
+           "sign0": (155, 308, 360, 503, 220), "sign1": (495, 308, 700, 503, 220), "sign2": (838, 308, 1048, 503, 220),
+           "table0": (100, 525, 418, 692, 360), "table1": (505, 525, 695, 692, 220), "table2": (850, 522, 1040, 692, 220),
+           "chair": (188, 688, 330, 886, 150), "cups": (495, 718, 700, 868, 160), "flowers": (835, 705, 1055, 876, 240)},
+    "09": {"tree0": (60, 25, 370, 330, 380), "tree1": (440, 25, 775, 330, 380), "tree2": (820, 25, 1150, 330, 380),
+           "center0": (80, 338, 350, 617, 300), "center1": (435, 338, 765, 617, 340), "center2": (840, 338, 1125, 617, 320),
+           "stone": (120, 622, 365, 895, 180), "lamp": (530, 618, 670, 895, 110), "moh-scarf": (860, 618, 1085, 895, 0)},
+    "13": {"ward0": (60, 80, 395, 422, 260), "ward1": (455, 80, 745, 422, 260), "spirit": (825, 95, 1095, 400, 300),
+           "beast": (60, 490, 395, 825, 340), "hedgehog": (455, 490, 745, 825, 300), "mist": (795, 490, 1145, 825, 340)},
+}
+ITEMS["11"] = {f"ground{n}": (30, y0, 1170, y0 + 260, 600) for n, y0 in enumerate((36, 324, 612))}
+for num, state in (("17", 0), ("18", 1)):  # существа до и после: потерянные и вспомнившие себя
+    ITEMS[num] = {f"{name}{state}": (x0, y0, x0 + 360, y0 + 370, 300) for name, x0, y0 in (
+        ("slime", 50, 70), ("golem", 420, 70), ("shroom", 800, 70), ("wolf", 50, 465), ("armor", 420, 465), ("stump", 800, 465))}
+ITEMS["19"] = {"dragon0": (25, 190, 595, 715, 560), "dragon1": (598, 190, 1180, 715, 560)}
+ITEMS["22"] = {"burst": (660, 55, 1045, 432, 300)}
+# Глава 2, Ветряной Холм.
+ITEMS["23"] = {"bran": (48, 38, 317, 647, 0), "mira": (344, 97, 580, 646, 0), "sim": (607, 238, 829, 645, 0), "tarven": (828, 54, 1187, 616, 0)}
+ITEMS["25"] = {"sails0": (53, 39, 347, 332, 400), "sails1": (455, 39, 745, 329, 400), "sails2": (855, 40, 1147, 332, 400),
+               "quern0": (79, 353, 320, 513, 260), "quern1": (477, 349, 723, 514, 260), "quern2": (877, 342, 1124, 514, 260),
+               "bunting": (53, 540, 347, 654, 400), "ribbons": (531, 522, 669, 683, 160), "vane": (909, 523, 1092, 683, 200),
+               "flour": (116, 687, 284, 867, 180), "sheaf": (477, 693, 723, 868, 260), "boot": (876, 693, 1124, 869, 260)}
+ITEMS["27"] = {"oven0": (60, 39, 351, 330, 320), "oven1": (464, 39, 736, 330, 320), "oven2": (848, 38, 1149, 332, 320),
+               "bsign0": (87, 332, 313, 509, 240), "bsign1": (484, 333, 716, 516, 240), "bsign2": (884, 332, 1117, 516, 240),
+               "btable0": (48, 528, 351, 703, 340), "btable1": (488, 532, 712, 696, 240), "btable2": (849, 536, 1152, 691, 340),
+               "bread": (94, 698, 304, 867, 220), "pie": (484, 712, 717, 866, 240), "jug": (897, 703, 1104, 867, 220)}
+ITEMS["29"] = {"hay0": (31, 87, 370, 283, 360), "hay1": (428, 90, 772, 276, 360), "hay2": (828, 84, 1169, 285, 360),
+               "band0": (71, 329, 333, 543, 260), "band1": (473, 331, 735, 543, 260), "band2": (872, 310, 1138, 541, 260),
+               "kite0": (102, 563, 297, 865, 220), "kite1": (473, 586, 734, 853, 260), "kite2": (888, 577, 1125, 856, 260)}
+# Интерфейс: рамки и кнопки растягиваются через border-image, поэтому режутся крупно.
+ITEMS["32"] = {"naeril_calm": (22, 120, 319, 570, 0), "naeril_laugh": (321, 120, 607, 570, 0), "naeril_sad": (616, 120, 888, 570, 0), "naeril_wow": (887, 120, 1185, 570, 0)}
+ITEMS["33"] = {"dialog": (112, 26, 1088, 274, 1200)}
+ITEMS["34"] = {name: box + (420,) for name, box in zip(
+    "btn_main btn_main_down btn_moss btn_moss_down btn_off nameplate btn_card btn_card_on".split(),
+    [(70, 54, 569, 220), (631, 62, 1130, 213), (66, 256, 573, 434), (628, 264, 1134, 427),
+     (70, 472, 569, 638), (653, 487, 1109, 624), (70, 682, 569, 850), (631, 681, 1131, 851)])}
+ITEMS["35"] = {name: box + (128,) for name, box in zip(
+    "i_spark i_moves i_quests i_menu i_sound i_mute i_back i_lock i_ok i_bead i_map i_book".split(),
+    [(71, 66, 249, 263), (385, 58, 522, 271), (643, 61, 851, 268), (927, 76, 1152, 253),
+     (51, 347, 270, 554), (372, 347, 562, 560), (636, 385, 856, 516), (965, 343, 1113, 557),
+     (60, 645, 263, 836), (344, 635, 563, 850), (657, 638, 836, 842), (924, 662, 1154, 824)])}
+ITEMS["36"] = {"frame": (142, 70, 1049, 1131, 800)}
+ITEMS["37"] = {"win": (34, 121, 585, 319, 520), "lose": (615, 135, 1165, 319, 520), "card_truth": (159, 383, 461, 821, 300), "card_hope": (739, 383, 1042, 821, 300)}
+WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
+
+
+def cut_background(im, name):
+    a = np.asarray(im.convert("RGB")).astype(float)
+    pink = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) / 255, 0, 1)
+    m = np.where(pink < 0.30, 0, np.clip((pink - 0.30) / 0.62, 0, 1))
+    alpha = 1 - m
+    rgb = np.clip((a - m[..., None] * np.array([255, 0, 254])) / np.maximum(alpha, 0.05)[..., None], 0, 255)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    if name in KEEP:
+        spill = (m > 0) & (np.minimum(r, b) > g + 25)
+        b = np.where(spill, np.minimum(b, g + 25), b)
+    else:
+        spill = np.minimum(r, b) > g + 8
+        if name in WARM:
+            g = np.where(spill, np.maximum(g, r * 0.72), g)
+            b = np.where(spill, np.minimum(b, g * 0.6), b)
+        else:
+            b = np.where(spill, g + 8, b)
+            r = np.where(spill, np.minimum(r, g + 22), r)
+    return Image.fromarray(np.dstack([r, g, b, alpha * 255]).clip(0, 255).astype("uint8"), "RGBA")
+
+
+def trim(im):
+    solid = np.asarray(im)[..., 3] > 40
+    ys, xs = np.where(solid.any(1))[0], np.where(solid.any(0))[0]
+    return im.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
+
+
+def build(path):
+    num = os.path.basename(path)[:2]
+    im = Image.open(path).convert("RGB")
+    if num == "01":
+        im.resize((1080, 1920), Image.LANCZOS).save(os.path.join(OUT, "title.jpg"), quality=82, optimize=True, progressive=True)
+    elif num in BACKS:
+        im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
+    for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():
+        k = im.width / 1200
+        part = im
+        if name in WIPE:
+            part = im.copy()
+            part.paste((255, 0, 254), tuple(int(v * k) for v in WIPE[name]))
+        p = trim(cut_background(part.crop(tuple(int(v * k) for v in (x0, y0, x1, y1))), name))
+        if num == "03":
+            n = int(max(p.size) * 1.06)
+            box = Image.new("RGBA", (n, n))
+            box.paste(p, ((n - p.width) // 2, (n - p.height) // 2))
+            p = box
+        p = p.resize((width, round(p.height * width / p.width)) if width else (round(p.width * 400 / p.height), 400), Image.LANCZOS)
+        if name == "thorns":  # на тёмном поле терновник теряется
+            light = ImageEnhance.Brightness(p.convert("RGB")).enhance(1.65)
+            light.putalpha(p.getchannel("A"))
+            p = light
+        if name == "frame":  # у нарисованной рамки нет низа: добавляем перевёрнутый верх
+            band = p.crop((0, 0, p.width, round(p.height * 0.085))).transpose(Image.FLIP_TOP_BOTTOM)
+            p.alpha_composite(band, (0, p.height - band.height))
+        p.save(os.path.join(OUT, name + ".webp"), quality=88, method=6)
+    print(os.path.basename(path))
+
+
+for f in sorted(glob.glob(os.path.join(ART, "[0-9][0-9]_*.jpeg"))):
+    if len(sys.argv) == 1 or os.path.basename(f)[:2] in sys.argv[1:]:
+        build(f)

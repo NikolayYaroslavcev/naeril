@@ -1,0 +1,273 @@
+// Запуск: node --test. Сложность уровней: node test.js balance [номера]
+const test = require('node:test');
+const assert = require('node:assert');
+const g3 = require('./game.js');
+const st = require('./story.js');
+const fo = require('./forest.js');
+const hill = st.CHAPTERS[1].levels;
+const LEVELS = [...st.LEVELS, ...fo.TRAIL.filter((x) => x.level).map((x) => x.level), ...hill]; // 14–17 – лес, 18–30 – Ветряной Холм
+const FIRST = [0, LEVELS.length - hill.length]; // номер первого уровня главы в LEVELS
+const chapterState = (n) => { const s = st.newState(); if (n) st.startChapter(s, n); return s; };
+
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const left = (g) => Object.values(g.goals).reduce((a, b) => a + b, 0);
+
+// Внимательный игрок: видит ход, который сразу ближе всего к цели, но не знает, что упадёт сверху.
+function careful(g, rng) {
+  let best = null;
+  for (const [a, b] of g3.allMoves(g)) {
+    const copy = { ...g, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, got: {}, rng: seeded(1) };
+    const frames = g3.play(copy, a, b);
+    const goals = frames.find((f) => f.type === 'clear').goals;
+    const score = left(g) - Object.values(goals).reduce((x, y) => x + y, 0) + rng() * 0.5;
+    if (!best || score > best.score) best = { a, b, score };
+  }
+  return [best.a, best.b];
+}
+const random = (g, rng) => { const m = g3.allMoves(g); return m[Math.floor(rng() * m.length)]; };
+
+function runLevel(n, seed, bot) {
+  const rng = seeded(seed);
+  const g = g3.createGame(LEVELS[n], rng);
+  while (g3.status(g) === 'play') g3.play(g, ...bot(g, rng));
+  return g;
+}
+
+if (process.argv[2] === 'balance') {
+  const N = 100;
+  const only = process.argv.slice(3).map(Number);
+  LEVELS.forEach((level, n) => {
+    if (only.length && !only.includes(n + 1)) return;
+    const rate = (bot) => {
+      const games = Array.from({ length: N }, (_, i) => runLevel(n, i + 1, bot));
+      const won = games.filter((g) => g3.status(g) === 'win');
+      return [Math.round((won.length / N) * 100), won.length ? (won.reduce((a, g) => a + g.moves, 0) / won.length).toFixed(1) : '-'];
+    };
+    const [c, spare] = rate(careful);
+    const [r] = rate(random);
+    console.log(`${n + 1}\tходов ${level.moves}\tвнимательный ${c}% (остаток ${spare})\tслучайный ${r}%`);
+  });
+  return;
+}
+
+const board = (rows) => {
+  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
+  return rows.join('').split('').map((c) => g3.piece(key[c]));
+};
+// Фон без единого ряда: соседние фишки всегда разные.
+const plain = () => ['лкогрлк', 'огрлког', 'рлкогрл', 'когрлко', 'грлкогр', 'лкогрлк', 'огрлког', 'рлкогрл'].map((r) => r.replaceAll('р', 'я'));
+const make = (rows, extra = {}) => ({ cells: board(rows), fog: [], goals: { лист: 999 }, moves: 10, colors: g3.COLORS, got: {}, rng: seeded(7), ...extra });
+const put = (rows, r, text) => rows.map((x, i) => (i === r ? text : x));
+
+test('фон для тестов без готовых рядов', () => {
+  assert.equal(g3.findGroups(board(plain())).length, 0);
+});
+
+test('обмен без ряда не тратит ход, с рядом тратит', () => {
+  const g = make(plain());
+  const before = g.cells.map((p) => p.id).join();
+  let bad = null;
+  for (let i = 0; i < g3.SIZE - 1 && !bad; i++) {
+    if (i % g3.COLS < g3.COLS - 1 && !g3.allMoves(g).some(([a, b]) => a === i && b === i + 1)) bad = i;
+  }
+  assert.equal(g3.play(g, bad, bad + 1), null);
+  assert.equal(g3.play(g, 0, 20), null);
+  assert.equal(g.moves, 10);
+  assert.equal(g.cells.map((p) => p.id).join(), before);
+});
+
+test('четыре в ряд дают ракету, пять и угол дают бомбу', () => {
+  const kinds = (rows) => {
+    const g = make(rows);
+    const group = g3.findGroups(g.cells);
+    assert.equal(group.length, 1);
+    return g;
+  };
+  let g = kinds(put(plain(), 7, 'ккккгял'));
+  assert.equal(g3.findGroups(g.cells)[0].longest, 4);
+  g = kinds(put(plain(), 7, 'гккккко'));
+  assert.equal(g3.findGroups(g.cells)[0].longest, 5);
+  // Настоящий ход: капля сверху достраивает четвёрку.
+  const rows = put(put(plain(), 7, 'ккгкяол'), 6, 'оякогло');
+  g = make(rows);
+  const frames = g3.play(g, 44, 51);
+  assert.ok(frames.find((f) => f.type === 'clear').cells.some((p) => p && p.kind === 'ракета|'));
+});
+
+test('ракета сносит ряд, бомба 5×5, соседние взрываются цепочкой', () => {
+  let g = make(put(plain(), 3, 'ког-лко'));
+  let clear = g3.play(g, 24, 24).find((f) => f.type === 'clear');
+  assert.deepEqual(clear.cells.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0), [21, 22, 23, 24, 25, 26, 27]);
+  g = make(put(plain(), 3, 'когблко'));
+  clear = g3.play(g, 24, 24).find((f) => f.type === 'clear');
+  assert.equal(clear.cells.filter((p) => !p).length, 25);
+  g = make(put(plain(), 3, '|ог-лко'));
+  clear = g3.play(g, 24, 24).find((f) => f.type === 'clear');
+  assert.equal(clear.cells.filter((p) => !p).length, 7 + 8 - 1);
+});
+
+test('ряд рядом с терновником убирает его, туман уходит под рядом', () => {
+  const rows = put(put(plain(), 7, 'ккгxяол'), 6, 'оякогло');
+  const g = make(rows, { fog: [49, 0], goals: { терновник: 1, туман: 2 } });
+  g3.play(g, 44, 51);
+  assert.equal(g.got['терновник'], 1);
+  assert.equal(g.fog.includes(49), false);
+  assert.equal(g.goals['терновник'], 0);
+});
+
+test('голем просыпается от первого ряда рядом и уходит от второго', () => {
+  const first = make(put(put(plain(), 7, 'ккгgяол'), 6, 'оякогло'), { goals: { голем: 1 } });
+  g3.play(first, 44, 51);
+  assert.equal(first.cells[52].kind, 'голем1');
+  assert.equal(first.goals['голем'], 1);
+  const second = make(put(put(plain(), 7, 'ккгGяол'), 6, 'оякогло'), { goals: { голем: 1 } });
+  g3.play(second, 44, 51);
+  assert.equal(second.goals['голем'], 0);
+  assert.equal(second.cells.some((p) => p.kind.startsWith('голем')), false);
+});
+
+test('бродяга после хода переходит на соседнюю клетку и не складывает ряд', () => {
+  const g = make(put(put(put(plain(), 0, 'лкогялw'), 7, 'ккгxяол'), 6, 'оякогло')); // столбец 6 ход не задевает
+  g3.play(g, 44, 51);
+  assert.notEqual(g.cells[6].kind, 'бродяга');
+  assert.equal(g.cells.filter((p) => p.kind === 'бродяга').length, 1);
+  assert.ok([5, 13].includes(g.cells.findIndex((p) => p.kind === 'бродяга')));
+  assert.equal(g3.findGroups(g.cells).length, 0);
+});
+
+test('терновник нельзя двигать, цели не уходят ниже нуля', () => {
+  const g = make(put(plain(), 7, 'кxокгял'), { goals: { лист: 1, капля: 1 } });
+  assert.equal(g3.play(g, 49, 50), null);
+  for (let n = 0; n < LEVELS.length; n++) {
+    const end = runLevel(n, 99, random);
+    assert.ok(Object.values(end.goals).every((x) => x >= 0));
+    assert.ok(end.moves >= 0);
+  }
+});
+
+test('инварианты на случайных партиях: поле полное, готовых рядов нет, ход есть', () => {
+  for (let seed = 0; seed < 120; seed++) {
+    const rng = seeded(seed);
+    const g = g3.createGame(LEVELS[seed % LEVELS.length], rng);
+    while (g3.status(g) === 'play') {
+      assert.ok(g.cells.every(Boolean));
+      assert.equal(new Set(g.cells.map((p) => p.id)).size, g3.SIZE);
+      assert.equal(g3.findGroups(g.cells).length, 0);
+      assert.ok(g3.allMoves(g).length);
+      g3.play(g, ...random(g, rng));
+    }
+  }
+});
+
+test('перемешивание сохраняет терновник и даёт ход', () => {
+  const g = make(put(plain(), 7, 'xxxxxxx'));
+  g3.shuffle(g);
+  assert.equal(g.cells.filter((p) => p.kind === 'терновник').length, 7);
+  assert.ok(g3.allMoves(g).length);
+  assert.equal(g3.findGroups(g.cells).length, 0);
+});
+
+test('цели уровней выполнимы: помех и тумана на карте ровно столько, сколько в целях', () => {
+  LEVELS.forEach((level, n) => {
+    const map = (level.map || []).join('');
+    if (level.map) assert.ok(level.map.length === 8 && level.map.every((r) => r.length === 7), `карта ${n + 1}`);
+    assert.equal((level.goals['терновник'] || 0), map.split('x').length - 1, `терновник ${n + 1}`);
+    assert.equal((level.goals['туман'] || 0), map.split('f').length - 1, `туман ${n + 1}`);
+    assert.equal((level.goals['голем'] || 0), map.split('g').length - 1, `голем ${n + 1}`);
+    assert.equal((level.goals['бродяга'] || 0), map.split('w').length - 1, `бродяга ${n + 1}`);
+    Object.keys(level.goals).filter((k) => g3.COLORS.includes(k)).forEach((k) => assert.ok(g3.COLORS.indexOf(k) < level.colors));
+  });
+});
+
+test('в каждой главе искр хватает ровно на все квесты в любом порядке', () => {
+  for (let seed = 0; seed < 100; seed++) {
+    const rng = seeded(seed);
+    const s = chapterState(seed % 2);
+    const count = st.CHAPTERS[seed % 2].levels.length;
+    while (!st.isFinished(s)) {
+      const ready = st.openQuests(s).filter((q) => q.cost <= s.sparks);
+      if (ready.length && rng() < 0.6) {
+        const q = ready[Math.floor(rng() * ready.length)];
+        assert.equal(st.doQuest(s, q.id, Math.floor(rng() * q.options.length)), true);
+      } else if (s.level < count) st.finishLevel(s, true, {});
+      else assert.ok(ready.length, 'застряли без искр');
+    }
+    assert.deepEqual([s.level, s.sparks], [count, 0]);
+  }
+});
+
+test('квест: нельзя без искр и раньше времени, менять вид можно бесплатно', () => {
+  const s = st.newState();
+  assert.equal(st.doQuest(s, 'deck', 0), false);
+  st.finishLevel(s, true, {});
+  assert.equal(st.doQuest(s, 'rails', 0), false);
+  assert.equal(st.doQuest(s, 'deck', 0), true);
+  const talk = s.queue.length;
+  assert.equal(st.doQuest(s, 'deck', 2), true);
+  assert.deepEqual([s.sparks, s.done.deck, s.queue.length], [0, 2, talk]);
+});
+
+test('поручения успевают выполниться за главу', () => {
+  for (const ch of [0, 1]) {
+    const s = chapterState(ch);
+    for (let n = 0; n < st.CHAPTERS[ch].levels.length; n++) {
+      for (let seed = 1; s.level === n; seed++) {
+        assert.ok(seed < 300, `уровень ${FIRST[ch] + n + 1} не проходится`);
+        const g = runLevel(FIRST[ch] + n, seed, careful);
+        st.finishLevel(s, g3.status(g) === 'win', g.got);
+      }
+    }
+    s.sparks = 99;
+    while (!st.isFinished(s)) st.doQuest(s, st.openQuests(s)[0].id, 0);
+    st.CHAPTERS[ch].errands.forEach((e) => assert.equal(st.claim(s, e.id), true, `${e.id}: ${s.got[e.key]}`));
+    assert.equal(st.claim(s, st.CHAPTERS[ch].errands[0].id), false);
+  }
+});
+
+test('новая глава: уровни и искры с нуля, выборы прошлой главы на месте, id не повторяются', () => {
+  const s = st.newState();
+  s.done.deck = 2;
+  s.level = 13;
+  st.startChapter(s, 1);
+  assert.deepEqual([s.chapter, s.level, s.sparks, s.done.deck], [1, 0, 0, 2]);
+  assert.equal(st.openQuests(s)[0].id, 'sails');
+  assert.equal(s.queue.at(-1)[1], st.CHAPTERS[1].intro[0].at(-1)[1]);
+  const ids = st.CHAPTERS.flatMap((c) => [...c.quests, ...c.errands].map((q) => q.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(st.CHAPTERS[1].places.length, st.CHAPTERS[1].intro.length);
+  st.newState();
+});
+
+test('лесная тропа проходится при любом выборе, подарок действует до победы', () => {
+  for (const option of [0, 1]) {
+    const s = st.newState();
+    fo.enterForest(s);
+    fo.enterForest(s); // повторный вход не сбрасывает путь и не дублирует реплики
+    assert.equal(s.queue.length, st.newState().queue.length + fo.TRAIL[0].intro.length);
+    while (s.trail < fo.TRAIL.length - 1) {
+      const stop = fo.TRAIL[s.trail];
+      if (stop.choices) {
+        fo.choose(s, option);
+        assert.ok(fo.GIFTS[s.gift]);
+        continue;
+      }
+      const g = fo.forestGame(s, seeded(s.trail));
+      const special = g.cells.filter((p) => p.kind === 'бомба' || p.kind.startsWith('ракета')).length;
+      assert.equal(special, { сфера: 1, стрелы: 2 }[s.gift] || 0);
+      assert.equal(g.moves, stop.level.moves + (s.gift === 'ходы' ? 4 : 0));
+      assert.equal(g3.findGroups(g.cells).length, 0);
+      const { gift, trail } = s;
+      fo.finishForestLevel(s, false);
+      assert.deepEqual([s.gift, s.trail], [gift, trail]);
+      fo.finishForestLevel(s, true);
+      assert.deepEqual([s.gift, s.trail], [undefined, trail + 1]);
+    }
+  }
+});

@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Сгенерированная озвучка (получается заново скриптом)
+tools/voice/out/
+
+# Снимки проверок и мусор
+node_modules/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
