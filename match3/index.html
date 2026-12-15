@@ -155,6 +155,11 @@
   .p.hint .face { animation: hint .7s ease-in-out 3; }
   .p[data-ring]::after { content: attr(data-ring); position: absolute; right: 4%; bottom: 4%; min-width: 34%; border-radius: 9px; background: #2a1d12e0; color: #ffd98a; font: calc(var(--cell) * .26)/1.3 Alice, serif; text-align: center; pointer-events: none; }
   .p[data-ring="1"]::after { color: #fff3cf; background: #a8462ee8; }
+  /* У врага число – ходы до броска колючек, со значком колючек; силы – делениями над головой. */
+  .p[data-kind="враг"][data-ring]::after { padding-left: calc(var(--cell) * .22); background: url(img/thorns.webp) 8% 50% / calc(var(--cell) * .2) no-repeat, #2a1d12e0; }
+  .p .hp { position: absolute; left: 12%; right: 12%; top: 0; display: flex; gap: 2px; z-index: 1; pointer-events: none; }
+  .p .hp i { flex: 1; height: calc(var(--cell) * .09); border-radius: 2px; background: #e0604a; box-shadow: 0 0 0 1px #000a; }
+  .p .hp i.off { background: #3a2a22; }
   /* Бой: портрет врага и полоска сил вместо счётчика цели; враг вздрагивает от удара и делает выпад, когда ставит терновник. */
   .goal.foe { flex: 1 1 45%; gap: 6px; }
   .goal.foe .face, #goals.many .goal.foe .face { width: 46px; height: 46px; filter: drop-shadow(0 0 6px #c0392b88); }
@@ -846,6 +851,11 @@ function paint(f) {
     el.dataset.i = i;
     if (p.ring) el.dataset.ring = p.ring; // ходов до звона
     if (p.hp) { if (el.dataset.hp > p.hp) hurt(el, i); el.dataset.hp = p.hp; } // враг устоял после удара и вздрагивает
+    if (p.kind === 'враг') { // свои силы над головой каждого врага: деления, снятые гаснут
+      let bar = el.querySelector('.hp');
+      if (!bar) { bar = document.createElement('b'); bar.className = 'hp'; el.append(bar); }
+      bar.innerHTML = '<i></i>'.repeat(p.hp) + '<i class="off"></i>'.repeat(Math.max(0, (enemy?.hp || p.hp) - p.hp));
+    }
     if (isNew && f.type === 'fall') return fresh.push([el, i]);
     el.style.transform = at(i);
   });
