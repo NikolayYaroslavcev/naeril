@@ -1,5 +1,6 @@
 {
   "appId": "com.pokapomnyat.game",
   "appName": "Пока помнят",
-  "webDir": "www"
+  "webDir": "www",
+  "backgroundColor": "#1d2829"
 }
