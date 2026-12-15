@@ -233,6 +233,63 @@ function allMoves(g) {
 }
 const findMove = (g) => allMoves(g)[0];
 
+// Лучший ход – тот, что сильнее всего приближает цели (подсказка Веты и бот «внимательный игрок» в test.js). rng – разброс при равенстве.
+// fresh – генератор цветов для копий поля; постоянное число зациклило бы падение одноцветных рядов.
+function best(g, rng = () => 0, fresh = () => { let n = 48271; return () => (n = (n * 16807) % 2147483647) / 2147483647; }) {
+  const left = (goals) => Object.values(goals).reduce((x, y) => x + y, 0);
+  let top = null;
+  for (const [a, b] of allMoves(g)) {
+    const copy = { ...g, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, got: {}, rng: fresh() };
+    const score = left(g.goals) - left(play(copy, a, b).find((f) => f.type === 'clear').goals) + rng() * 0.5;
+    if (!top || score > top.score) top = { a, b, score };
+  }
+  return top && [top.a, top.b];
+}
+
+// Спутники с тропы 3 (docs/команда.md): кольцо заряжается от 12 фишек своего цвета, способность не тратит ход.
+const TEAM = [{ who: 'Вета', color: 'лист' }, { who: 'Росинка', color: 'капля' }, { who: 'Горн', color: 'ягода' }, { who: 'Дарен', color: 'огонёк' }];
+const CHARGE = 12;
+const mate = (who) => TEAM.find((t) => t.who === who);
+const charge = (g, who) => Math.max(0, Math.min(1, ((g.got[mate(who).color] || 0) - ((g.used || {})[who] || 0)) / CHARGE));
+
+// Вета – только подсказка (ход ищет best), Росинка ставит сферу или две стрелы по очереди,
+// Горн снимает слой с помехи или тумана в клетке i, Дарен рассеивает три клетки тумана у низа поля (нет тумана – три терновника).
+// Возвращает кадры или null, если способность сейчас не сработает (заряд при этом не тратится).
+function useSkill(g, who, i) {
+  if (charge(g, who) < 1) return null;
+  const spend = () => { (g.used = g.used || {})[who] = g.got[mate(who).color] || 0; };
+  const settle = (frames) => { // как в play: если ходов не осталось, поле перемешивается
+    if (status(g) === 'play' && !findMove(g)) { shuffle(g); frames.push(frame(g, 'shuffle')); }
+    return frames;
+  };
+  if (who === 'Вета') return spend(), [];
+  if (who === 'Росинка') {
+    spend();
+    const kinds = (g.finds = (g.finds || 0) + 1) % 2 ? ['бомба'] : ['ракета-', 'ракета|'];
+    for (const kind of kinds) {
+      const free = ALL.filter((j) => isColor(g.cells[j]) && !g.fog.includes(j));
+      if (free.length) g.cells[free[Math.floor(g.rng() * free.length)]] = piece(kind);
+    }
+    return [frame(g, 'clear')];
+  }
+  if (who === 'Горн') {
+    if (i === undefined || !(isBlocker(g.cells[i]) || g.fog.includes(i))) return null;
+    spend();
+    return settle(resolve(g, [i], []));
+  }
+  const fog = [...g.fog].sort((a, b) => b - a).slice(0, 3);
+  if (fog.length) {
+    spend();
+    g.fog = g.fog.filter((f) => !fog.includes(f));
+    fog.forEach(() => count(g, 'туман'));
+    return [frame(g, 'clear')];
+  }
+  const thorns = ALL.filter((j) => g.cells[j].kind === 'терновник').sort((a, b) => b - a).slice(0, 3);
+  if (!thorns.length) return null;
+  spend();
+  return settle(resolve(g, thorns, []));
+}
+
 // Ход: обмен соседних клеток или нажатие на ракету/бомбу (a === b).
 // Возвращает кадры для анимации или null, если ход невозможен.
 function play(g, a, b) {
@@ -337,5 +394,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, BONUSES, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, shuffle, status, ring, attack };
 }

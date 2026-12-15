@@ -19,20 +19,12 @@ function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
 const left = (g) => Object.values(g.goals).reduce((a, b) => a + b, 0);
 
 // Внимательный игрок: видит ход, который сразу ближе всего к цели, но не знает, что упадёт сверху.
-function careful(g, rng) {
-  let best = null;
-  for (const [a, b] of g3.allMoves(g)) {
-    const copy = { ...g, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, got: {}, rng: seeded(1) };
-    const frames = g3.play(copy, a, b);
-    const goals = frames.find((f) => f.type === 'clear').goals;
-    const score = left(g) - Object.values(goals).reduce((x, y) => x + y, 0) + rng() * 0.5;
-    if (!best || score > best.score) best = { a, b, score };
-  }
-  return [best.a, best.b];
-}
+// Та же функция подсказывает лучший ход в игре (способность Веты).
+const careful = (g, rng) => g3.best(g, rng, () => seeded(1));
 const random = (g, rng) => { const m = g3.allMoves(g); return m[Math.floor(rng() * m.length)]; };
 
 function runLevel(n, seed, bot) {
@@ -434,6 +426,49 @@ test('Мох: находка раз в день, вторая только за 
   const g = make(plain());
   mo.addGift(g, s.mossGift, seeded(3));
   assert.equal(g.cells.filter((p) => p.kind === 'светлячок').length, 1);
+});
+
+test('спутники: заряд от 12 фишек цвета, способность не тратит ход, неверная цель Горна не тратит заряд', () => {
+  const g = make(plain(), { fog: [0, 50, 55, 51], goals: { туман: 4 } });
+  assert.equal(g3.useSkill(g, 'Дарен'), null); // кольцо пустое
+  assert.equal(g3.best(g3.createGame(st.CHAPTERS[0].levels[0], seeded(3))).length, 2); // как в игре, без своего генератора: не зацикливается
+  g.got = { лист: 12, капля: 12, ягода: 12, огонёк: 12 };
+  assert.equal(g3.charge(g, 'Вета'), 1);
+  assert.deepEqual(g3.useSkill(g, 'Вета'), []);
+  assert.equal(g3.charge(g, 'Вета'), 0);
+  g3.useSkill(g, 'Дарен');
+  assert.deepEqual(g.fog, [0]); // три нижних клетки
+  assert.equal(g.goals['туман'], 1);
+  assert.equal(g.moves, 10);
+  assert.equal(g3.useSkill(g, 'Горн', 30), null); // обычная фишка – не цель
+  assert.equal(g3.charge(g, 'Горн'), 1);
+  g.cells[30] = g3.piece('голем');
+  g3.useSkill(g, 'Горн', 30);
+  assert.equal(g.cells[30].kind, 'голем1'); // один слой
+  g3.useSkill(g, 'Росинка');
+  assert.equal(g.cells.filter((p) => p.kind === 'бомба').length, 1);
+  assert.equal(g.moves, 10);
+});
+
+test('Книга пути: письма только из пройденных деревень, одно в день, пока подарок не потрачен – нового нет', () => {
+  const bk = require('./book.js');
+  const s = { chapter: 0, done: {} };
+  assert.equal(bk.mailCan(s, 100, false), false); // Брод ещё не построен
+  assert.equal(bk.mailRead(s, 100, true).ch, 0);
+  assert.deepEqual(s.mailGift, ['светлячок']);
+  assert.equal(bk.mailRead(s, 101, true), null); // подарок не потрачен
+  delete s.mailGift;
+  assert.equal(bk.mailRead(s, 101, true).from, 'Фаэлан');
+  delete s.mailGift;
+  assert.equal(bk.mailRead(s, 101, true), null); // тот же день
+  bk.mailRead(s, 102, true); delete s.mailGift;
+  assert.equal(bk.mailCan(s, 103, true), false); // письма Брода кончились, Холм ещё не пройден
+  s.chapter = 2;
+  assert.equal(bk.mailRead(s, 103, false).ch, 1);
+  assert.equal(bk.fyrOpen({ done: {} }).length, 1);
+  assert.equal(bk.beastsMet({ chapter: 1 }).length, 3);
+  assert.equal(bk.beastsMet({ chapter: 2, inForest: true, trailOf: 2, trail: 3 }).length, 8); // волк и гоблины пройдены
+  for (const x of bk.BEASTS) assert.ok(require('node:fs').existsSync(`${__dirname}/img/${x.pic}.webp`), x.pic);
 });
 
 test('у клеток поля нет scale/rotate в CSS: они сдвигают позицию из transform (туман съезжал от фишек)', () => {
