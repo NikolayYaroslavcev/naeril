@@ -44,8 +44,8 @@
   #title { gap: 10px; padding: max(28px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); text-align: center;
     background: linear-gradient(#1d282900 62%, #1d2829e6 88%), url(img/title.jpg) center / cover; }
   #title h1 { font-size: 56px; line-height: 1.1; color: #26393a; }
-  #title h1.framed { width: min(100%, 420px); aspect-ratio: 900 / 220; margin: 0 auto; display: grid; place-items: center; padding: 0 9% 3% 13%;
-    font-size: clamp(30px, 10.5vw, 46px); background: url(img/ornament.webp) center / contain no-repeat; }
+  #title h1.framed { width: min(100%, 420px); aspect-ratio: 900 / 220; margin: 0 auto; display: grid; place-items: center; padding: 0 24% 0 26%; white-space: nowrap;
+    font-size: clamp(22px, 7.6vw, 34px); text-shadow: 0 0 6px #f4f1e6, 0 0 12px #f4f1e6cc; background: url(img/ornament.webp) center / contain no-repeat; }
   #title p { color: #26393a; flex: 1; }
   #title .row button { padding: 2px 2px; font-size: 14px; }
 
@@ -124,29 +124,40 @@
   .p.born .face { animation: born .32s cubic-bezier(.34, 1.56, .64, 1); }
   @keyframes hint { 50% { transform: scale(1.18); } }
   @keyframes born { from { transform: scale(.3); filter: brightness(2.2) drop-shadow(0 0 6px #fff); } }
-  #board > .fx { pointer-events: none; animation: fx .45s ease-out forwards; z-index: 2; }
-  #board > .fx.row { width: 100%; background: linear-gradient(90deg, #fff0, #fffbe6 30% 70%, #fff0); border-radius: 50%; }
-  #board > .fx.col { height: 100%; background: linear-gradient(#fff0, #e8f6ff 30% 70%, #fff0); border-radius: 50%; }
-  #board > .fx.burst { width: calc(var(--cell) * 5); height: calc(var(--cell) * 5); }
-  @keyframes fx { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.1; } }
+  /* Нарисованные эффекты (лист 45) на чёрном фоне: screen убирает чёрное. Центр – на клетке, анимация в JS. */
+  #board > .puff { width: auto; height: auto; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; pointer-events: none; z-index: 2; }
+  #board > .puff.beam { aspect-ratio: auto; }
+  #board > .puff.bright { filter: brightness(1.9) saturate(1.3); }
+  #result .salute { position: absolute; left: 50%; top: -12%; width: 70%; translate: -50% 0; mix-blend-mode: screen; pointer-events: none; animation: salute 1.4s ease-out forwards; }
+  @keyframes salute { from { scale: .3; opacity: 0; } 25% { opacity: 1; } to { scale: 1.15; opacity: 0; } }
   .face { position: absolute; inset: 7%; }
   .goal .face { inset: auto; }
   .face img, .spark img { width: 100%; height: 100%; display: block; }
   .up img { transform: rotate(90deg); }
   img { pointer-events: none; }
 
-  #result { position: fixed; inset: 0; display: grid; place-content: center; background: #0009; z-index: 10; }
+  #result { position: fixed; inset: 0; display: grid; place-content: center; background: #0009; z-index: 10; animation: dim .25s ease-out; }
+  @keyframes dim { from { background: #0000; } }
+  main { animation: enter .35s ease-out; }
+  @keyframes enter { from { opacity: 0; } }
+  #talk #text { animation: line .3s ease-out; }
+  #talk.fresh > img, #talk.fresh #who { animation: speaker .4s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes line { from { opacity: 0; translate: 0 6px; } }
+  @keyframes speaker { from { opacity: 0; translate: 16px 0; } }
+  #places .walker { transition: transform 1.2s cubic-bezier(.45, 0, .3, 1); }
+  .glow { position: fixed; mix-blend-mode: screen; pointer-events: none; z-index: 5; translate: -50% -50%; }
+  @keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
   #result .spark { width: 96px; height: 96px; margin: auto; animation: spark .7s ease-out; }
   #result .plaque { width: 100%; max-width: 300px; margin: -6px auto 0; display: block; animation: spark .7s ease-out; }
   #result .plaque.lose { animation: none; }
   @keyframes spark { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.25); } }
   #sparks.plus { animation: hint .5s ease-in-out 2; }
-  #result > div { width: calc(var(--wide) - 48px); background: var(--moss); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  #result > div { position: relative; animation: rise .38s cubic-bezier(.2, .8, .3, 1); width: calc(var(--wide) - 48px); background: var(--moss); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
   dialog { margin: auto; max-width: 420px; width: calc(100% - 24px); background: var(--moss); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
   dialog::backdrop { background: #0009; }
   dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: var(--night); color: var(--paper); border: 1px solid var(--line); }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .face, .spark, #sparks { animation: none !important; } .fx, .bits, .word { display: none; } #places svg { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .face, .spark, #sparks, #result > div, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } }
 </style>
 </head>
 <body>
@@ -325,6 +336,7 @@ function showVillage(place = currentPlace(s)) {
 
 // Реплика: [кто, текст, картинка]. «Наэриль|грусть» – настроение портрета. Картинка cg_* – сюжетный кадр вместо места.
 const MOODS = { грусть: 'naeril_sad', смех: 'naeril_laugh', удивление: 'naeril_wow' };
+let lastWho = '';
 function talk(place) {
   const [speaker, text, shot] = s.queue[0];
   const [who, mood] = speaker.split('|');
@@ -336,7 +348,9 @@ function talk(place) {
     if (s.inForest) return showForest();
     drawVillage(place);
   }
-  $('panel').innerHTML = `<div id="talk"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
+  const fresh = who !== lastWho;
+  lastWho = who;
+  $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
   $('who').textContent = who;
   $('text').textContent = text;
   $('next').onclick = () => {
@@ -381,6 +395,7 @@ function questList() {
       sounds.build();
       log(`поручение: ${e.title}`);
       showVillage(e.place);
+      celebrate();
     };
   });
 }
@@ -401,6 +416,7 @@ function chooser(id) {
       sounds.build();
       log(`${changing ? 'сменил вид' : 'квест'}: ${q.title} – ${q.options[option]}`);
       showVillage(q.place);
+      celebrate();
     };
   };
   draw();
@@ -415,7 +431,24 @@ function finale() {
   $('stay').onclick = () => { s.ended = true; save(); showVillage(); };
 }
 
+// Вспышка над картинкой места, когда что-то построено или вспомнено.
+function celebrate() {
+  if (calm()) return;
+  const r = $('places').getBoundingClientRect();
+  [['pollen', 0.95, 0], ['spark', 0.55, 140]].forEach(([name, size, delay]) => {
+    const img = document.createElement('img');
+    img.src = `img/fx_${name}.webp`;
+    img.className = 'glow';
+    img.alt = '';
+    Object.assign(img.style, { left: `${r.left + r.width / 2}px`, top: `${r.top + r.height * 0.55}px`, width: `${r.width * size}px`, opacity: 0 });
+    document.body.append(img);
+    img.animate([{ scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, offset: 0.3 }, { scale: 1.1, opacity: 0 }], { duration: 900, delay, easing: 'ease-out' })
+      .onfinish = () => img.remove();
+  });
+}
+
 // Тропа к следующей деревне.
+let shownStop = null; // где Мох стоял на карте в прошлый раз: [тропа, остановка]
 function goForest() {
   s.ended = true;
   enterForest(s);
@@ -436,9 +469,22 @@ function showForest() {
   const cg = !guest && stop.cg;
   const map = !guest && !stop.back && !cg;
   $('places').classList.toggle('map', map);
-  $('places').innerHTML = `<div>${map ? drawTrail(s.trail) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="">`
+  const of = s.trailOf || 0;
+  const from = map && !calm() && shownStop && shownStop[0] === of && shownStop[1] < s.trail ? shownStop[1] : null;
+  if (map) shownStop = [of, s.trail];
+  $('places').innerHTML = `<div>${map ? drawTrail(s.trail, from) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="">`
     : guest ? drawMeeting(guest, trail.meet) : drawMeeting(stop.sleeper, stop.back, 150)}</div>`;
-  if (map) $('places').scrollTop = STOPS[s.trailOf || 0][s.trail][1] / 1100 * $('places').scrollHeight - $('places').clientHeight * 0.6;
+  if (map) {
+    const top = (i) => STOPS[of][i][1] / 1100 * $('places').scrollHeight - $('places').clientHeight * 0.6;
+    if (from === null) $('places').scrollTop = top(s.trail);
+    else {
+      $('places').scrollTop = top(from);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        $('places').querySelector('.walker').style.transform = '';
+        $('places').scrollTo({ top: top(s.trail), behavior: 'smooth' });
+      }));
+    }
+  }
   if (s.queue.length) return talk();
   const back = '<button id="back" class="plain">Вернуться в деревню</button>';
   if (stop.level) {
@@ -529,6 +575,7 @@ function paint(f) {
   document.querySelectorAll('.fog').forEach((el) => {
     if (f.fog.includes(Number(el.dataset.fog))) return;
     collect('туман', el);
+    puff('fog', Number(el.dataset.fog), 1.9, 560);
     el.remove();
   });
   // Падение: новые фишки стоят стопкой прямо над полем, время растёт как корень из высоты, как у падающего тела.
@@ -549,6 +596,7 @@ function paint(f) {
       el.dataset.kind = p.kind;
       el.style.transform = at(i, f.type === 'fall' ? added[i % COLS] : 0);
       $('board').append(el);
+      if (f.type === 'clear' && /ракета|бомба/.test(p.kind)) puff('pollen', i, 2.2, 650);
       elements.set(p.id, el);
     }
     const drop = f.type !== 'fall' ? 0 : isNew ? added[i % COLS] : (i - Number(el.dataset.i)) / COLS;
@@ -573,6 +621,7 @@ function paint(f) {
     const kind = el.dataset.kind;
     flash(kind, Number(el.dataset.i));
     bits(kind, Number(el.dataset.i));
+    if (PUFFS[kind]) puff(PUFFS[kind], Number(el.dataset.i), kind.startsWith('голем') ? 1.8 : 1.3, 380);
     collect(kind === 'голем1' ? 'голем' : kind === 'голем' ? '' : kind, el); // первый удар по голему цель не двигает
     el.classList.add('gone');
     setTimeout(() => el.remove(), 200);
@@ -658,19 +707,47 @@ function say(text) {
   setTimeout(() => el.remove(), 950);
 }
 
+// Нарисованный эффект на клетке i: size – в клетках, вспыхивает и тает.
+const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps' };
+function puff(name, i, size = 1.4, ms = 420, cls = '') {
+  if (calm()) return;
+  const el = document.createElement('img');
+  el.src = `img/fx_${name}.webp`;
+  el.className = `puff ${cls}`;
+  el.alt = '';
+  Object.assign(el.style, { left: `calc(var(--cell) * ${(i % COLS) + 0.5})`, top: `calc(var(--cell) * ${Math.floor(i / COLS) + 0.5})`, width: `calc(var(--cell) * ${size})` });
+  $('board').append(el);
+  el.animate([{ scale: 0.4, opacity: 0.9 }, { scale: 1, opacity: 1, offset: 0.3 }, { scale: 1.15, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2, .7, .3, 1)' })
+    .onfinish = () => el.remove();
+}
+
+// Луч стрелы через всю линию: вспыхивает тонким, раскрывается, гаснет.
+function beam(i, vertical) {
+  if (calm()) return;
+  const el = document.createElement('img');
+  el.src = 'img/fx_beam.webp';
+  el.className = 'puff beam';
+  el.alt = '';
+  const long = vertical ? ROWS : COLS;
+  Object.assign(el.style, {
+    left: `calc(var(--cell) * ${vertical ? (i % COLS) + 0.5 : COLS / 2})`, top: `calc(var(--cell) * ${vertical ? ROWS / 2 : Math.floor(i / COLS) + 0.5})`,
+    width: `calc(var(--cell) * ${long + 1})`, height: 'calc(var(--cell) * 1.6)', rotate: vertical ? '90deg' : '0deg',
+  });
+  $('board').append(el);
+  el.animate([{ scale: '0.2 0.4', opacity: 1 }, { scale: '1 1', opacity: 1, offset: 0.35 }, { scale: '1 0.3', opacity: 0 }], { duration: 480, easing: 'ease-out' })
+    .onfinish = () => el.remove();
+}
+
 // Вспышка на месте сработавшей стрелы или сферы.
 function flash(kind, i) {
-  const fx = { 'ракета-': ['row', `translate(0, ${Math.floor(i / COLS) * 100}%)`], 'ракета|': ['col', `translate(${(i % COLS) * 100}%, 0)`],
-    бомба: ['burst', `translate(${(i % COLS - 2) * 20}%, ${(Math.floor(i / COLS) - 2) * 20}%)`] }[kind];
-  if (!fx) return;
-  shake(fx[0] === 'burst' ? 0.65 : 0.3);
-  impact = Math.max(impact, fx[0] === 'burst' ? 90 : 40); // короткая пауза после взрыва, чтобы удар почувствовался
-  const el = document.createElement(fx[0] === 'burst' ? 'img' : 'div');
-  if (fx[0] === 'burst') el.src = 'img/burst.webp';
-  el.className = `fx ${fx[0]}`;
-  el.style.transform = fx[1];
-  $('board').append(el);
-  setTimeout(() => el.remove(), 500);
+  const type = { 'ракета-': 'row', 'ракета|': 'col', бомба: 'burst' }[kind];
+  if (!type) return;
+  shake(type === 'burst' ? 0.65 : 0.3);
+  impact = Math.max(impact, type === 'burst' ? 90 : 40); // короткая пауза после взрыва, чтобы удар почувствовался
+  if (type === 'burst') {
+    puff('ring', i, 5.2, 600, 'bright');
+    puff('spark', i, 3.6, 520, 'bright');
+  } else beam(i, type === 'col');
 }
 
 async function move(a, b) {
@@ -718,7 +795,7 @@ function remind(delay = 8000) {
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => {
     if (busy || !g || status(g) !== 'play') return;
-    allMoves(g)[0].forEach((i) => elements.get(g.cells[i].id).classList.add('hint'));
+    allMoves(g)[0].forEach((i) => { elements.get(g.cells[i].id).classList.add('hint'); puff('halo', i, 1.5, 2100); });
   }, delay);
 }
 
@@ -733,7 +810,7 @@ function finish() {
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
     : `<img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2><p>Не хватило: ${left}</p>${offerAd() ? '<button id="extra">Посмотреть ролик: +5 ходов</button>' : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
@@ -819,7 +896,7 @@ showTitle();
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
-[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'spark'])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'spark', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>
 </body>
 </html>

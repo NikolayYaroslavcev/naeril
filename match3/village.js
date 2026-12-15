@@ -57,7 +57,15 @@ const STOPS = [
   [[413, 997], [289, 798], [344, 674], [509, 550], [440, 481], [481, 330], [385, 261], [413, 206]],
 ];
 const MAPS = ['map', 'map2'];
-function drawTrail(now) {
+// Где стоит Мох на остановке i: у камня чуть сбоку, на встрече – на метке.
+function mohAt(i) {
+  const [x, y] = STOPS[s.trailOf || 0][i];
+  const k = 0.55 + y / 2000;
+  return [x + (path(s)[i].level ? (i ? 70 : -70) * k : 0), y + 24 * k, k];
+}
+
+// from – остановка, откуда Мох идёт: он рисуется там, а index.html снимает сдвиг, и CSS ведёт его к новой.
+function drawTrail(now, from = null) {
   const trail = path(s), stops = STOPS[s.trailOf || 0];
   const points = stops.map(([x, y], i) => {
     const k = 0.55 + y / 2000;
@@ -65,9 +73,9 @@ function drawTrail(now) {
     if (!trail[i].choices) return '';
     return `<circle cx="${x}" cy="${y}" r="${24 * k}" fill="${i < now ? '#f0b54a' : '#2c3b3a'}" stroke="#fff3cf" stroke-width="4"/><text x="${x}" y="${y + 11 * k}" font-size="${32 * k}" fill="${i < now ? '#1d2829' : '#fff3cf'}" text-anchor="middle">${i < now ? '✓' : '?'}</text>`;
   }).join('');
-  const [x, y] = stops[now];
-  const k = 0.55 + y / 2000;
-  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта: ${trail.name}"><image href="img/${MAPS[s.trailOf || 0]}.webp" width="825" height="1100"/>${points}${pic('moh', x + (trail[now].level ? (now ? 70 : -70) * k : 0), y + 24 * k, 96 * k)}</svg>`;
+  const [x, y, k] = mohAt(now);
+  const [x0, y0] = from === null ? [x, y] : mohAt(from);
+  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта: ${trail.name}"><image href="img/${MAPS[s.trailOf || 0]}.webp" width="825" height="1100"/>${points}<g class="walker" style="transform:translate(${x0 - x}px,${y0 - y}px)">${pic('moh', x, y, 96 * k)}</g></svg>`;
 }
 
 // Встреча крупным планом.
