@@ -63,7 +63,7 @@ if (process.argv[2] === 'balance') {
 }
 
 const board = (rows) => {
-  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', e: 'враг', '-': 'ракета-', '|': 'ракета|', б: 'бомба' };
+  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', e: 'враг', '-': 'ракета-', '|': 'ракета|', б: 'бомба', S: 'светлячок', '*': 'кристалл' };
   return rows.join('').split('').map((c) => g3.piece(key[c]));
 };
 // Фон без единого ряда: соседние фишки всегда разные.
@@ -369,4 +369,76 @@ test('враг раз в every ходов ставит терновник ряд
   assert.ok([17, 23, 25, 31].includes(to));
   assert.equal(g.cells[to].kind, 'терновник');
   assert.equal(g.cells[24].ring, 2);
+});
+
+// Новые бонусы и комбинации (15.12.2026).
+const removed = (frames) => frames.find((f) => f.type === 'clear').cells.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0);
+const kindsAfter = (frames) => frames.find((f) => f.type === 'clear').cells.filter(Boolean).map((p) => p.kind);
+
+test('квадрат 2×2 даёт светлячка, пять в ряд – кристалл, угол – бомбу', () => {
+  // Квадрат: капля справа встаёт к трём каплям в углу.
+  let g = make(put(put(plain(), 6, 'ккялког'), 7, 'кгкогрл'.replaceAll('р', 'я')));
+  assert.ok(kindsAfter(g3.play(g, 50, 51)).includes('светлячок'));
+  g = make(put(put(plain(), 7, 'ккгккол'), 6, 'оякогло'));
+  assert.ok(kindsAfter(g3.play(g, 44, 51)).includes('кристалл'));
+  const [group] = g3.findGroups(board(put(put(plain(), 6, 'ккклгоя'), 7, 'ккяолго')));
+  assert.equal(g3.findGroups(board(put(put(plain(), 6, 'ккклгоя'), 7, 'ккяолго'))).length, 1);
+  assert.ok(group.square && group.cells.length >= 5); // ряд и квадрат под ним – одна группа, а не две
+});
+
+test('кристалл, обменянный с фишкой, убирает весь её цвет; нажатый – самый частый цвет', () => {
+  const rows = put(plain(), 3, 'ког*лко');
+  const g = make(rows);
+  const leaves = g.cells.filter((p) => p.kind === 'лист').length;
+  assert.equal(removed(g3.play(g, 24, 25)).length, leaves + 1);
+  const h = make(rows);
+  assert.ok(removed(g3.play(h, 24, 24)).length > 8);
+});
+
+test('пары бонусов: две стрелы – крест, стрела и сфера – три ряда и три столбца, две сферы – 7×7', () => {
+  assert.equal(removed(g3.play(make(put(plain(), 3, 'ког-|ко')), 24, 25)).length, 7 + 8 - 1);
+  assert.equal(removed(g3.play(make(put(plain(), 3, 'ког-бко')), 24, 25)).length, 3 * 7 + 3 * 8 - 9);
+  assert.equal(removed(g3.play(make(put(plain(), 3, 'когббко')), 24, 25)).length, 6 * 7); // 7×7 вокруг клетки 25, обрезано правым краем
+  assert.equal(removed(g3.play(make(put(plain(), 3, 'ког**ко')), 24, 25)).length, g3.SIZE);
+});
+
+test('светлячок летит к помехе из цели; кристалл со стрелой превращает цвет в стрелы', () => {
+  const g = make(put(put(plain(), 3, 'когSлко'), 7, 'xгрлког'.replaceAll('р', 'я')), { goals: { терновник: 1 } });
+  g3.play(g, 24, 24);
+  assert.equal(g.goals['терновник'], 0);
+  const h = make(put(plain(), 3, 'ког*-ко'));
+  assert.ok(removed(g3.play(h, 24, 25)).length >= 20);
+});
+
+test('цель «стрелы» считает только стрелы, а не сферы и светлячков', () => {
+  const g = make(put(put(plain(), 7, 'ккгккол'), 6, 'оякогло'), { goals: { ракета: 5 } });
+  g3.play(g, 44, 51);
+  assert.equal(g.goals['ракета'], 5);
+});
+
+test('Мох: находка раз в день, вторая только за ролик и после первой, пока прошлая не потрачена – новой нет', () => {
+  const mo = require('./moss.js');
+  const s = {};
+  assert.equal(mo.mossVisit(s, 100).length, 1);
+  assert.equal(mo.mossCanFind(s, 100, true), false);
+  assert.deepEqual(mo.mossFind(s, 100), ['бомба']);
+  assert.equal(mo.mossFind(s, 100), null);
+  assert.equal(mo.mossFind(s, 100, true), null); // прошлая ещё не потрачена
+  delete s.mossGift;
+  assert.deepEqual(mo.mossFind(s, 100, true), ['ракета-', 'ракета|']);
+  assert.equal(mo.mossFind(s, 100, true), null);
+  delete s.mossGift;
+  assert.equal(mo.mossVisit(s, 100).length, 1); // тот же день – новое воспоминание не открывается
+  assert.equal(mo.mossVisit(s, 140).length, 2); // долгий перерыв ничего не отнимает
+  assert.deepEqual(mo.mossFind(s, 140), ['светлячок']);
+  const g = make(plain());
+  mo.addGift(g, s.mossGift, seeded(3));
+  assert.equal(g.cells.filter((p) => p.kind === 'светлячок').length, 1);
+});
+
+test('у клеток поля нет scale/rotate в CSS: они сдвигают позицию из transform (туман съезжал от фишек)', () => {
+  const css = require('node:fs').readFileSync(`${__dirname}/index.html`, 'utf8');
+  const rules = [...css.matchAll(/^\s*(\.fog|\.p|#board > \*)\s*\{([^}]*)\}/gm)];
+  assert.ok(rules.length >= 2);
+  for (const [, sel, body] of rules) assert.ok(!/(^|;)\s*(scale|rotate)\s*:/.test(body), `${sel}: ${body}`);
 });

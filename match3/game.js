@@ -4,7 +4,9 @@ const ROWS = 8;
 const SIZE = COLS * ROWS;
 const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гриб'];
 
-// Фишка: { id, kind }, где kind – цвет из COLORS, помеха из BLOCKERS, 'ракета-', 'ракета|' или 'бомба'.
+// Фишка: { id, kind }, где kind – цвет из COLORS, помеха из BLOCKERS или бонус из BONUSES.
+// Бонусы: 4 в ряд – ракета (стрела), угол или крест – бомба (сфера), квадрат 2×2 – светлячок (снимает соседей и летит к цели),
+// 5 в ряд – кристалл (убирает все фишки одного цвета). Обмен двух бонусов – комбинация, см. combo().
 // Помехи не двигаются игроком и снимаются рядом вплотную или взрывом. Голем просыпается от первого удара (голем1) и уходит от второго.
 // Бродяга после каждого хода переходит на соседнюю клетку. Находка – вещь в капле, снимается одним ударом, как терновник.
 // Колокол, как голем, снимается двумя ударами; пока его не успокоили (колокол1), он раз в RING ходов звенит и перемешивает свой столбец.
@@ -18,7 +20,8 @@ let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
 const foe = ({ hp, every }) => ({ id: nextId++, kind: 'враг', hp, every, ring: every });
 const isColor = (p) => !!p && COLORS.includes(p.kind);
-const isSpecial = (p) => !!p && (p.kind.startsWith('ракета') || p.kind === 'бомба');
+const BONUSES = ['ракета-', 'ракета|', 'бомба', 'светлячок', 'кристалл'];
+const isSpecial = (p) => !!p && BONUSES.includes(p.kind);
 const isBlocker = (p) => !!p && BLOCKERS.includes(p.kind);
 const col = (i) => i % COLS;
 const row = (i) => Math.floor(i / COLS);
@@ -60,6 +63,11 @@ function findGroups(cells) {
   };
   for (let r = 0; r < ROWS; r++) scan(ALL.filter((i) => row(i) === r), '-');
   for (let c = 0; c < COLS; c++) scan(ALL.filter((i) => col(i) === c), '|');
+  for (const i of ALL) { // квадрат 2×2 одного цвета
+    if (col(i) === COLS - 1 || row(i) === ROWS - 1) continue;
+    const sq = [i, i + 1, i + COLS, i + COLS + 1];
+    if (isColor(cells[i]) && sq.every((j) => cells[j] && cells[j].kind === cells[i].kind)) runs.push({ cells: sq, dir: 's', longest: 2, kind: cells[i].kind });
+  }
 
   const groups = [];
   for (let run of runs) {
@@ -69,7 +77,8 @@ function findGroups(cells) {
       groups.splice(i, 1);
       run = {
         cells: [...new Set([...run.cells, ...other.cells])],
-        dir: '+',
+        dir: run.dir === other.dir ? run.dir : run.dir === 's' ? other.dir : other.dir === 's' ? run.dir : '+',
+        square: !!(run.square || other.square || run.dir === 's' || other.dir === 's'),
         longest: Math.max(run.longest, other.longest),
         kind: run.kind,
       };
@@ -79,16 +88,66 @@ function findGroups(cells) {
   return groups;
 }
 
-function blast(p, i) {
+const square = (i, r) => ALL.filter((j) => Math.abs(col(j) - col(i)) <= r && Math.abs(row(j) - row(i)) <= r);
+const lines = (i, r) => ALL.filter((j) => Math.abs(col(j) - col(i)) <= r || Math.abs(row(j) - row(i)) <= r);
+const around = (i) => ALL.filter((j) => near(i, j));
+
+// Самый частый цвет на поле: его убирает кристалл, нажатый сам по себе.
+function topColor(g) {
+  const n = (c) => g.cells.filter((p) => p && p.kind === c).length;
+  return g.colors.reduce((a, c) => (n(c) > n(a) ? c : a), g.colors[0]);
+}
+
+// Куда летит светлячок: к помехе или туману, которые ещё нужны для цели; иначе к любой помехе; иначе к случайной фишке.
+function target(g, from) {
+  const key = (k) => (k === 'голем1' ? 'голем' : k === 'колокол1' ? 'колокол' : k);
+  const far = ALL.filter((j) => j !== from && !near(j, from) && g.cells[j]);
+  const pick = (list) => list[Math.floor(g.rng() * list.length)];
+  const wanted = far.filter((j) => (isBlocker(g.cells[j]) && g.goals[key(g.cells[j].kind)] > 0) || (g.goals['туман'] > 0 && g.fog.includes(j)));
+  if (wanted.length) return pick(wanted);
+  const blockers = far.filter((j) => isBlocker(g.cells[j]));
+  return pick(blockers.length ? blockers : far);
+}
+
+function blast(p, i, g) {
   if (!isSpecial(p)) return [];
   if (p.kind === 'ракета-') return ALL.filter((j) => row(j) === row(i));
   if (p.kind === 'ракета|') return ALL.filter((j) => col(j) === col(i));
-  return ALL.filter((j) => Math.abs(col(j) - col(i)) <= 2 && Math.abs(row(j) - row(i)) <= 2);
+  if (p.kind === 'светлячок') return [...around(i), target(g, i)];
+  if (p.kind === 'кристалл') { const c = topColor(g); return ALL.filter((j) => g.cells[j] && g.cells[j].kind === c); }
+  return square(i, 2);
+}
+
+// Два бонуса обменяли друг с другом: срабатывают вместе, сильнее, чем по одному. Центр – клетка b.
+function combo(g, a, b) {
+  const p = g.cells[a];
+  const q = g.cells[b];
+  const one = (k) => p.kind === k || q.kind === k;
+  const both = (k) => p.kind === k && q.kind === k;
+  if (both('кристалл')) return ALL;
+  if (one('кристалл')) { // все фишки самого частого цвета становятся вторым бонусом и срабатывают
+    const other = p.kind === 'кристалл' ? q : p;
+    const color = topColor(g);
+    const turned = ALL.filter((j) => g.cells[j] && g.cells[j].kind === color);
+    turned.forEach((j) => { g.cells[j] = piece(other.kind.startsWith('ракета') ? (g.rng() < 0.5 ? 'ракета-' : 'ракета|') : other.kind); });
+    return [a, b, ...turned];
+  }
+  if (both('светлячок')) return [a, b, ...around(b), target(g, b), target(g, b), target(g, b)];
+  if (one('светлячок')) { // светлячок уносит второй бонус к цели
+    const other = p.kind === 'светлячок' ? q : p;
+    const t = target(g, b);
+    return [a, b, ...around(b), t, ...blast(other, t, g)];
+  }
+  if (both('бомба')) return square(b, 3);
+  if (one('бомба')) return lines(b, 1); // ракета и бомба: три ряда и три столбца
+  return lines(b, 0); // две ракеты: крест
 }
 
 function reward(group) {
-  if (group.longest >= 5 || group.dir === '+') return 'бомба';
+  if (group.longest >= 5) return 'кристалл';
+  if (group.dir === '+') return 'бомба';
   if (group.longest === 4) return group.dir === '-' ? 'ракета|' : 'ракета-';
+  if (group.square) return 'светлячок';
   return null;
 }
 
@@ -100,7 +159,7 @@ function count(g, key) {
 const frame = (g, type) => ({ type, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, moves: g.moves });
 
 // Взрывает seeds и все ряды, роняет фишки и повторяет, пока есть что убирать.
-function resolve(g, seeds, focus) {
+function resolve(g, seeds, focus, spent = new Set()) {
   const frames = [];
   for (;;) {
     const groups = findGroups(g.cells);
@@ -108,7 +167,7 @@ function resolve(g, seeds, focus) {
     const hit = new Set([...seeds, ...matched]);
     if (!hit.size) return frames;
     const blasted = new Set();
-    for (const i of hit) blast(g.cells[i], i).forEach((j) => { hit.add(j); blasted.add(j); });
+    for (const i of hit) if (!spent.has(i)) blast(g.cells[i], i, g).forEach((j) => { hit.add(j); blasted.add(j); });
     for (const i of matched) ALL.filter((j) => near(i, j) && isBlocker(g.cells[j])).forEach((j) => hit.add(j));
 
     for (const i of hit) {
@@ -136,7 +195,7 @@ function resolve(g, seeds, focus) {
       if (!kind) continue;
       const at = focus.find((i) => x.cells.includes(i)) ?? x.cells[Math.floor(x.cells.length / 2)];
       g.cells[at] = piece(kind);
-      if (kind !== 'бомба') count(g, 'ракета');
+      if (kind.startsWith('ракета')) count(g, 'ракета');
     }
     frames.push(frame(g, 'clear'));
 
@@ -149,6 +208,7 @@ function resolve(g, seeds, focus) {
     frames.push(frame(g, 'fall'));
     seeds = [];
     focus = [];
+    spent = new Set();
   }
 }
 
@@ -181,7 +241,15 @@ function play(g, a, b) {
   g.moves--;
   g.cells = swapped(g.cells, a, b);
   const frames = [frame(g, 'swap')];
-  frames.push(...resolve(g, [...new Set([a, b])].filter((i) => isSpecial(g.cells[i])), [b, a]));
+  const [p, q] = [g.cells[a], g.cells[b]];
+  if (a !== b && isSpecial(p) && isSpecial(q)) {
+    frames.push({ ...frame(g, 'combo'), at: b, kinds: [p.kind, q.kind] });
+    frames.push(...resolve(g, combo(g, a, b), [b, a], new Set([a, b])));
+  } else if (a !== b && (p.kind === 'кристалл' || q.kind === 'кристалл')) { // кристалл убирает цвет фишки, с которой его обменяли
+    const [star, other] = p.kind === 'кристалл' ? [a, b] : [b, a];
+    const color = g.cells[other].kind;
+    frames.push(...resolve(g, [star, ...ALL.filter((j) => g.cells[j].kind === color)], [b, a], new Set([star])));
+  } else frames.push(...resolve(g, [...new Set([a, b])].filter((i) => isSpecial(g.cells[i])), [b, a]));
   if (status(g) === 'play' && wander(g)) frames.push(frame(g, 'wander'));
   const rang = status(g) === 'play' ? ring(g) : [];
   if (rang.length) frames.push({ ...frame(g, 'ring'), rang });
@@ -269,5 +337,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, BONUSES, piece, isBlocker, createGame, findGroups, allMoves, play, shuffle, status, ring, attack };
 }

@@ -108,6 +108,32 @@
   .options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .options button { border-image-source: url(img/btn_card.webp); min-height: 64px; line-height: 1.2; }
   .options button[aria-pressed=true] { border-image-source: url(img/btn_card_on.webp); color: #6b3a0c; }
+  /* Перетаскивание варианта на место: картинка на карточке, призрак под пальцем, пунктир на месте, отскок при установке. */
+  .options button { touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .options .thumb { width: 52px; height: 40px; object-fit: contain; pointer-events: none; }
+  .drag-hint { font-size: 13px; opacity: .8; text-align: center; margin: -4px 0 6px; }
+  .ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; width: 92px; margin: -46px 0 0 -46px; filter: drop-shadow(0 6px 10px #0009); }
+  .ghost img { width: 100%; display: block; }
+  .ghost span { display: block; padding: 8px; border-radius: 8px; background: #f4e6c4; color: #3b2616; font: 15px Alice, serif; text-align: center; }
+  #places > div.drop svg { filter: brightness(1.12) !important; }
+  #places .spot { fill: #ffd98a22; stroke: #ffd98a; stroke-width: 3; stroke-dasharray: 10 7; animation: spot 1.4s ease-in-out infinite; }
+  @keyframes spot { 50% { fill: #ffd98a44; } }
+  /* Деревня живёт: построенное слегка двигается само. Рамка картинки сцены высотой 300, картинка прижата к её низу, поэтому опора – низ рамки;
+     квадратные крылья мельницы крутятся вокруг своей середины – 88% высоты рамки. */
+  #places image[href*="sails"] { transform-box: fill-box; transform-origin: 50% 88%; animation: sails 14s linear infinite; }
+  @keyframes sails { to { transform: rotate(360deg); } }
+  #places image:is([href*="lily"], [href*="garland"], [href*="bunting"], [href*="ribbons"], [href*="kite"]) { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4.5s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+  #places image:is([href*="dragon1"], [href*="moh"]) { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.025, .985); } }
+  #places image[href*="crystal"] { animation: glow 2.6s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: brightness(1.35) drop-shadow(0 0 4px #bfe6ff); } }
+  /* Отскок при установке и отклик на касание – после постоянных анимаций, чтобы перебивать их. */
+  #places image.placed { transform-box: fill-box; transform-origin: 50% 100%; animation: placed .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes placed { from { transform: translateY(-24px) scale(.6); opacity: 0; } }
+  #places image.poke { transform-box: fill-box; transform-origin: 50% 100%; animation: land .35s ease-out; }
+  @media (prefers-reduced-motion: reduce) { #places image { animation: none !important; } }
+  #places canvas.wipe { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   /* Выбор воспоминания из двух: карточки «правда» и «надежда» (лист 37). */
   .options.cards button { min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 19px/1.2 Alice, Georgia, serif; transition: transform .2s; }
   .options.cards button + button { background-image: url(img/card_hope.webp); }
@@ -139,14 +165,15 @@
     background: conic-gradient(#33454400 25%, #334544 0 50%, #33454400 0 75%, #334544 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2), var(--moss); }
   #board > * { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); }
   /* Туман: клетка читается сразу, но край мягкий и светится, туман медленно дышит. */
-  .fog { background: radial-gradient(circle at 35% 30%, #f6fbfc, #cddcdf 55%, #aec3c8); opacity: .62; border-radius: 24%; scale: .96; box-shadow: 0 0 calc(var(--cell) * .18) calc(var(--cell) * .06) #d7e5e8aa; animation: mist 6s ease-in-out infinite alternate; }
-  @keyframes mist { to { opacity: .5; } }
+  .fog { background: radial-gradient(circle at 35% 30%, #f6fbfc, #cddcdf 55%, #aec3c8); opacity: .82; border-radius: 22%; border: calc(var(--cell) * .03) solid transparent; background-clip: padding-box; box-shadow: inset 0 0 calc(var(--cell) * .2) #ffffffb0; animation: mist 6s ease-in-out infinite alternate; }
+  @keyframes mist { to { opacity: .72; } } /* плотный туман: шахматка поля под ним не просвечивает пятнами, свечение внутри клетки, а не на соседях */
   .p { transition: transform .14s cubic-bezier(.3, .7, .4, 1); }
   .p.gone { pointer-events: none; }
   .p.gone .face { animation: pop .2s ease-in forwards; }
   .face.land { animation: land .2s ease-out; transform-origin: 50% 100%; }
   @keyframes pop { 35% { transform: scale(1.25); filter: brightness(1.5); } to { transform: scale(.15); opacity: 0; } }
   @keyframes land { 35% { transform: scale(1.12, .84); } 70% { transform: scale(.96, 1.05); } }
+  #talk > img.land { animation: land .35s ease-out; transform-origin: 50% 100%; } /* Мох радуется, когда его гладят */
   #board > .bits { pointer-events: none; z-index: 1; }
   .bits i { position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; border-radius: 50%; background: var(--c); animation: bit .4s ease-out forwards; }
   @keyframes bit { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
@@ -156,7 +183,8 @@
   @keyframes word { from { transform: scale(.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-40%); opacity: 0; } }
   .p.picked .face { outline: 3px solid var(--paper); outline-offset: 1px; }
   /* Тихая магия в паузах: стрелы и сферы дышат светом, над полем плывут светлячки, на длинных цепочках края поля разгораются. */
-  .p[data-kind^="ракета"] .face img, .p[data-kind="бомба"] .face img { animation: aura 2.6s ease-in-out infinite; }
+  .p[data-kind^="ракета"] .face img, .p[data-kind="бомба"] .face img, .p[data-kind="светлячок"] .face img, .p[data-kind="кристалл"] .face img { animation: aura 2.6s ease-in-out infinite; }
+  .p[data-kind="кристалл"] .face img { filter: drop-shadow(0 0 6px #fff6c8) saturate(1.2); }
   @keyframes aura { 50% { filter: drop-shadow(0 0 calc(var(--cell) * .12) #ffe7a3) brightness(1.12); } }
   #board > .mote { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: radial-gradient(#fff8d6, #f3cf72aa 35%, #f3cf7200 70%); pointer-events: none; z-index: 2; opacity: 0;
     animation: mote var(--t) ease-in-out var(--d) infinite; }
@@ -276,6 +304,7 @@
 <script src="town.js"></script>
 <script src="story.js"></script>
 <script src="forest.js"></script>
+<script src="moss.js"></script>
 <script src="village.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -578,12 +607,55 @@ function home() {
   $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text"></div></div>${picture('naeril_calm')}</div>
     <button id="quests" class="${ready ? '' : 'plain'}"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready ? `: можно выполнить ${ready}` : ''}</button>
     ${more ? `<button id="go" class="${ready ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
-    ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}`;
+    ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}
+    <button id="moss" class="${mossCanFind(s, mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCanFind(s, mossDay()) ? ': что-то нашёл' : ''}</button>`;
   $('text').textContent = isFinished(s) ? VILLAGE.alive
     : ready ? 'Жители ждут. Загляните в задания.' : 'Посоху нужна искра. Пройдите уровень.';
   $('quests').onclick = questList;
   if (more) $('go').onclick = startLevel;
   if (s.ended && TRAILS[CHAPTER]) $('forest').onclick = goForest;
+  $('moss').onclick = () => mossScreen();
+}
+
+// Мох-питомец (moss.js): погладить, забрать находку дня, перечитать воспоминания.
+function mossScreen(said) {
+  const day = mossDay();
+  const memories = mossVisit(s, day);
+  save();
+  const scarf = s.claimed.includes('scarf') ? 'moh-scarf' : 'moh';
+  const gift = s.mossGift ? `Находка ждёт на уровне: ${MOSS_GIFT_TEXT[s.mossGift[0]]}.` : '';
+  const fresh = s.moss.read !== memories.length; // новое воспоминание ещё не открывали
+  $('panel').innerHTML = `<div id="talk"><div><div id="who">Мох</div><div id="text"></div></div>${picture(scarf)}</div>
+    ${mossCanFind(s, day) ? '<button id="find">Что ты нашёл?</button>' : ''}
+    ${mossCanFind(s, day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
+    <button id="pet" class="plain">Погладить</button>
+    <button id="mem" class="${fresh ? '' : 'plain'}">Воспоминания: ${memories.length}${fresh ? ', новое' : ''}</button>
+    <button id="back" class="plain">Назад</button>`;
+  // В пергамент влезает фраза до ~60 знаков, поэтому воспоминания – только в списке.
+  $('text').textContent = said || gift || (fresh ? 'Фыр! Мох сегодня кое-что вспомнил.' : MOSS_PETS[0]);
+  const found = (ad) => {
+    const kinds = mossFind(s, day, ad);
+    if (!kinds) return;
+    log(ad ? 'Мох: находка за ролик' : 'Мох: находка дня');
+    save();
+    sounds.build();
+    mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Она ждёт на уровне.`);
+  };
+  if ($('find')) $('find').onclick = () => found(false);
+  if ($('adfind')) $('adfind').onclick = () => found(true); // в пробной версии ролика нет, нажатие пишется в отчёт
+  $('pet').onclick = () => {
+    const look = $('talk').querySelector('img');
+    look.classList.remove('land'); look.offsetWidth; look.classList.add('land');
+    $('text').textContent = MOSS_PETS[Math.floor(Math.random() * MOSS_PETS.length)];
+  };
+  $('mem').onclick = () => {
+    s.moss.read = memories.length;
+    save();
+    $('panel').innerHTML = `<div id="list">${memories.map((m, k) => `<div class="quest"><div><h2>День ${k + 1}</h2></div><p>${m}</p></div>`).reverse().join('')}
+      ${memories.length < MOSS_MEMORIES.length ? '<div class="quest"><p>Завтра Мох вспомнит что-то ещё.</p></div>' : ''}</div><button id="back" class="plain">Назад</button>`;
+    $('back').onclick = () => mossScreen();
+  };
+  $('back').onclick = () => showVillage();
 }
 
 function questList() {
@@ -612,30 +684,169 @@ function questList() {
 }
 
 // Выбор вида: нажатие сразу показывает вариант на месте.
+// Картинки места, которые даёт вариант option квеста id: разница между сценой с ним и без него.
+function questImages(place, id, option) {
+  const without = { ...s.done };
+  delete without[id];
+  const hrefs = (look) => drawPlace(place, look, s.claimed).match(/<image [^>]*>/g) || [];
+  const before = new Set(hrefs(without));
+  return hrefs({ ...without, [id]: option }).filter((x) => !before.has(x));
+}
+
+// Выбор вида: вариант можно перетащить пальцем на место в деревне или просто нажать.
+// Новая постройка сначала пустая, на её месте пунктир; поставленный вариант опускается с отскоком.
 function chooser(id) {
   const q = QUESTS.find((x) => x.id === id);
   const changing = isDone(s, id);
-  let option = changing ? s.done[id] : 0;
-  drawVillage(q.place, { ...s.done, [id]: option });
+  let option = changing ? s.done[id] : null;
+  const added = q.options.map((_, i) => questImages(q.place, id, i));
+  const thumb = (i) => (added[i][0] || '').match(/href="img\/([^"]+)\.webp"/)?.[1];
+  const scene = () => $('places').children[q.place];
+  const look = () => { const l = { ...s.done }; if (option === null) delete l[id]; else l[id] = option; return l; };
+  const place = (animate) => {
+    const before = new Set([...scene().querySelectorAll('image')].map((im) => im.outerHTML));
+    drawVillage(q.place, look());
+    if (option === null) return spot();
+    if (!animate) return;
+    scene().querySelectorAll('image').forEach((im) => { if (!before.has(im.outerHTML)) im.classList.add('placed'); }); // новые картинки опускаются с отскоком
+  };
+  // Пунктир там, где встанет постройка: по картинкам первого варианта.
+  const spot = () => {
+    const svg = scene().querySelector('svg');
+    const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tmp.innerHTML = added.find((a) => a.length)?.join('') || '';
+    svg.append(tmp);
+    const b = tmp.getBBox();
+    tmp.remove();
+    if (!b.width) return;
+    const h = Math.min(b.height, b.width); // картинка вписана снизу в рамку высотой 300, верх рамки пустой
+    svg.insertAdjacentHTML('beforeend', `<rect class="spot" x="${b.x}" y="${b.y + b.height - h}" width="${b.width}" height="${h}" rx="12"/>`);
+  };
+  place(false);
   // Под вариантами – просьба того, кто дал квест, в рамке разговора.
-  $('panel').innerHTML = `<h2>${q.title}</h2><div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${o}</button>`).join('')}</div>
+  $('panel').innerHTML = `<h2>${q.title}</h2><p class="drag-hint">${option === null ? 'Перетащите вариант на место или нажмите на него' : 'Можно перетащить другой вариант на место'}</p>
+    <div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${thumb(i) ? picture(thumb(i)).replace('<img', '<img class="thumb" draggable="false"') : ''}<span>${o}</span></button>`).join('')}</div>
     <div id="talk"><div><div id="who">${shown(q.who)}</div><div id="text">${q.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div>
-    <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok">Выбрать</button></div>`;
+    <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok" ${option === null ? 'disabled' : ''}>Выбрать</button></div>`;
   const buttons = $('panel').querySelectorAll('.options button');
-  buttons.forEach((b, i) => { b.onclick = () => {
+  const pick = (i) => {
     option = i;
     buttons.forEach((x, j) => x.setAttribute('aria-pressed', j === i));
-    drawVillage(q.place, { ...s.done, [id]: option });
-  }; });
+    $('ok').disabled = false;
+    place(true);
+    sounds.swap();
+  };
+  buttons.forEach((b, i) => {
+    let drag = null;
+    b.onclick = () => { if (!b.dragged) pick(i); b.dragged = false; };
+    b.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, ghost: null }; b.setPointerCapture(e.pointerId); };
+    b.onpointermove = (e) => {
+      if (!drag) return;
+      if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10) return;
+      if (!drag.ghost) {
+        drag.ghost = document.createElement('div');
+        drag.ghost.className = 'ghost';
+        drag.ghost.innerHTML = thumb(i) ? picture(thumb(i)) : `<span>${q.options[i]}</span>`;
+        document.body.append(drag.ghost);
+        b.dragged = true;
+      }
+      drag.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
+      const r = scene().getBoundingClientRect();
+      scene().classList.toggle('drop', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom);
+    };
+    b.onpointerup = b.onpointercancel = (e) => {
+      if (!drag) return;
+      const over = scene().classList.contains('drop');
+      scene().classList.remove('drop');
+      if (drag.ghost) {
+        const g = drag.ghost;
+        if (over && e.type === 'pointerup') { g.remove(); pick(i); celebrate(); }
+        else { // не донесли – вариант возвращается на карточку
+          const r = b.getBoundingClientRect();
+          g.style.transition = 'translate .25s ease-in, opacity .25s';
+          g.style.translate = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+          g.style.opacity = 0;
+          setTimeout(() => g.remove(), 260);
+        }
+      }
+      drag = null;
+    };
+  });
   $('cancel').onclick = () => { drawVillage(currentPlace(s)); questList(); };
   $('ok').onclick = () => {
+    if (option === null) return;
     doQuest(s, id, option);
     sounds.build();
     log(`${changing ? 'сменил вид' : 'квест'}: ${q.title} – ${q.options[option]}`);
-    showVillage(q.place);
-    celebrate();
+    const after = () => { showVillage(q.place); celebrate(); };
+    if (changing) return after();
+    drawVillage(q.place);
+    wipe(q.place, after);
   };
 }
+
+// Новая постройка ещё в тумане: игрок стирает его пальцем, как возвращает память. Стёрто больше половины – туман тает сам.
+function wipe(place, done) {
+  if (calm()) return done();
+  const box = $('places').children[place];
+  const c = document.createElement('canvas');
+  c.className = 'wipe';
+  const k = Math.min(devicePixelRatio || 1, 2);
+  const r = box.getBoundingClientRect();
+  c.width = Math.round(r.width * k);
+  c.height = Math.round(r.height * k);
+  box.append(c);
+  const x = c.getContext('2d');
+  x.fillStyle = '#c9d8dc';
+  x.fillRect(0, 0, c.width, c.height);
+  for (let n = 0; n < 45; n++) { // клубы, чтобы туман не был ровной заливкой
+    const gx = Math.random() * c.width, gy = Math.random() * c.height, rr = (25 + Math.random() * 60) * k;
+    const gr = x.createRadialGradient(gx, gy, 0, gx, gy, rr);
+    gr.addColorStop(0, '#ffffffb0');
+    gr.addColorStop(1, '#ffffff00');
+    x.fillStyle = gr;
+    x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
+  }
+  x.globalCompositeOperation = 'destination-out';
+  x.lineCap = 'round';
+  x.lineWidth = 48 * k;
+  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text">Туман ещё держится за это место. Сотрите его пальцем.</div></div>${picture('naeril_calm')}</div><button id="skipwipe" class="plain">Развеять посохом</button>`;
+  let last = null, moves = 0, over = false;
+  const at = (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+  const cleared = () => {
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, all = 0;
+    for (let i = 3; i < d.length; i += 64) { all++; if (d[i] < 40) clear++; }
+    return clear / all;
+  };
+  const finish = () => {
+    if (over) return;
+    over = true;
+    c.style.transition = 'opacity .6s';
+    c.style.opacity = 0;
+    sounds.build();
+    setTimeout(() => { c.remove(); done(); }, 600);
+  };
+  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); last = at(e); };
+  c.onpointermove = (e) => {
+    if (!last) return;
+    const p = at(e);
+    x.beginPath(); x.moveTo(...last); x.lineTo(...p); x.stroke();
+    last = p;
+    if (++moves % 15 === 0 && cleared() > 0.55) finish();
+  };
+  c.onpointerup = c.onpointercancel = () => { last = null; if (cleared() > 0.55) finish(); };
+  $('skipwipe').onclick = finish;
+}
+
+// Касание сцены деревни: предметы вздрагивают, Мох открывает свой экран.
+$('places').addEventListener('click', (e) => {
+  const im = e.target.closest('image');
+  if (!im || im.getAttribute('width') === '400' || $('places').classList.contains('map')) return;
+  im.classList.remove('poke'); im.getBBox(); im.classList.add('poke');
+  sounds.swap();
+  if (/img\/moh/.test(im.getAttribute('href')) && $('moss')) mossScreen();
+});
 
 function finale() {
   // Тизер «В следующей главе…» – один раз, перед последними словами главы.
@@ -735,7 +946,7 @@ function showForest() {
       save();
       showForest();
     };
-  } else if (!trail.end.buy) {
+  } else {
     const next = CHAPTERS[trail.end.next];
     $('panel').innerHTML = `<div id="text"></div>${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
     $('text').textContent = trail.end.text;
@@ -745,26 +956,12 @@ function showForest() {
       log(`глава ${trail.end.next + 1}: вошёл в ${next.name}`);
       showVillage();
     };
-  } else {
-    $('panel').innerHTML = `<div id="text"></div><button id="buy">Открыть продолжение за $3.99</button>${back}`;
-    $('text').textContent = trail.end.text;
-    log('дошёл до Ветряного Холма');
-    $('buy').onclick = () => {
-      log('нажал «Открыть продолжение»');
-      $('text').textContent = 'В пробной версии продолжение бесплатно. Деньги не списаны.';
-      $('buy').textContent = 'Войти в Ветряной Холм';
-      $('buy').onclick = () => {
-        startChapter(s, 1);
-        log('глава 2: вошёл в Ветряной Холм');
-        showVillage();
-      };
-    };
   }
   $('back').onclick = () => { s.inForest = false; save(); showVillage(); };
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'spirit', кристалл: 'crystal' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -782,6 +979,7 @@ let taunt = 0;
 
 function startLevel() {
   g = s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
+  if (!s.inForest && s.mossGift) addGift(g, s.mossGift);
   enemy = (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
   FACES['враг'] = enemy?.face;
   enemyMax = g.goals['враг'] || 0;
@@ -794,7 +992,7 @@ function startLevel() {
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
-  tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1]);
+  tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.'));
   wanted = { ...g.goals };
   paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
   log(`${levelName()}: начал`);
@@ -805,12 +1003,13 @@ function tip(text, who = 'Наэриль') {
   $('tip').innerHTML = text ? `<span><b>${who}:</b> ${text}</span>` : '';
 }
 
-// Первая ракета и первая бомба объясняются один раз за игру.
+// Каждое волшебство объясняется один раз за игру, как только появилось на поле; два сразу – совет про пары.
 function explain() {
   s.seen = s.seen || {};
   if (g.moves < 3) return; // в последние ходы объяснение не успеет пригодиться, покажем на следующем уровне
-  for (const key of ['ракета', 'бомба']) {
-    if (s.seen[key] || !g.cells.some((p) => p.kind.startsWith(key))) continue;
+  const magic = g.cells.filter((p) => BONUSES.includes(p.kind)).length;
+  for (const key of ['ракета', 'бомба', 'светлячок', 'кристалл', 'пара']) {
+    if (s.seen[key] || (key === 'пара' ? magic < 2 : !g.cells.some((p) => p.kind.startsWith(key)))) continue;
     s.seen[key] = true;
     tip(TIPS[key]);
     return;
@@ -849,7 +1048,7 @@ function paint(f) {
       el.dataset.kind = p.kind;
       el.style.transform = at(i, f.type === 'fall' ? added[i % COLS] : 0);
       $('board').append(el);
-      if (f.type === 'clear' && /ракета|бомба/.test(p.kind)) puff('pollen', i, 2.2, 650);
+      if (f.type === 'clear' && BONUSES.includes(p.kind)) puff('pollen', i, 2.2, 650);
       elements.set(p.id, el);
     }
     const drop = f.type !== 'fall' ? 0 : isNew ? added[i % COLS] : (i - Number(el.dataset.i)) / COLS;
@@ -1011,8 +1210,21 @@ function beam(i, vertical) {
 
 // Вспышка на месте сработавшей стрелы или сферы.
 function flash(kind, i) {
-  const type = { 'ракета-': 'row', 'ракета|': 'col', бомба: 'burst' }[kind];
+  const type = { 'ракета-': 'row', 'ракета|': 'col', бомба: 'burst', светлячок: 'moth', кристалл: 'star' }[kind];
   if (!type) return;
+  if (type === 'moth') {
+    shake(0.2);
+    puff('halo', i, 2.4, 520, 'bright');
+    puff('pollen', i, 2.8, 700);
+    return;
+  }
+  if (type === 'star') {
+    shake(0.8);
+    impact = Math.max(impact, 120);
+    puff('halo', i, 7, 800, 'bright');
+    puff('spark', i, 5, 650, 'bright');
+    return;
+  }
   shake(type === 'burst' ? 0.65 : 0.3);
   impact = Math.max(impact, type === 'burst' ? 90 : 40); // короткая пауза после взрыва, чтобы удар почувствовался
   if (type === 'burst') {
@@ -1057,6 +1269,12 @@ async function move(a, b) {
         });
         if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
       }
+      if (f.type === 'combo') { // два волшебства вместе: пауза, вспышка, слово
+        sounds.boom();
+        shake(0.9);
+        puff('ring', f.at, 6.5, 700, 'bright');
+        say(f.kinds.includes('кристалл') ? 'Звездопад!' : 'Вместе!');
+      }
       if (f.type === 'clear') {
         if (f.cells.filter((p) => !p).length >= 7) sounds.boom();
         sounds.match(chain++);
@@ -1065,7 +1283,7 @@ async function move(a, b) {
         if (chain === 5) say('Чудесно!');
         if (chain === 7) say('Волшебно!');
       }
-      await wait(f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : 150);
+      await wait(f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : f.type === 'combo' ? 320 : 150);
       impact = 0;
     }
     game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
@@ -1100,7 +1318,10 @@ function finish() {
   const left = Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `${k === 'враг' ? 'силы врага' : k} ${x}`).join(', ');
   const forest = s.inForest;
   if (forest) finishForestLevel(s, won);
-  else finishLevel(s, won, g.got);
+  else {
+    finishLevel(s, won, g.got);
+    if (won) delete s.mossGift; // находка Моха потрачена
+  }
   log(won ? `${name}: пройден, осталось ходов ${g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
@@ -1115,9 +1336,9 @@ function finish() {
   if (!won && offerAd()) $('extra').onclick = watchAd;
 }
 
-// Реклама только по желанию и только в бесплатной главе 1, один ролик на попытку.
+// Игра бесплатная, реклама только по желанию: ролик за +5 ходов после проигрыша, один на попытку, во всей игре.
 // В пробной версии ролика нет: ходы даются сразу, нажатие пишется в отчёт.
-const offerAd = () => CHAPTER === 0 && !g.extra;
+const offerAd = () => !g.extra;
 function watchAd() {
   log(`${levelName()}: ролик за +5 ходов`);
   g.extra = true;
@@ -1181,7 +1402,12 @@ addEventListener('pointerup', (e) => {
   touch = null;
   if (busy || !g) return;
   const kind = g.cells[i].kind;
-  if (isBlocker(g.cells[i])) return select(null);
+  if (isBlocker(g.cells[i])) { // помеха не ходит, но откликается: вздрагивает и звучит
+    const look = elements.get(g.cells[i].id).firstElementChild;
+    look.classList.remove('hurt'); look.offsetWidth; look.classList.add('hurt');
+    if (/колокол/.test(kind)) sounds.bell(); else sounds.wrong();
+    return select(null);
+  }
   if (picked !== null && near(picked, i)) return tryMove(picked, i);
   if (isSpecial(g.cells[i])) return move(i, i);
   select(picked === i ? null : i);

@@ -20,7 +20,7 @@ with sync_playwright() as p:
         if e: pg.click(f"[data-errand={e[0]}]"); continue
         if n == 5: pg.screenshot(path=f"{OUT}/e1.png")
         q = pg.evaluate("openQuests(s)[0].id"); pg.click(f"[data-quest={q}]")
-        k = pg.locator(".options button").count(); pg.locator(".options button").nth(n % k).click(); pg.click("#ok"); n += 1
+        k = pg.locator(".options button").count(); pg.locator(".options button").nth(n % k).click(); pg.click("#ok"); pg.click("#skipwipe"); pg.wait_for_timeout(700); n += 1  # новое задание: шаг «стереть туман»
     pg.wait_for_timeout(1100); pg.screenshot(path=f"{OUT}/e2.png"); print("quests", n, "overflow", overflow)
     pg.click("#stay"); pg.click("#go"); pg.wait_for_timeout(300); pg.screenshot(path=f"{OUT}/e3.png")
     pg.evaluate("g.cells[10]=piece('бомба');g.cells[12]=piece('ракета-');paint({type:'clear',cells:g.cells,fog:g.fog,goals:g.goals,moves:g.moves})"); pg.wait_for_timeout(300)
