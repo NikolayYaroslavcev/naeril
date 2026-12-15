@@ -520,7 +520,7 @@ function home() {
     ${more ? `<button id="go" class="${ready ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
     ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}`;
   $('text').textContent = isFinished(s) ? VILLAGE.alive
-    : ready ? 'Есть что сделать. Откройте задания.' : 'Пройдите уровень, чтобы зажечь искру.';
+    : ready ? 'Жители ждут. Загляните в задания.' : 'Посоху нужна искра. Пройдите уровень.';
   $('quests').onclick = questList;
   if (more) $('go').onclick = startLevel;
   if (s.ended && TRAILS[CHAPTER]) $('forest').onclick = goForest;
@@ -652,7 +652,7 @@ function showForest() {
   const back = '<button id="back" class="plain">Вернуться в деревню</button>';
   if (stop.level) {
     $('panel').innerHTML = `<div id="text"></div><button id="go">Уровень «${stop.title}»</button>${back}`;
-    $('text').textContent = s.gift ? GIFTS[s.gift] : 'Сторожевой камень погас. Пройдите уровень, чтобы очистить его.';
+    $('text').textContent = s.gift ? GIFTS[s.gift] : 'Сторожевой камень погас и зарос. Пройдите уровень, и он снова засветится.';
     $('go').onclick = startLevel;
   } else if (stop.choices) {
     $('panel').innerHTML = `<div id="text">${stop.text}</div>${stop.choices.map(([name]) => `<button class="choice">${name}</button>`).join('')}${back}`;
@@ -1033,7 +1033,7 @@ function finish() {
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${enemy ? 'Враг бежит. ' : ''}${forest ? 'Камень снова светится. Дорога под защитой.' : 'Зажглась новая искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2><p>${enemy ? 'Враг бежит. ' : ''}${forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
     : `<img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2><p>Не хватило: ${left}</p>${offerAd() ? '<button id="extra">Посмотреть ролик: +5 ходов</button>' : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
