@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Пока помнят</string>
-    <string name="title_activity_main">Пока помнят</string>
+    <string name="app_name">Наэриль</string>
+    <string name="title_activity_main">Наэриль</string>
     <string name="package_name">com.pokapomnyat.game</string>
     <string name="custom_url_scheme">com.pokapomnyat.game</string>
 </resources>

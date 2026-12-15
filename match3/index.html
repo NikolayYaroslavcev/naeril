@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Пока помнят: три в ряд</title>
+<title>Наэриль: тысяча лет пути</title>
 <meta name="claude:search" content="Игра «три в ряд» на русском, черновик первой главы. Игрок проходит 13 уровней с терновником и туманом, получает искры, выполняет квесты жителей и выбирает вид построек забытой магической деревни, а потом идёт по лесной тропе со встречами к следующей. Акварельные персонажи и фишки, героиня – эльфийка с посохом и лисёнком-духом. Match-3 с обустройством, как Homescapes.">
 <style>
   /* Шрифты OFL из Google Fonts лежат в fonts/: Alice для текста, вязь Great Vibes для названия, имён и заголовков. */
@@ -53,6 +53,10 @@
     font-size: clamp(22px, 7.6vw, 34px); text-shadow: 0 0 6px #f4f1e6, 0 0 12px #f4f1e6cc; background: url(img/ornament.webp) center / contain no-repeat; }
   #title p { color: #26393a; flex: 1; }
   /* Название проступает в овале орнамента, как надписи на лентах итога. */
+  /* Название «Наэриль» (с 15.12.2026, было «Пока помнят»), под ним подзаголовок. */
+  #title h1.framed { align-content: center; }
+  #title h1.framed span { font-size: clamp(28px, 9vw, 40px); line-height: 1; }
+  #title h1.framed small { display: block; margin-top: -6px; font: 13px/1 Alice, Georgia, serif; letter-spacing: .08em; animation: ink 1.3s 1s ease-out backwards; }
   #title h1 span { display: inline-block; animation: ink 1.3s .35s ease-out backwards; }
   #title .row button { padding: 2px 2px; font-size: 14px; }
 
@@ -227,12 +231,12 @@
   #village.cine #talk { flex: 0 1 auto; min-height: min(24dvh, 200px); }
   #village.cine #talk + button { margin-top: 0; }
   @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title h1 small, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
 </style>
 </head>
 <body>
 <main id="title">
-  <h1 class="framed"><span>Пока помнят</span></h1>
+  <h1 class="framed"><span>Наэриль</span><small>тысяча лет пути</small></h1>
   <p id="saved"></p>
   <button id="start">Играть</button>
   <div class="row">
@@ -297,7 +301,7 @@ function log(event) {
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 function showReport() {
   $('reportBox').querySelector('textarea').value = [
-    `Пока помнят, три в ряд. Глава ${CHAPTER + 1}, ${VILLAGE.name}. Уровней пройдено: ${s.level} из ${LEVELS.length}, финал: ${isFinished(s) ? 'да' : 'нет'}, тропа: ${path(s).name}, остановка ${s.trail || 0} из ${path(s).length - 1}`,
+    `Наэриль: тысяча лет пути, три в ряд. Глава ${CHAPTER + 1}, ${VILLAGE.name}. Уровней пройдено: ${s.level} из ${LEVELS.length}, финал: ${isFinished(s) ? 'да' : 'нет'}, тропа: ${path(s).name}, остановка ${s.trail || 0} из ${path(s).length - 1}`,
     `Активное время ${clock(Math.round(s.active / 1000))}`,
     ...s.log.map(([t, e]) => `${clock(t)}  ${e}`),
   ].join('\n');
