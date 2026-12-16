@@ -43,6 +43,7 @@ function createGame(level, rng = Math.random) {
   const g = {
     cells: ALL.map((i) => (map[i] === 'e' ? foe(level.enemy) : ON_MAP[map[i]] ? piece(ON_MAP[map[i]]) : null)),
     fog: ALL.filter((i) => map[i] === 'f'),
+    memo: frames(map),
     goals: { ...level.goals },
     moves: level.moves,
     colors: COLORS.slice(0, level.colors),
@@ -54,6 +55,20 @@ function createGame(level, rng = Math.random) {
     for (const i of empty) g.cells[i] = piece(randomColor(g));
   } while (findGroups(g.cells).length || !findMove(g));
   return g;
+}
+
+// Рамки воспоминаний (залы замка, docs/глава5.md): связные клетки «o» на карте – одна рамка.
+// Рамку освобождает ряд или бонус внутри: за один взрыв в ней снято не меньше трёх клеток. Цель «рамка».
+function frames(map) {
+  const left = new Set(ALL.filter((i) => map[i] === 'o'));
+  const out = [];
+  for (const start of left) {
+    const part = [start];
+    left.delete(start);
+    for (let k = 0; k < part.length; k++) for (const j of around(part[k])) if (left.delete(j)) part.push(j);
+    out.push(part.sort((a, b) => a - b));
+  }
+  return out;
 }
 
 const randomColor = (g) => g.colors[Math.floor(g.rng() * g.colors.length)];
@@ -112,7 +127,7 @@ function topColor(g) {
 function target(g, from) {
   const far = ALL.filter((j) => j !== from && !near(j, from) && g.cells[j]);
   const pick = (list) => list[Math.floor(g.rng() * list.length)];
-  const wanted = far.filter((j) => (isBlocker(g.cells[j]) && g.goals[goalOf(g.cells[j].kind)] > 0) || (g.goals['туман'] > 0 && g.fog.includes(j)));
+  const wanted = far.filter((j) => (isBlocker(g.cells[j]) && g.goals[goalOf(g.cells[j].kind)] > 0) || (g.goals['туман'] > 0 && g.fog.includes(j)) || (g.goals['рамка'] > 0 && g.memo?.some((m) => m.includes(j))));
   if (wanted.length) return pick(wanted);
   const blockers = far.filter((j) => isBlocker(g.cells[j]));
   return pick(blockers.length ? blockers : far);
@@ -165,7 +180,7 @@ function count(g, key) {
   if (g.goals[key]) g.goals[key]--;
 }
 
-const frame = (g, type) => ({ type, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, moves: g.moves });
+const frame = (g, type) => ({ type, cells: [...g.cells], fog: [...g.fog], memo: g.memo || [], goals: { ...g.goals }, moves: g.moves });
 
 // Взрывает seeds и все ряды, роняет фишки и повторяет, пока есть что убирать.
 function resolve(g, seeds, focus, spent = new Set()) {
@@ -178,6 +193,7 @@ function resolve(g, seeds, focus, spent = new Set()) {
     const blasted = new Set();
     for (const i of hit) if (!spent.has(i)) blast(g.cells[i], i, g).forEach((j) => { hit.add(j); blasted.add(j); });
     for (const i of matched) ALL.filter((j) => near(i, j) && isBlocker(g.cells[j])).forEach((j) => hit.add(j));
+    const gone = new Set();
 
     for (const i of hit) {
       if (g.cells[i].kind === 'враг') {
@@ -200,10 +216,16 @@ function resolve(g, seeds, focus, spent = new Set()) {
       const kind = g.cells[i].kind;
       count(g, goalOf(kind));
       g.cells[i] = null;
+      gone.add(i);
       if (g.fog.includes(i)) {
         g.fog = g.fog.filter((f) => f !== i);
         count(g, 'туман');
       }
+    }
+    if (g.memo?.length) {
+      const free = g.memo.filter((m) => m.filter((i) => gone.has(i)).length >= 3);
+      g.memo = g.memo.filter((m) => !free.includes(m));
+      free.forEach(() => count(g, 'рамка'));
     }
     for (const x of groups) {
       const kind = reward(x);

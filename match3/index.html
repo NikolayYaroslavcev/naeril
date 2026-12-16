@@ -208,6 +208,11 @@
   #board > * { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); }
   /* Туман: нарисованное облачко (лист 123) на всю клетку, край мягкий, туман медленно дышит. */
   .fog { background: url(img/fog_tile.webp) center / 118% no-repeat; filter: brightness(1.15); animation: mist 6s ease-in-out infinite alternate; }
+  /* Рамка воспоминания (замок, game.js frames): золотая рамка поверх клеток, внутри тёплый свет; освобождённая гаснет, свет улетает к цели. */
+  #board > .memo { z-index: 2; pointer-events: none; border: 2px solid #e9c46a; border-radius: 6px; box-shadow: 0 0 0 1px #6b4a1a, inset 0 0 0 1px #6b4a1a, 0 0 10px #f3cf7299, inset 0 0 calc(var(--cell) * .5) #f3cf7240; animation: memo 2.4s ease-in-out infinite alternate; }
+  #board > .memo.free { animation: free .5s ease-out forwards; }
+  @keyframes memo { to { box-shadow: 0 0 0 1px #6b4a1a, inset 0 0 0 1px #6b4a1a, 0 0 16px #f3cf72cc, inset 0 0 calc(var(--cell) * .7) #f3cf7266; } }
+  @keyframes free { to { opacity: 0; scale: 1.08; } }
   @keyframes mist { to { opacity: .8; } } /* плотный туман: шахматка поля под ним не просвечивает пятнами, свечение внутри клетки, а не на соседях */
   .p { transition: transform .14s cubic-bezier(.3, .7, .4, 1); }
   .p.gone { pointer-events: none; }
@@ -1427,7 +1432,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', корень: 'root0', кувшинка: 'lily0', кувшинка1: 'lily1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', рамка: 'fx_seal', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', корень: 'root0', кувшинка: 'lily0', кувшинка1: 'lily1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -1458,6 +1463,8 @@ function startLevel() {
   $('team').innerHTML = '';
   $('result').hidden = true;
   $('board').innerHTML = g.fog.map((i) => `<div class="fog" data-fog="${i}" style="transform:${at(i)}"></div>`).join('')
+    + (g.memo || []).map((m) => { const w = new Set(m.map((i) => i % COLS)).size, h = new Set(m.map((i) => Math.floor(i / COLS))).size;
+      return `<div class="memo" data-memo="${m[0]}" style="left:calc(var(--cell) * ${m[0] % COLS});top:calc(var(--cell) * ${Math.floor(m[0] / COLS)});width:calc(var(--cell) * ${w});height:calc(var(--cell) * ${h})"></div>`; }).join('')
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
@@ -1466,7 +1473,7 @@ function startLevel() {
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
   for (const a of [].concat(enemy?.act || [])) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага – тоже один раз
   wanted = { ...g.goals };
-  paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
+  paint({ type: 'start', cells: g.cells, fog: g.fog, memo: g.memo, goals: g.goals, moves: g.moves });
   team();
   log(`${levelName()}: начал`);
   remind(s.level ? 8000 : 1200);
@@ -1503,6 +1510,13 @@ function paint(f) {
     : `<div class="goal ${n ? '' : 'ok'}" data-k="${k}">${face(k)}${n || '<img class="ico" src="img/i_ok.webp" alt="готово">'}</div>`)).join('');
   let flyers = 0;
   const collect = (kind, el) => { if ((wanted[kind] || 0) > 0 && flyers++ < 4) fly(kind, el); };
+  document.querySelectorAll('.memo:not(.free)').forEach((el) => {
+    if (!f.memo || f.memo.some((m) => m[0] === Number(el.dataset.memo))) return;
+    if (flyers++ < 4) fly('рамка', el); // свет воспоминания улетает к цели
+    sounds.build();
+    el.classList.add('free');
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  });
   document.querySelectorAll('.fog').forEach((el) => {
     if (f.fog.includes(Number(el.dataset.fog))) return;
     collect('туман', el);
@@ -2001,7 +2015,7 @@ function watchAd() {
   g.got = {}; // собранное до проигрыша уже засчитано деревне
   g.used = {}; // заряд спутников считается от g.got: без сброса кольцо ушло бы в минус
   $('result').hidden = true;
-  paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
+  paint({ type: 'start', cells: g.cells, fog: g.fog, memo: g.memo, goals: g.goals, moves: g.moves });
   remind();
 }
 

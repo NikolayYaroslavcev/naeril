@@ -125,6 +125,22 @@ test('ряд рядом с терновником убирает его, тум�
   assert.equal(g.goals['терновник'], 0);
 });
 
+test('рамка воспоминания освобождается рядом или бонусом внутри, двух клеток мало', () => {
+  const rows = put(put(plain(), 7, 'ккгxяол'), 6, 'оякогло');
+  const g = make(rows, { memo: [[42, 43, 44, 49, 50, 51], [36, 37, 38, 29, 30, 31]], goals: { рамка: 2 } });
+  g3.play(g, 44, 51); // ряд 49–51 целиком в первой рамке
+  assert.deepEqual(g.memo, [[36, 37, 38, 29, 30, 31]]);
+  assert.equal(g.goals['рамка'], 1);
+  const side = make(rows, { memo: [[36, 37, 43, 44, 50, 51]], goals: { рамка: 1 } });
+  g3.play(side, 44, 51); // в рамку попали только 50 и 51
+  assert.equal(side.memo.length, 1);
+  const rocket = make(put(plain(), 3, 'ког-лко'), { memo: [[21, 22, 23, 28, 29, 30]], goals: { рамка: 1 } });
+  g3.play(rocket, 24, 24);
+  assert.equal(rocket.goals['рамка'], 0);
+  const level = g3.createGame({ moves: 9, colors: 5, goals: { рамка: 2 }, map: ['ooo....', 'ooo....', '.......', '.......', '....oo.', '....oo.', '....oo.', '.......'] });
+  assert.deepEqual(level.memo, [[0, 1, 2, 7, 8, 9], [32, 33, 39, 40, 46, 47]]);
+});
+
 test('голем просыпается от первого ряда рядом и уходит от второго', () => {
   const first = make(put(put(plain(), 7, 'ккгgяол'), 6, 'оякогло'), { goals: { голем: 1 } });
   g3.play(first, 44, 51);
@@ -183,6 +199,7 @@ test('цели уровней выполнимы: помех и тумана н�
     if (level.map) assert.ok(level.map.length === 8 && level.map.every((r) => r.length === 7), `карта ${n + 1}`);
     assert.equal((level.goals['терновник'] || 0), map.split('x').length - 1, `терновник ${n + 1}`);
     assert.equal((level.goals['туман'] || 0), map.split('f').length - 1, `туман ${n + 1}`);
+    assert.equal((level.goals['рамка'] || 0), g3.createGame(level, seeded(1)).memo.length, `рамка ${n + 1}`);
     assert.equal((level.goals['голем'] || 0), map.split('g').length - 1, `голем ${n + 1}`);
     assert.equal((level.goals['бродяга'] || 0), map.split('w').length - 1, `бродяга ${n + 1}`);
     assert.equal((level.goals['находка'] || 0), map.split('d').length - 1, `находка ${n + 1}`);
