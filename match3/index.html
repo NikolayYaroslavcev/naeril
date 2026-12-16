@@ -547,6 +547,10 @@ const SOUNDS = {
   swap: () => noise(0, 0.16, { freq: 600, to: 2400, q: 1.5, vol: 0.12, wet: 0.2 }),
   wrong: () => { noise(0, 0.06, { freq: 300, q: 5, vol: 0.3, wet: 0.1 }); noise(0.09, 0.06, { freq: 260, q: 5, vol: 0.25, wet: 0.1 }); },
   tap: () => { tone(1568, 0, 0.12, { vol: 0.05, wet: 0.3 }); noise(0, 0.03, { freq: 4000, q: 3, vol: 0.05, wet: 0 }); },
+  // Живые окна замка: у каждой деревни свой звук (docs/глава5.md, «Механики замка»).
+  creak: () => [0, 0.32].forEach((t, i) => noise(t, 0.38, { freq: 380 - i * 60, to: 520, q: 18, vol: 0.22, wet: 0.2 })), // мост Лунного Брода
+  wind: () => { noise(0, 1.6, { freq: 500, to: 1400, q: 2, vol: 0.12, wet: 0.4 }); noise(0.6, 1.2, { freq: 1300, to: 600, q: 2, vol: 0.09, wet: 0.4 }); }, // мельницы Холма
+  water: () => [0, 0.18, 0.41, 0.6].forEach((t, i) => { tone(PENTA[6 - i] * 1.5, t, 0.25, { vol: 0.03, to: PENTA[6 - i] * 2, wet: 0.5 }); noise(t, 0.12, { freq: 1800, q: 4, vol: 0.05, wet: 0.4 }); }), // плеск у причала Затона
 };
 const sounds = Object.fromEntries(Object.entries(SOUNDS).map(([k, f]) => [k, (...a) => { if (ready()) try { f(...a); } catch {} }]));
 // Нажатие любой кнопки, кроме кнопки звука: у неё свой отклик.
@@ -1237,7 +1241,9 @@ $('places').addEventListener('click', (e) => {
   const im = hitImage(e);
   if (!im) return;
   im.classList.remove('poke'); im.getBBox(); im.classList.add('poke');
-  sounds.swap();
+  const hall = [...$('places').children].indexOf(im.closest('#places > div'));
+  const view = CHAPTER === 4 && /img\/window/.test(im.getAttribute('href')) && WINDOW_SOUND[hall];
+  (view ? sounds[view] : sounds.swap)(); // окно замка звучит своей деревней: мост, мельницы, колокол, причал
   if (/img\/moh/.test(im.getAttribute('href')) && $('moss')) return mossScreen();
   // Реплика жителя над предметом: по кругу, если реплик несколько.
   const box = im.closest('#places > div');
@@ -1260,6 +1266,7 @@ $('places').addEventListener('click', (e) => {
   setTimeout(() => say.remove(), 3200);
 });
 const pokeTurn = {};
+const WINDOW_SOUND = ['creak', 'wind', 'bell', 'water']; // залы 0–3 замка: в окне Брод, Холм, Звонград, Затон (village.js, win)
 
 // Слова рассказчика на экранах тропы и финала: в пергаменте, посередине, а не на пустом тёмном фоне.
 const tale = (text = '', head = '') => `<div id="talk" class="narr tale"><div>${head && `<h2>${head}</h2>`}<div id="text">${text}</div></div></div>`;
