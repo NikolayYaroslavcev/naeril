@@ -5,6 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; errors = []; bad = []
 PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
+center = lambda bb: (bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, h in [(390, 844), (320, 568)]:
@@ -31,6 +32,16 @@ with sync_playwright() as p:
         if pg.evaluate("g.cells[45].kind") != "голем1": bad.append((w, "Горн", pg.evaluate("g.cells[45].kind")))
         if pg.evaluate("g.moves") != moves: bad.append((w, "ход потрачен"))
         if pg.locator("#team .ready").count(): bad.append((w, "кольца не опустели"))
+        # Перетаскивание: Шанти на клетку 10 – находка там; Дарена на Ведана – общий приём, оба кольца пустые
+        drag = lambda sel, x, y: (pg.mouse.move(*center(pg.locator(sel).bounding_box())), pg.mouse.down(), pg.mouse.move(x, y, steps=10), pg.mouse.up(), pg.wait_for_timeout(1000))
+        pg.evaluate("g.got={лист:24,капля:24,ягода:24,огонёк:24};team()")
+        drag("[data-who=Шанти]", bb["x"] + cell * (10 % 7 + 0.5), bb["y"] + cell * (10 // 7 + 0.5))
+        kind = pg.evaluate("g.cells[10].kind")
+        if kind not in ("бомба", "ракета-", "ракета|"): bad.append((w, "Шанти на клетку", kind))
+        fog = pg.evaluate("g.fog.length")
+        drag("[data-who=Дарен]", *center(pg.locator("[data-who=Ведан]").bounding_box()))
+        if pg.evaluate("charge(g,'Дарен')+charge(g,'Ведан')") != 0 or pg.evaluate("g.fog.length") >= fog: bad.append((w, "пара", fog, pg.evaluate("g.fog.length")))
+        pg.screenshot(path=f"{OUT}/team_pair_{w}.png")
         print(w, "низ ряда", round(bottom), "ходов", moves, "->", pg.evaluate("g.moves"))
         pg.close()
     print("bad:", bad, "errors:", errors); b.close()

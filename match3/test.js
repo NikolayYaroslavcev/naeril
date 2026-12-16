@@ -478,6 +478,32 @@ test('спутники: заряд от 12 фишек цвета, способн
   assert.equal(g.moves, 10);
 });
 
+test('спутник на клетку: Шанти кладёт находку туда, Дарен светит вокруг неё', () => {
+  const g = make(plain(), { fog: [0, 1, 2, 54, 55], goals: { туман: 5 } });
+  g.got = { капля: 12, огонёк: 12 };
+  g3.useSkill(g, 'Шанти', 24);
+  assert.equal(g.cells[24].kind, 'бомба');
+  g3.useSkill(g, 'Дарен', 8); // у верха: туман 0, 1, 2, а не нижний
+  assert.deepEqual(g.fog, [54, 55]);
+});
+
+test('парный приём: тратит оба заряда, без готовых обоих не срабатывает', () => {
+  const g = make(plain(), { fog: [0, 50, 51, 52], goals: { туман: 4 } });
+  assert.equal(g3.pair(g, 'Ведан', 'Дарен'), null); // кольца пустые
+  g.got = { лист: 12, капля: 12, ягода: 12, огонёк: 12 };
+  assert.equal(g3.pair(g, 'Ведан', 'Ведан'), null);
+  g3.pair(g, 'Дарен', 'Ведан');
+  assert.deepEqual(g.fog, []);
+  assert.equal(g.goals['туман'], 0);
+  assert.equal(g3.charge(g, 'Ведан') + g3.charge(g, 'Дарен'), 0);
+  assert.equal(g3.pair(g, 'Шанти', 'Дарен'), null); // Дарен пуст
+  g3.pair(g, 'Шанти', 'Горн');
+  assert.equal(g.cells.filter((p) => g3.BONUSES.includes(p.kind)).length, 3);
+  assert.equal(g.moves, 10);
+  assert.equal(Object.keys(g3.PAIRS).length, 6);
+  for (const k of Object.keys(g3.PAIRS)) assert.equal(g3.pairKey(...k.split('+').reverse()), k);
+});
+
 test('Книга пути: письма только из пройденных деревень, одно в день, пока подарок не потрачен – нового нет', () => {
   const bk = require('./book.js');
   const s = { chapter: 0, done: {} };

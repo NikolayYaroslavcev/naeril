@@ -263,6 +263,7 @@ const charge = (g, who) => Math.max(0, Math.min(1, ((g.got[mate(who).color] || 0
 
 // Ведан – только подсказка (ход ищет best), Шанти ставит сферу или две стрелы по очереди,
 // Горн снимает слой с помехи или тумана в клетке i, Дарен рассеивает три клетки тумана у низа поля (нет тумана – три терновника).
+// Спутника можно перетащить на клетку i: Шанти кладёт находку туда, Дарен светит вокруг неё, а не у низа.
 // Возвращает кадры или null, если способность сейчас не сработает (заряд при этом не тратится).
 function useSkill(g, who, i) {
   if (charge(g, who) < 1) return null;
@@ -274,7 +275,9 @@ function useSkill(g, who, i) {
   if (who === 'Ведан') return spend(), [];
   if (who === 'Шанти') {
     spend();
-    placeNear(g, (g.finds = (g.finds || 0) + 1) % 2 ? ['бомба'] : ['ракета-', 'ракета|']);
+    const kinds = (g.finds = (g.finds || 0) + 1) % 2 ? ['бомба'] : ['ракета-', 'ракета|'];
+    if (i !== undefined && isColor(g.cells[i]) && !g.fog.includes(i)) g.cells[i] = piece(kinds.shift());
+    placeNear(g, kinds); // рядом с уже стоящей находкой
     return [frame(g, 'clear')];
   }
   if (who === 'Горн') {
@@ -282,17 +285,59 @@ function useSkill(g, who, i) {
     spend();
     return settle(resolve(g, [i], []));
   }
-  const fog = [...g.fog].sort((a, b) => b - a).slice(0, 3);
+  const fog = [...g.fog].sort(i === undefined ? (a, b) => b - a : (a, b) => dist(a, i) - dist(b, i)).slice(0, 3);
   if (fog.length) {
     spend();
     g.fog = g.fog.filter((f) => !fog.includes(f));
     fog.forEach(() => count(g, 'туман'));
     return [frame(g, 'clear')];
   }
-  const thorns = ALL.filter((j) => g.cells[j].kind === 'терновник').sort((a, b) => b - a).slice(0, 3);
+  const thorns = ALL.filter((j) => g.cells[j].kind === 'терновник').sort(i === undefined ? (a, b) => b - a : (a, b) => dist(a, i) - dist(b, i)).slice(0, 3);
   if (!thorns.length) return null;
   spend();
   return settle(resolve(g, thorns, []));
+}
+const dist = (a, b) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
+
+// Общий приём двух готовых спутников (одного перетаскивают на другого). Тратит оба заряда, ход не тратит.
+// Ключ – имена по алфавиту. null – приёму сейчас не на что сработать, заряды целы.
+const PAIRS = {
+  'Ведан+Горн': { name: 'Точный удар', who: 'Ведан', text: 'Я записал слабые места. Бей сюда, сюда и сюда.' },
+  'Ведан+Дарен': { name: 'Карта и фонарь', who: 'Дарен', text: 'По карте туман тут. Свечу!' },
+  'Ведан+Шанти': { name: 'Запись и капля', who: 'Шанти', text: 'Мы нашли звезду. Ведан говорит, она в книге была.' },
+  'Горн+Дарен': { name: 'Искры из горна', who: 'Горн', text: 'Металл и огонь. Держитесь.' },
+  'Горн+Шанти': { name: 'Капля с молотом', who: 'Шанти', text: 'Мы плоские! Зато искры.' },
+  'Дарен+Шанти': { name: 'Светлячки', who: 'Дарен', text: 'Шанти, подсвети. Вот они, родные.' },
+};
+const pairKey = (a, b) => [a, b].sort().join('+');
+function pair(g, a, b) {
+  const key = pairKey(a, b);
+  if (a === b || !PAIRS[key] || charge(g, a) < 1 || charge(g, b) < 1) return null;
+  const blockers = () => ALL.filter((j) => isBlocker(g.cells[j]) && g.cells[j].kind !== 'враг');
+  const low = (list) => list.sort((x, y) => y - x); // сначала нижние: внизу поле застревает
+  let frames;
+  if (key === 'Ведан+Горн' || key === 'Горн+Дарен') { // слой с помех (и тумана): 4 самых нужных или 6 нижних
+    const goal = (j) => (g.goals[goalOf(g.cells[j].kind)] ? 0 : 1);
+    const hit = key === 'Ведан+Горн' ? low(blockers()).sort((x, y) => goal(x) - goal(y)).slice(0, 4) : low(blockers()).slice(0, 6);
+    const fog = key === 'Горн+Дарен' ? low([...g.fog]).slice(0, 6 - hit.length) : [];
+    if (!hit.length && !fog.length) return null;
+    g.fog = g.fog.filter((f) => !fog.includes(f));
+    fog.forEach(() => count(g, 'туман'));
+    frames = hit.length ? resolve(g, hit, []) : [frame(g, 'clear')];
+  } else if (key === 'Ведан+Дарен') { // весь туман до восьми клеток, без тумана – терновник
+    const fog = low([...g.fog]).slice(0, 8);
+    const thorns = fog.length ? [] : low(ALL.filter((j) => g.cells[j].kind === 'терновник')).slice(0, 5);
+    if (!fog.length && !thorns.length) return null;
+    g.fog = g.fog.filter((f) => !fog.includes(f));
+    fog.forEach(() => count(g, 'туман'));
+    frames = thorns.length ? resolve(g, thorns, []) : [frame(g, 'clear')];
+  } else {
+    placeNear(g, { 'Ведан+Шанти': ['кристалл'], 'Горн+Шанти': ['бомба', 'ракета-', 'ракета|'], 'Дарен+Шанти': ['светлячок', 'светлячок'] }[key]);
+    frames = [frame(g, 'clear')];
+  }
+  for (const who of [a, b]) (g.used = g.used || {})[who] = g.got[mate(who).color] || 0;
+  if (status(g) === 'play' && !findMove(g)) { shuffle(g); frames.push(frame(g, 'shuffle')); }
+  return frames;
 }
 
 // Ход: обмен соседних клеток или нажатие на ракету/бомбу (a === b).
@@ -445,5 +490,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, PAIRS, pairKey, pair, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
 }

@@ -122,6 +122,8 @@
   .options .thumb { width: 52px; height: 40px; object-fit: contain; pointer-events: none; }
   .drag-hint { font-size: 13px; opacity: .8; text-align: center; margin: -4px 0 6px; }
   .ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; width: 92px; margin: -46px 0 0 -46px; filter: drop-shadow(0 6px 10px #0009); }
+  .ghost.mateghost { width: 64px; margin: -32px 0 0 -32px; } .mateghost img { width: 100%; border-radius: 50%; box-shadow: 0 0 14px #ffd98a; }
+  #team .mate { touch-action: none; } /* портрет тащат на поле */
   .ghost img { width: 100%; display: block; }
   .ghost span { display: block; padding: 8px; border-radius: 8px; background: #f4e6c4; color: #3b2616; font: 15px Alice, serif; text-align: center; }
   #places > div.drop svg { filter: brightness(1.12) !important; }
@@ -338,8 +340,8 @@
   dialog::backdrop { background: #0009; }
   dialog textarea { width: 100%; height: 220px; margin: 10px 0; font: 13px/1.4 monospace; background: #fffaf0aa; color: #2b2217; border: 1px solid #b89a6e; border-radius: 6px; }
   /* Вытянутые телефоны (уже 1:2): место почти квадратное, сверху видно небо (фон *_tall в village.js); пергамент реплики не растягивается до кнопки. */
-  /* Небо *_tall пока временное (размытый край фона), поэтому место и здесь 4:3. Когда будут картинки 110–117, вернуть: #places:has(.tall) { height: min(calc(var(--wide) - 24px), 44dvh); } */
-  @media (max-aspect-ratio: 1/2) { #talk { flex: 0 1 40dvh; } #talk + button { margin-top: auto; } }
+  /* Небо *_tall настоящее с 16.12.2026 (полосы 144–148, art/tall.py): на вытянутых экранах место снова почти квадратное. */
+  @media (max-aspect-ratio: 1/2) { #talk { flex: 0 1 40dvh; } #talk + button { margin-top: auto; } #places:has(.tall) { height: min(calc(var(--wide) - 24px), 44dvh); } }
   /* Сюжетный кадр: картинка, реплика и кнопка одной группой посередине, как в кино; пергамент по тексту, без пустоты. */
   #village.cine #places { margin-top: auto; }
   #village.cine #panel { flex: 0 1 auto; margin-bottom: auto; }
@@ -1752,14 +1754,62 @@ const MATE_SAYS = {
   Дарен: ['Посвечу!', 'Фонарь гаснет. Огоньки нужны.'],
 };
 let aim = null;
+// Перетаскивание готового спутника: на клетку поля – приём туда, на другого готового – общий приём пары (PAIRS в game.js).
+let carry = null, dragged = false;
+addEventListener('pointermove', (e) => {
+  if (!carry || e.pointerId !== carry.id) return;
+  if (!carry.ghost && Math.hypot(e.clientX - carry.x, e.clientY - carry.y) < 10) return;
+  if (!carry.ghost) {
+    carry.ghost = document.createElement('div');
+    carry.ghost.className = 'ghost mateghost';
+    carry.ghost.innerHTML = picture(MATE_FACE[carry.who]);
+    document.body.append(carry.ghost);
+  }
+  carry.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
+});
+addEventListener('pointerup', (e) => {
+  if (!carry || e.pointerId !== carry.id) return;
+  const { who, ghost } = carry;
+  carry = null;
+  if (!ghost) return;
+  ghost.remove();
+  dragged = true;
+  setTimeout(() => { dragged = false; }); // click приходит сразу после pointerup, позже – уже настоящее нажатие
+  const other = document.elementFromPoint(e.clientX, e.clientY)?.closest('.mate');
+  if (other && other.dataset.who !== who) return together(who, other.dataset.who);
+  const box = $('board').getBoundingClientRect(), size = box.width / COLS;
+  const c = Math.floor((e.clientX - box.left) / size), r = Math.floor((e.clientY - box.top) / size);
+  if (c >= 0 && c < COLS && r >= 0 && r < ROWS) skill(who, r * COLS + c);
+});
+function together(a, b) {
+  if (busy || !g || status(g) !== 'play') return;
+  const p = PAIRS[pairKey(a, b)];
+  if (charge(g, a) < 1 || charge(g, b) < 1) { sounds.wrong(); return tip(`${b} ещё не готов. Нужен полный круг у обоих.`, a); }
+  const frames = pair(g, a, b);
+  if (!frames) { sounds.wrong(); return tip('Сейчас этому приёму не на что сработать.', p.who); }
+  log(`${levelName()}: общий приём ${p.name}`);
+  aim = null;
+  tip(p.text, p.who);
+  sounds.boom();
+  shake(0.7);
+  puff('combo', 24, 6.5, 700, 'bright');
+  say(p.name);
+  team();
+  move(null, null, frames);
+}
 function team() {
   const box = $('team');
   box.hidden = !g || !teamOn();
   if (box.hidden) return;
   if (!box.children.length) {
     box.innerHTML = TEAM.map((t) => `<button class="mate" data-who="${t.who}" aria-label="${t.who}">${picture(MATE_FACE[t.who], t.who)}</button>`).join('');
-    box.querySelectorAll('.mate').forEach((b) => { b.onclick = () => skill(b.dataset.who); });
+    box.querySelectorAll('.mate').forEach((b) => {
+      b.onclick = () => { if (dragged) dragged = false; else skill(b.dataset.who); };
+      b.onpointerdown = (e) => { if (charge(g, b.dataset.who) >= 1) carry = { who: b.dataset.who, id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null }; };
+    });
   }
+  const ready = TEAM.filter((t) => charge(g, t.who) >= 1).length;
+  if (ready >= 2 && !g.pairTip && !busy) { g.pairTip = true; tip('Двое готовы. Перетащите одного на другого – общий приём.'); }
   box.querySelectorAll('.mate').forEach((b) => {
     const c = charge(g, b.dataset.who);
     b.style.setProperty('--c', c);
@@ -1767,8 +1817,19 @@ function team() {
     b.classList.toggle('aim', aim === b.dataset.who);
   });
 }
-function skill(who) {
+function skill(who, at) {
   if (busy || !g || status(g) !== 'play') return;
+  if (at !== undefined && who !== 'Ведан') { // принесли на клетку
+    if (charge(g, who) < 1) { sounds.wrong(); return tip(MATE_SAYS[who][1], who); }
+    const frames = useSkill(g, who, at);
+    if (!frames) { sounds.wrong(); return tip(who === 'Горн' ? 'Сюда молот не нужен. Помеху покажи.' : 'Сюда не выйдет.', who); }
+    aim = null;
+    tip(who === 'Горн' ? 'Металл не врёт.' : MATE_SAYS[who][0], who);
+    if (who === 'Горн') { sounds.boom(); shake(0.4); buzz(60); } else sounds.build();
+    log(`${levelName()}: способность ${who} на клетку`);
+    team();
+    return move(null, null, frames);
+  }
   if (aim === who) { aim = null; tip(''); return team(); }
   if (charge(g, who) < 1) { sounds.wrong(); return tip(MATE_SAYS[who][1], who); }
   tip(MATE_SAYS[who][0], who);
