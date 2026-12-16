@@ -15,19 +15,24 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 // Враг (уровень-бой, level.enemy = { hp, every }): ряд вплотную снимает 1 силу, стрела и сфера – 2; цель «враг» – сумма сил.
 // Раз в every ходов враг делает свой приём (act, по умолчанию щит – терновник на соседнюю фишку); счётчик хода – то же поле ring,
 // что у колокола. Приём виден заранее (значок у счётчика), поэтому ему можно помешать: потратить бонус до кражи, сбить врага раньше.
-const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг', 'корень', 'кувшинка', 'кувшинка1'];
-const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка' };
-const TWO_HITS = { голем: 'голем1', колокол: 'колокол1' }; // первый удар меняет вид, цель двигает второй
+// Терновый якорь (a на карте) снимается двумя ударами; пока на поле есть хоть один, удары по врагам не снимают сил (вожаки).
+// Тело (T на карте – большой враг 2×2, левый верхний угол): три клетки-тела, удар по ним бьёт хозяина, уходят вместе с ним.
+const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг', 'корень', 'кувшинка', 'кувшинка1', 'якорь', 'якорь1', 'тело'];
+const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка', a: 'якорь' };
+const TWO_HITS = { голем: 'голем1', колокол: 'колокол1', якорь: 'якорь1' }; // первый удар меняет вид, цель двигает второй
 const RING = 4;
 const GROW = 3;
-const goalOf = (k) => ({ голем1: 'голем', колокол1: 'колокол', кувшинка1: 'кувшинка' })[k] || k; // какую цель двигает помеха
+const goalOf = (k) => ({ голем1: 'голем', колокол1: 'колокол', кувшинка1: 'кувшинка', якорь1: 'якорь' })[k] || k; // какую цель двигает помеха
 let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
 const foe = ({ hp, every, act, answer }) => ({ id: nextId++, kind: 'враг', hp, max: hp, every, ring: every, act, answer });
 // Приёмы врагов: щит – терновник рядом; два щита – два терновника рядом; кража – бонус с поля становится простой фишкой;
-// пепел – два терновника в разных местах поля; дубина – перемешивает цветные фишки своего ряда.
+// пепел – два терновника в разных местах поля; дубина – перемешивает цветные фишки своего ряда;
+// стрела – две фишки прибиты (pin: их нельзя двигать 2 хода); паутина – две фишки в паутине (web: не двигаются и не складываются
+// в ряд, паутину снимает ряд рядом, взрыв или фонарь Дарена); вороны – как кража.
 // act – строка или список по стадиям: стадия выбирается по оставшейся силе (Скарн: шипы → кража → пепел).
-const ACTS = ['щит', 'два щита', 'кража', 'пепел', 'дубина'];
+const ACTS = ['щит', 'два щита', 'кража', 'пепел', 'дубина', 'стрела', 'паутина', 'вороны'];
+const held = (p) => !!p && !!(p.web || p.pin); // в паутине или прибита стрелой: двигать нельзя
 const foeAct = (e) => { const a = [].concat(e.act || 'щит'); return a[Math.min(a.length - 1, Math.floor((1 - e.hp / (e.max || e.hp)) * a.length))]; };
 const isColor = (p) => !!p && COLORS.includes(p.kind);
 const BONUSES = ['ракета-', 'ракета|', 'бомба', 'светлячок', 'кристалл'];
@@ -41,7 +46,8 @@ const ALL = [...Array(SIZE).keys()];
 function createGame(level, rng = Math.random) {
   const map = (level.map || []).join('');
   const g = {
-    cells: ALL.map((i) => (map[i] === 'e' ? foe(level.enemy) : ON_MAP[map[i]] ? piece(ON_MAP[map[i]]) : null)),
+    cells: ALL.map((i) => (map[i] === 'e' ? foe(level.enemy) : map[i] === 'T' ? { ...foe(level.enemy), big: true }
+      : [i - 1, i - COLS, i - COLS - 1].some((j) => map[j] === 'T' && body(j).includes(i)) ? piece('тело') : ON_MAP[map[i]] ? piece(ON_MAP[map[i]]) : null)),
     fog: ALL.filter((i) => map[i] === 'f'),
     memo: frames(map),
     goals: { ...level.goals },
@@ -71,9 +77,13 @@ function frames(map) {
   return out;
 }
 
+const body = (h) => [h + 1, h + COLS, h + COLS + 1]; // клетки тела большого врага с углом h
+const host = (g, i) => [i - 1, i - COLS, i - COLS - 1].find((h) => h >= 0 && g.cells[h]?.big && body(h).includes(i));
+
 const randomColor = (g) => g.colors[Math.floor(g.rng() * g.colors.length)];
 
-// Ряды от трёх; пересекающиеся ряды одного цвета – одна группа.
+// Ряды от трёх; пересекающиеся ряды одного цвета – одна группа. Фишка в паутине в ряд не складывается.
+const free = (p) => isColor(p) && !p.web;
 function findGroups(cells) {
   const runs = [];
   const scan = (line, dir) => {
@@ -81,8 +91,8 @@ function findGroups(cells) {
     for (let k = 1; k <= line.length; k++) {
       const a = cells[line[start]];
       const b = cells[line[k]];
-      if (k < line.length && isColor(a) && b && b.kind === a.kind) continue;
-      if (isColor(a) && k - start >= 3) runs.push({ cells: line.slice(start, k), dir, longest: k - start, kind: a.kind });
+      if (k < line.length && free(a) && free(b) && b.kind === a.kind) continue;
+      if (free(a) && k - start >= 3) runs.push({ cells: line.slice(start, k), dir, longest: k - start, kind: a.kind });
       start = k;
     }
   };
@@ -91,7 +101,7 @@ function findGroups(cells) {
   for (const i of ALL) { // квадрат 2×2 одного цвета
     if (col(i) === COLS - 1 || row(i) === ROWS - 1) continue;
     const sq = [i, i + 1, i + COLS, i + COLS + 1];
-    if (isColor(cells[i]) && sq.every((j) => cells[j] && cells[j].kind === cells[i].kind)) runs.push({ cells: sq, dir: 's', longest: 2, kind: cells[i].kind });
+    if (free(cells[i]) && sq.every((j) => free(cells[j]) && cells[j].kind === cells[i].kind)) runs.push({ cells: sq, dir: 's', longest: 2, kind: cells[i].kind });
   }
 
   const groups = [];
@@ -192,13 +202,26 @@ function resolve(g, seeds, focus, spent = new Set()) {
     if (!hit.size) return frames;
     const blasted = new Set();
     for (const i of hit) if (!spent.has(i)) blast(g.cells[i], i, g).forEach((j) => { hit.add(j); blasted.add(j); });
-    for (const i of matched) ALL.filter((j) => near(i, j) && isBlocker(g.cells[j])).forEach((j) => hit.add(j));
+    for (const i of matched) ALL.filter((j) => near(i, j) && (isBlocker(g.cells[j]) || g.cells[j].web)).forEach((j) => hit.add(j));
+    for (const i of [...hit]) { // удар по телу большого врага – удар по нему самому, один на всё тело
+      if (g.cells[i].kind !== 'тело') continue;
+      hit.delete(i);
+      const h = host(g, i);
+      if (h === undefined) continue;
+      hit.add(h);
+      if (blasted.has(i)) blasted.add(h);
+    }
+    const guarded = g.cells.some((p) => p && goalOf(p.kind) === 'якорь'); // якоря держат щит над врагами до начала взрыва
     const gone = new Set();
 
     for (const i of hit) {
+      if (!g.cells[i]) continue; // тело ушло вместе с врагом
+      if (g.cells[i].web) { const { web, ...rest } = g.cells[i]; g.cells[i] = rest; continue; } // паутина рвётся, фишка остаётся
       if (g.cells[i].kind === 'враг') {
+        if (guarded) continue;
         const hp = Math.max(g.cells[i].hp - (blasted.has(i) ? 2 : 1), 0);
         for (let k = hp; k < g.cells[i].hp; k++) count(g, 'враг');
+        if (!hp && g.cells[i].big) body(i).forEach((j) => { g.cells[j] = null; });
         g.cells[i] = hp ? { ...g.cells[i], hp } : null; // новый объект: копии поля делят фишки
         continue;
       }
@@ -256,7 +279,7 @@ function swapped(cells, a, b) {
 }
 
 function canSwap(g, a, b) {
-  if (!near(a, b) || isBlocker(g.cells[a]) || isBlocker(g.cells[b])) return false;
+  if (!near(a, b) || isBlocker(g.cells[a]) || isBlocker(g.cells[b]) || held(g.cells[a]) || held(g.cells[b])) return false;
   return isSpecial(g.cells[a]) || isSpecial(g.cells[b]) || findGroups(swapped(g.cells, a, b)).length > 0;
 }
 
@@ -323,6 +346,12 @@ function useSkill(g, who, i) {
     fog.forEach(() => count(g, 'туман'));
     return [frame(g, 'clear')];
   }
+  const webs = ALL.filter((j) => g.cells[j].web).sort(i === undefined ? (a, b) => b - a : (a, b) => dist(a, i) - dist(b, i)).slice(0, 3);
+  if (webs.length) { // фонарь сжигает паутину
+    spend();
+    webs.forEach((j) => { const { web, ...rest } = g.cells[j]; g.cells[j] = rest; });
+    return settle([frame(g, 'clear')]);
+  }
   const thorns = ALL.filter((j) => g.cells[j].kind === 'терновник').sort(i === undefined ? (a, b) => b - a : (a, b) => dist(a, i) - dist(b, i)).slice(0, 3);
   if (!thorns.length) return null;
   spend();
@@ -388,6 +417,7 @@ function play(g, a, b) {
     const color = g.cells[other].kind;
     frames.push(...resolve(g, [star, ...ALL.filter((j) => g.cells[j].kind === color)], [b, a], new Set([star])));
   } else frames.push(...resolve(g, [...new Set([a, b])].filter((i) => isSpecial(g.cells[i])), [b, a]));
+  g.cells = g.cells.map((p) => (!p?.pin ? p : p.pin > 1 ? { ...p, pin: p.pin - 1 } : (({ pin, ...rest }) => rest)(p))); // стрела держит 2 хода
   if (status(g) === 'play' && wander(g)) frames.push(frame(g, 'wander'));
   const grew = status(g) === 'play' ? grow(g) : [];
   if (grew.length) frames.push({ ...frame(g, 'grow'), struck: grew });
@@ -476,13 +506,24 @@ function attack(g) {
     g.cells[i] = { ...g.cells[i], ring: left || g.cells[i].every };
     if (left > 0) continue;
     let act = foeAct(g.cells[i]);
-    const colors = ALL.filter((j) => isColor(g.cells[j]));
+    const colors = ALL.filter((j) => isColor(g.cells[j]) && !held(g.cells[j]));
+    if (act === 'стрела' || act === 'паутина') { // две фишки подальше: прибиты стрелой или в паутине
+      const far = colors.filter((j) => !near(i, j));
+      for (let n = 0; n < 2 && far.length; n++) {
+        const j = pick(far);
+        g.cells[j] = { ...g.cells[j], ...(act === 'стрела' ? { pin: 2 } : { web: true }) }; // два следующих хода игрока
+        struck.push([i, j, act]);
+      }
+      continue;
+    }
+    const thief = act === 'вороны' ? 'вороны' : 'кража'; // вороны уносят бонус так же, как гоблин
+    if (act === 'вороны') act = 'кража';
     if (act === 'кража') {
       const loot = ALL.filter((j) => isSpecial(g.cells[j]));
       if (loot.length) { // бонус становится фишкой того цвета, что не сложит готового ряда
         const j = pick(loot);
         for (const c of [...g.colors].sort(() => g.rng() - 0.5)) { g.cells[j] = piece(c); if (!findGroups(g.cells).length) break; }
-        struck.push([i, j, act]);
+        struck.push([i, j, thief]);
         continue;
       }
       act = 'щит'; // красть нечего – колется
@@ -560,5 +601,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, ACTS, foeAct, grow, BONUSES, TEAM, CHARGE, PAIRS, pairKey, pair, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, ACTS, foeAct, grow, BONUSES, TEAM, CHARGE, PAIRS, pairKey, pair, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack, near, canSwap, resolve, BLOCKERS };
 }

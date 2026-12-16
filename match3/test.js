@@ -206,7 +206,8 @@ test('цели уровней выполнимы: помех и тумана н�
     assert.equal((level.goals['колокол'] || 0), map.split('b').length - 1, `колокол ${n + 1}`);
     assert.equal((level.goals['корень'] || 0), map.split('r').length - 1, `корень ${n + 1}`);
     assert.equal((level.goals['кувшинка'] || 0), map.split('l').length - 1, `кувшинка ${n + 1}`);
-    assert.equal((level.goals['враг'] || 0), (map.split('e').length - 1) * (level.enemy?.hp || 0), `враг ${n + 1}`);
+    assert.equal((level.goals['враг'] || 0), (map.split(/[eT]/).length - 1) * (level.enemy?.hp || 0), `враг ${n + 1}`);
+    assert.equal((level.goals['якорь'] || 0), map.split('a').length - 1, `якорь ${n + 1}`);
     Object.keys(level.goals).filter((k) => g3.COLORS.includes(k)).forEach((k) => assert.ok(g3.COLORS.indexOf(k) < level.colors));
   });
 });
@@ -681,4 +682,52 @@ test('заходы: каждый 3-й – кристалл, каждый 7-й �
   assert.deepEqual(got.map((x) => (x ? (x.card ? 'card' : 'gift') : '-')), ['-', '-', 'gift', '-', '-', '-', 'gift', 'card']);
   assert.deepEqual(s.visitGift, ['кристалл']);
   assert.deepEqual(dl.dayGifts({ mossGift: 1, deedGift: 1 }, true), ['deedGift']);
+});
+
+// Новые враги (docs/враги-и-магия.md, таблица орды).
+const fight = (map, enemy, goals) => g3.createGame({ moves: 30, colors: 5, goals, map, enemy }, seeded(5));
+const strikes = (frames, act) => frames.filter((f) => f.type === 'attack').flatMap((f) => f.struck).filter((x) => x[2] === act);
+const EMPTY = ['.......', '.......', '.......', '.......', '.......', '.......', '.......', '.......'];
+const one = (rows, r, text) => rows.map((x, i) => (i === r ? text : x));
+
+test('лучник прибивает две фишки на два хода, паутина держит, пока рядом не сложат ряд', () => {
+  const g = fight(one(EMPTY, 0, '...e...'), { hp: 5, every: 1, act: 'стрела' }, { враг: 5 });
+  const hit = strikes(g3.play(g, ...g3.allMoves(g)[0]), 'стрела').map(([, j]) => j);
+  assert.equal(hit.length, 2);
+  hit.forEach((j) => assert.equal(g.cells[j].pin, 2));
+  const j = hit.find((k) => g.cells[k].kind !== 'враг' && g3.near(k, k + 1));
+  assert.ok(!g3.allMoves(g).some(([a, b]) => hit.includes(a) || hit.includes(b))); // прибитые не двигаются
+  // паутина: фишка в ряд не складывается, ряд рядом её освобождает
+  const w = make(put(put(plain(), 7, 'ккгxяол'), 6, 'оякогло'));
+  w.cells[42] = { ...w.cells[42], web: true }; // над рядом 49–51
+  assert.equal(g3.canSwap(w, 42, 43), false);
+  g3.play(w, 44, 51);
+  assert.ok(w.cells.every((p) => !p.web));
+});
+
+test('якоря держат щит над вожаком: пока стоит хоть один, силы не уходят', () => {
+  const g = fight(one(one(EMPTY, 3, '..aea..'), 7, '.......'), { hp: 6, every: 99 }, { враг: 6, якорь: 2 });
+  const e = g.cells.findIndex((p) => p.kind === 'враг');
+  g3.resolve(g, [e], []); // удар прямо по вожаку
+  assert.equal(g.cells[e].hp, 6);
+  g.cells = g.cells.map((p) => (g3.BLOCKERS.includes(p.kind) && p.kind.startsWith('якорь') ? g3.piece('лист') : p));
+  g3.resolve(g, [e], []);
+  assert.ok(!g.cells[e] || g.cells[e].hp < 6);
+});
+
+test('тролль 2×2: удар по телу бьёт тролля один раз за взрыв, тело уходит вместе с ним', () => {
+  const g = fight(one(EMPTY, 6, '..T....'), { hp: 2, every: 99 }, { враг: 2 });
+  assert.deepEqual([44, 45, 51, 52].map((i) => g.cells[i].kind), ['враг', 'тело', 'тело', 'тело']);
+  g3.resolve(g, [45, 51, 52], []);
+  assert.equal(g.goals['враг'], 1);
+  g3.resolve(g, [52], []);
+  assert.equal(g.goals['враг'], 0);
+  assert.ok(g.cells.every((p) => p && p.kind !== 'тело' && p.kind !== 'враг'));
+});
+
+test('вороны уносят бонус, как гоблин', () => {
+  const g = fight(one(EMPTY, 0, '...e...'), { hp: 5, every: 1, act: 'вороны' }, { враг: 5 });
+  g.cells[40] = g3.piece('бомба');
+  const frames = g3.play(g, ...g3.allMoves(g).find(([a, b]) => a !== b && a !== 40 && b !== 40));
+  assert.equal(strikes(frames, 'вороны').length, 1);
 });
