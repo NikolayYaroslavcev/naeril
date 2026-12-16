@@ -1025,7 +1025,7 @@ function act(q, done) {
 }
 
 // Новая постройка ещё в тумане: игрок стирает его пальцем, как возвращает память. Стёрто больше половины – туман тает сам.
-function wipe(place, done) {
+function wipe(place, done, say = 'Туман ещё держится за это место. Сотрите его пальцем.') {
   if (calm()) return done();
   const box = $('places').children[place];
   const c = document.createElement('canvas');
@@ -1046,7 +1046,7 @@ function wipe(place, done) {
     x.fillStyle = gr;
     x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
   }
-  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text">Туман ещё держится за это место. Сотрите его пальцем.</div></div>${picture('naeril_calm')}</div><button id="skipwipe" class="plain">Развеять посохом</button>`;
+  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text">${say}</div></div>${picture('naeril_calm')}</div><button id="skipwipe" class="plain">Развеять посохом</button>`;
   $('skipwipe').onclick = rub(c, k, 48, () => { sounds.build(); done(); });
 }
 
@@ -1304,12 +1304,12 @@ function showForest() {
   } else if (stop.rest) {
     $('panel').innerHTML = `${tale()}<button id="go">Идти дальше</button>${back}`;
     $('text').textContent = stop.text;
-    $('go').onclick = () => {
+    $('go').onclick = () => wipe(0, () => { // утром дорогу затянуло: игрок расчищает её сам (план Gemini)
       log(`${stop.title}: отдохнули`);
       rest(s);
       save();
       showForest();
-    };
+    }, 'За ночь туман лёг на дорогу. Сотрите его, и пойдём.');
   } else {
     const next = CHAPTERS[trail.end.next];
     $('panel').innerHTML = `${tale('', next ? '' : 'Конец первой части')}${next ? `<button id="enter">Войти в ${next.name}</button>` : '<button id="world">Карта края</button>'}${back}`;
@@ -1634,6 +1634,7 @@ async function move(a, b, ready = null) {
     let chain = 0;
     for (const f of frames) {
       if (g !== game) return;
+      if (hurry && game.left !== undefined && f !== frames.at(-1)) continue; // салют пропущен касанием: сразу последний кадр
       const falling = paint(f);
       if (f.type === 'ring') {
         sounds.bell();
@@ -1671,7 +1672,8 @@ async function move(a, b, ready = null) {
         if (chain === 5) say('Чудесно!');
         if (chain === 7) say('Волшебно!');
       }
-      await wait(f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : f.type === 'combo' || f.type === 'grow' ? 320 : 150);
+      await wait((f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : f.type === 'combo' || f.type === 'grow' ? 320 : 150)
+        * (game.left !== undefined ? 0.55 : 1)); // салют быстрее обычного хода
       impact = 0;
     }
     game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
@@ -1685,6 +1687,7 @@ async function move(a, b, ready = null) {
   if (status(game) === 'play') return remind();
   if (status(game) === 'win' && game.moves > 0 && game.left === undefined) { // салют: оставшиеся ходы взлетают стрелами
     say(`Салют! Ходов осталось: ${game.moves}`);
+    hurry = false;
     return move(null, null, salute(game));
   }
   finish();
@@ -1838,7 +1841,9 @@ function select(i) {
 
 // Смахнуть фишку в сторону или нажать на две соседние.
 let touch = null;
+let hurry = false;
 $('board').addEventListener('pointerdown', (e) => {
+  if (busy && g && g.left !== undefined) hurry = true; // касание во время салюта его пропускает
   if (busy || touch || e.button) return;
   const box = $('board').getBoundingClientRect();
   const size = box.width / COLS;

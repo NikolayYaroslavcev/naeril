@@ -30,5 +30,16 @@ with sync_playwright() as p:
     cls = pg.locator("#talk img").get_attribute("class") or ""
     print("Шанти:", cls)
     if "squish" not in cls: bad.append(("Шанти", "не пружинит"))
+    # Привал на тропе: дорогу затянуло, стираем туман пальцем, идём дальше
+    pg.evaluate("""() => { s.inForest = true; s.trailOf = 2; s.trail = TRAILS[2].findIndex((t) => t.rest); s.queue = []; save(); showForest(); }""")
+    pg.wait_for_timeout(500)
+    was = pg.evaluate("s.trail"); pg.click("#go"); pg.wait_for_timeout(400)
+    if not pg.locator("canvas.wipe").count(): bad.append(("привал", "нет тумана"))
+    else:
+        bb = pg.locator("canvas.wipe").bounding_box(); pg.mouse.move(bb["x"] + 5, bb["y"] + 5); pg.mouse.down()
+        for row in range(10): pg.mouse.move(bb["x"] + (bb["width"] if row % 2 == 0 else 0), bb["y"] + bb["height"] * (row + .5) / 10, steps=8)
+        pg.mouse.up(); pg.wait_for_timeout(1000)
+    now = pg.evaluate("s.trail"); print("привал:", was, "->", now)
+    if now != was + 1: bad.append(("привал", "не пошли дальше"))
     print("bad:", bad, "errors:", errors); b.close()
     sys.exit(1 if bad or errors else 0)
