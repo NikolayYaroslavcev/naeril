@@ -305,8 +305,7 @@
   .glow { position: fixed; pointer-events: none; z-index: 5; translate: -50% -50%; }
   @keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
   #result .spark { width: 96px; height: 96px; margin: auto; animation: spark .7s ease-out; }
-  #result .plaque { width: 100%; max-width: 300px; margin: -6px auto 0; display: block; animation: spark .7s ease-out; }
-  #result .plaque.lose { animation: none; }
+  #result .plaque { width: 100%; max-width: 300px; margin: -6px auto 0; display: block; } /* свиток не крутится (пользователь 16.12.2026): проявляется только надпись */
   @keyframes spark { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.25); } }
   #sparks.plus { animation: hint .5s ease-in-out 2; }
   #result > div { position: relative; animation: rise .38s cubic-bezier(.2, .8, .3, 1); width: calc(var(--wide) - 48px); color: #2b2217; border: 18px solid transparent; border-image: url(img/dialog.webp) 56 fill / 18px stretch; padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
@@ -316,6 +315,22 @@
   #result .ribbon .plaque { margin: 0; }
   #result .ribbon h2 { position: absolute; left: 16%; right: 16%; top: 60%; translate: 0 -50%; font-size: 29px; white-space: nowrap; text-shadow: 0 1px 0 #fff8; animation: ink .9s .3s ease-out backwards; }
   /* Надпись проступает на ленте, как чернила: слева направо, без сдвига. */
+  /* Заставка при запуске (118–120): кристалл посоха, кольцо света, лоза расходится, на рамке названия распускаются цветы. */
+  #splash { position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden; }
+  #splash .vine { position: absolute; top: 0; bottom: 0; width: 56%; background: url(img/vine.webp) right top / cover; transition: translate 1.1s cubic-bezier(.6, 0, .3, 1); }
+  #splash .vine.l { left: 0; }
+  #splash .vine.r { right: 0; scale: -1 1; }
+  #splash .dark { position: absolute; inset: 0; background: #070b0c; transition: opacity .7s; }
+  #splash .staff { position: absolute; left: 50%; top: 50%; width: min(70vw, 320px); translate: -50% -50%; mix-blend-mode: screen; opacity: 0; animation: kindle 1.1s .2s ease-out forwards; }
+  #splash .burst { position: absolute; left: 50%; top: 42%; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 3px #bfe6ffcc, 0 0 30px 10px #bfe6ff88; opacity: 0; }
+  #splash.ring .burst { animation: burst .8s ease-out forwards; }
+  #splash.open .dark, #splash.open .staff { opacity: 0; transition: opacity .6s; animation: none; }
+  #splash.open .vine.l { translate: -105% 0; transition-delay: .35s; }
+  #splash.open .vine.r { translate: 105% 0; transition-delay: .35s; }
+  @keyframes kindle { from { opacity: 0; filter: brightness(.3); scale: .92; } 60% { opacity: 1; filter: brightness(1.6); } to { opacity: 1; filter: brightness(1.1); scale: 1; } }
+  @keyframes burst { 20% { opacity: 1; } to { opacity: 0; width: 140vmax; height: 140vmax; } }
+  #title h1.framed { position: relative; }
+  #title h1.framed .bloom { position: absolute; width: 11%; top: 34%; pointer-events: none; }
   @keyframes ink { from { clip-path: inset(-30% 100% -30% -6%); opacity: .2; filter: blur(2px); } to { clip-path: inset(-30% -6% -30% -6%); opacity: 1; filter: blur(0); } }
   #result .ribbon.lose h2 { top: 55%; color: #4a3a2e; }
   #result .short { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
@@ -1912,6 +1927,29 @@ function tryMove(a, b) {
 }
 
 showTitle();
+splash();
+// Заставка один раз за запуск. Касание где угодно её пропускает и проходит дальше, к кнопке под ней.
+function splash() {
+  const bloom = (now) => $('title').querySelectorAll('h1.framed').forEach((h) => {
+    if (h.querySelector('.bloom')) return;
+    [[2, -3], [87, 3]].forEach(([x, r]) => {
+      const f = document.createElement('img');
+      f.className = 'bloom';
+      Object.assign(f.style, { left: `${x}%`, rotate: `${r * 4}deg` });
+      f.alt = '';
+      h.append(f);
+      [0, 1, 2].forEach((n) => setTimeout(() => { f.src = `img/flower${n}.webp`; }, now ? 0 : n * 260));
+    });
+  });
+  if (calm()) return bloom(true);
+  const d = document.createElement('div');
+  d.id = 'splash';
+  d.innerHTML = '<div class="vine l"></div><div class="vine r"></div><div class="dark"></div><div class="burst"></div><img class="staff" src="img/staff_top.webp" alt="">';
+  document.body.append(d);
+  const steps = [setTimeout(() => d.classList.add('ring'), 1100), setTimeout(() => d.classList.add('open'), 1350), setTimeout(() => bloom(false), 2300), setTimeout(() => skip(), 2800)];
+  const skip = () => { steps.forEach(clearTimeout); d.remove(); bloom(true); removeEventListener('pointerdown', skip); };
+  addEventListener('pointerdown', skip);
+}
 // Картинки загружаются заранее, чтобы не мигали при первом появлении.
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade bridge_tall tea_tall glade_tall map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest mills_tall bakery_tall nest_tall dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))

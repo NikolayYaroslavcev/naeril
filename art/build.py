@@ -119,6 +119,10 @@ ITEMS["127"] = {name: (n % 4 * 300 + 6, n // 4 * 337 + 6, n % 4 * 300 + 294, n /
 # туман и вспышка остаются полупрозрачными, как эффекты листа 45.
 DARK = {"121": ("firefly", 200, 3.0), "122": ("prism", 200, 3.0), "123": ("fog_tile", 256, 1.0), "126": ("fx_combo", 256, 1.0)}
 BACKS["125"] = "world_map"
+# Заставка при запуске (118–120, 16.12.2026): занавес лозы, навершие посоха на чёрном, цветок в трёх стадиях.
+ITEMS["118"] = {"vine": (0, 0, 1200, 2133, 700)}
+DARK["119"] = ("staff_top", 512, 1.0)
+ITEMS["120"] = {f"flower{n}": (n * 400, 0, n * 400 + 400, 675, 160) for n in range(3)}
 BACKS["63"] = "cg_team"
 # 16.12.2026: Шанти (капля-кот и настоящий кот), жители Звонграда, враги и магия. Рамки найдены по промежуткам фона, 71 – руками.
 ITEMS["62"] = {name: box + (0,) for name, box in zip("shanti shanti_joy shanti_sad shanti_sleep".split(),
@@ -255,6 +259,13 @@ def build(path):
             light = ImageEnhance.Brightness(p.convert("RGB")).enhance(1.65)
             light.putalpha(p.getchannel("A"))
             p = light
+        if name == "flower2":  # свечение было нарисовано по розовому фону: полупрозрачный ореол – в тёплый
+            px = p.load()
+            for y in range(p.height):
+                for x in range(p.width):
+                    r, g, b, a = px[x, y]
+                    if 0 < a < 230 or (b > g + 6 and r > g + 6):  # и сиреневый диск под цветком
+                        px[x, y] = (255, 232, 170, a * 2 // 3)
         if name == "frame":  # у нарисованной рамки нет низа: добавляем перевёрнутый верх
             band = p.crop((0, 0, p.width, round(p.height * 0.085))).transpose(Image.FLIP_TOP_BOTTOM)
             p.alpha_composite(band, (0, p.height - band.height))
