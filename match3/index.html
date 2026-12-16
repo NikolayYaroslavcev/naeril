@@ -409,6 +409,7 @@
 <script src="forest.js"></script>
 <script src="moss.js"></script>
 <script src="book.js"></script>
+<script src="daily.js"></script>
 <script src="village.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -776,6 +777,13 @@ function talk(place, read = false) {
 }
 
 function home() {
+  const visit = visitDay(s, mossDay());
+  if (visit) {
+    if (noLevels()) delete s.visitGift;
+    const lines = [...(visit.card ? [visit.card] : []), ...(visit.gift && s.visitGift ? [['', `${visit.card ? 'В открытке' : 'У тропы блестит'} кристалл. Он ждёт на следующем уровне.`]] : [])];
+    save();
+    if (lines.length) { s.queue.push(...lines); return talk(currentPlace(s)); }
+  }
   const ready = openQuests(s).filter((q) => q.cost <= s.sparks).length + openErrands(s).filter((e) => (s.got[e.key] || 0) >= e.need).length;
   const more = s.level < LEVELS.length;
   // Ближайшее задание, которое можно выполнить, – прямо здесь: просьба жителя и кнопка, без захода в список.
@@ -815,11 +823,14 @@ function bookScreen(tab = 'mail', said = '') {
       + book(s).read.slice().reverse().map((i) => card(LETTERS[i].from, letterText(s, LETTERS[i]))).join(''),
     fyr: fyr.map((f) => card(f.word, f.text)).join('') + (fyr.length < FYR.length ? `<p class="dim">Ещё ${FYR.length - fyr.length}: Ведан записывает дальше.</p>` : ''),
     beasts: beasts.length ? beasts.map((x) => card(x.name, x.text, x.pic)).join('') : '<p class="dim">Здесь будут те, кого встретим на тропах.</p>',
+    names: (shardCan(s, day) ? '<button id="shard">Осколок тумана: короткий уровень</button>' : '<p class="dim">Следующий осколок – завтра.</p>')
+      + (s.shards?.names || []).slice().reverse().map((i) => card(NAMELESS[i].name, NAMELESS[i].text)).join(''),
   }[tab];
-  $('panel').innerHTML = `<div class="row tabs">${[['mail', 'Письма'], ['fyr', '«Фыр»'], ['beasts', 'Существа']].map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? '' : 'plain'}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
+  $('panel').innerHTML = `<div class="row tabs">${[['mail', 'Письма'], ['fyr', '«Фыр»'], ['beasts', 'Существа'], ...(shardOpen(s) ? [['names', 'Ничейные']] : [])].map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? '' : 'plain'}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
     <div id="list" class="book">${body}</div><div class="row"><button id="world" class="plain"><img class="ico" src="img/i_map.webp" alt="">Карта края</button><button id="back" class="plain">Назад</button></div>`;
   $('panel').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => bookScreen(b.dataset.tab); });
   $('world').onclick = () => worldScreen();
+  if ($('shard')) $('shard').onclick = () => { shard = shardLevel(s); log('осколок тумана: начал'); startLevel(); };
   if ($('open')) $('open').onclick = () => {
     const l = mailRead(s, day, fin);
     if (!l) return;
@@ -1380,10 +1391,44 @@ function worldScreen(to = null) {
       if (i === target) return enter();
       sounds.tap();
       $('text').textContent = `${WORLD[i][2]}. ${i === now ? 'Мы здесь.' : 'Здесь мы уже были.'}`;
+      $('deed')?.remove();
+      const deed = i < now && i % 2 === 0 && deedCan(s, i / 2, mossDay(), false) && DEEDS.find((d) => d.ch === i / 2);
+      if (!deed) return;
+      $('text').textContent += ' Нас там ждут.';
+      $('back').insertAdjacentHTML('beforebegin', `<button id="deed">${deed.title}</button>`);
+      $('deed').onclick = () => deedScreen(deed);
     };
   });
   if ($('enter')) $('enter').onclick = enter;
   $('back').onclick = () => (s.inForest ? showForest() : bookScreen());
+}
+
+// Живое дело (daily.js): пройденная деревня отстроенной, действие руками, реплика жителя и подарок.
+function deedScreen(d) {
+  const back = CHAPTER;
+  useChapter(d.ch);
+  const html = drawPlace(d.place, s.done, s.claimed), name = VILLAGE.name, place = PLACES[d.place];
+  useChapter(back);
+  $('where').textContent = name;
+  $('places').classList.remove('map');
+  $('places').innerHTML = `<div>${html}<span>${place}</span></div>`;
+  const box = $('places').firstElementChild;
+  const done = () => {
+    const r = deedDo(s, d.ch, mossDay(), false);
+    if (!r) return worldScreen();
+    if (noLevels()) delete s.deedGift;
+    log(`дело: ${d.title}`);
+    save();
+    sounds.build();
+    const [who, text] = r.line;
+    $('panel').innerHTML = `<div id="talk"><div><div id="who"></div><div id="text"></div></div>${PORTRAITS[who] ? picture(PORTRAITS[who], who) : ''}</div><p class="dim">${r.gift && s.deedGift ? 'За помощь – светлячок, он ждёт на следующем уровне.' : 'Спасибо сказали от души. Подарок прошлый ещё ждёт на уровне.'}</p><button id="back">На карту</button>`;
+    $('who').textContent = shown(who);
+    $('text').textContent = text;
+    $('back').onclick = () => worldScreen();
+  };
+  if (calm()) return done();
+  const hrefs = [...box.querySelectorAll('image')].map((im) => im.getAttribute('href')).filter((h) => h.startsWith(`img/${d.pic}`));
+  Promise.all(hrefs.map((h) => natOf(h).decode().catch(() => {}))).then(() => hands(d.act, box, hrefs, d.act.who, done)); // цель – по размеру рисунка, а не рамки
 }
 
 function goForest() {
@@ -1471,7 +1516,7 @@ let picked = null;
 let hintTimer = 0;
 let elements = new Map();
 
-const levelName = () => (s.inForest ? `${path(s).name.toLowerCase()}, «${path(s)[s.trail].title}»` : `${CHAPTER ? `${VILLAGE.name}, ` : ''}уровень ${s.level + 1}`);
+const levelName = () => (shard ? 'осколок тумана' : s.inForest ? `${path(s).name.toLowerCase()}, «${path(s)[s.trail].title}»` : `${CHAPTER ? `${VILLAGE.name}, ` : ''}уровень ${s.level + 1}`);
 
 // Враг уровня-боя: { name, face, hp, every, says } в level.enemy; полоска сил – цель «враг» от начального запаса.
 let enemy = null;
@@ -1479,10 +1524,9 @@ let enemyMax = 0;
 let taunt = 0;
 
 function startLevel() {
-  g = s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
-  if (!s.inForest) for (const k of [s.mossGift, s.mailGift]) if (k) addGift(g, k); // находка Моха и подарок из письма
-  if (s.inForest && s.mailGift) addGift(g, s.mailGift); // письма приходят и на тропе
-  enemy = (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
+  g = shard ? createGame(shard) : s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
+  for (const k of dayGifts(s, s.inForest || !!shard)) addGift(g, s[k]); // Мох, письмо, дело, заходы, осколок (daily.js); Мох – только деревне
+  enemy = shard ? null : (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
   FACES['враг'] = enemy?.face;
   enemyMax = g.goals['враг'] || 0;
   taunt = 0;
@@ -1498,7 +1542,8 @@ function startLevel() {
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
-  tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.'));
+  if (shard) tip('Осколок тумана. Под ним чьё-то забытое имя.');
+  else tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.'));
   s.seen = s.seen || {};
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
   for (const a of [].concat(enemy?.act || [])) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага – тоже один раз
@@ -2016,18 +2061,18 @@ function finish() {
   const won = status(g) === 'win';
   const name = levelName();
   const left = Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `${k === 'враг' ? 'силы врага' : k} ${x}`).join(', ');
-  const forest = s.inForest;
-  if (forest) { finishForestLevel(s, won); if (won) delete s.mailGift; }
-  else {
-    finishLevel(s, won, g.got);
-    if (won) { delete s.mossGift; delete s.mailGift; } // подарки Моха и письма потрачены
-  }
+  const forest = s.inForest && !shard;
+  if (won) for (const k of dayGifts(s, s.inForest || !!shard)) delete s[k]; // подарки дня потрачены
+  const named = shard && shardDone(s, mossDay(), won); // осколок: имя в «Книгу ничейных» (daily.js)
+  if (shard) { if (named && named.gift && noLevels()) delete s.shardGift; }
+  else if (forest) finishForestLevel(s, won);
+  else finishLevel(s, won, g.got);
   log(won ? `${name}: пройден, осталось ходов ${g.left ?? g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${enemy ? 'Враг бежит. ' : ''}${forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
-    : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? `<button id="extra">${ADS ? 'Посмотреть ролик: +5 ходов' : 'Мох поможет: +5 ходов'}</button>` : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
+    : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? `<button id="extra">${ADS ? 'Посмотреть ролик: +5 ходов' : 'Мох поможет: +5 ходов'}</button>` : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${shard ? 'В книгу' : forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
     $('sparks').classList.toggle('plus', won);
@@ -2054,8 +2099,10 @@ function watchAd() {
 function leaveLevel() {
   g = null;
   clearTimeout(hintTimer); hintPaw?.cancel();
+  if (shard) { shard = null; show('village'); if (s.inForest) showForest(); else drawVillage(currentPlace(s)); return bookScreen('names'); }
   showVillage();
 }
+let shard = null; // уровень «Осколка тумана», пока его играют
 // Выход посреди уровня – вторым касанием: случайное нажатие не сбрасывает попытку.
 let leaving = 0;
 $('leave').onclick = () => {

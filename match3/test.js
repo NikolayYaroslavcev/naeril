@@ -644,3 +644,41 @@ test('подарки ставятся парой: две стрелы и сфе�
     assert.ok(sp.every((a) => sp.some((b) => near(a, b))), String(sp));
   }
 });
+
+// Поводы заглянуть каждый день (daily.js).
+test('живые дела: только в пройденной деревне, раз в день, реплики по кругу, подарок не копится', () => {
+  const dl = require('./daily.js');
+  const s = { chapter: 2, done: {} };
+  assert.equal(dl.deedCan(s, 2, 10, false), false); // своя деревня ещё строится
+  assert.equal(dl.deedCan(s, 3, 10, false), false); // до Затона не дошли
+  const a = dl.deedDo(s, 0, 10, false);
+  assert.ok(a.gift && s.deedGift);
+  assert.equal(dl.deedDo(s, 0, 10, false), null); // второй раз за день – нет
+  const b = dl.deedDo(s, 1, 10, false); // другая деревня в тот же день – можно, но подарок ещё не потрачен
+  assert.equal(b.gift, false);
+  const c = dl.deedDo(s, 0, 11, false);
+  assert.notDeepEqual(c.line, a.line);
+  for (const d of dl.DEEDS) assert.ok(st.CHAPTERS[d.ch].places[d.place], d.title);
+});
+
+test('осколок тумана: после главы 3, раз в день, проигрыш ничего не тратит, имена по порядку', () => {
+  const dl = require('./daily.js');
+  assert.equal(dl.shardCan({ chapter: 2 }, 5), false);
+  const s = { chapter: 3 };
+  assert.equal(dl.shardDone(s, 5, false), null);
+  assert.ok(dl.shardCan(s, 5));
+  const first = dl.shardDone(s, 5, true);
+  assert.equal(first.entry, dl.NAMELESS[0]);
+  assert.equal(dl.shardCan(s, 5), false);
+  assert.equal(dl.shardDone(s, 6, true).entry, dl.NAMELESS[1]);
+  for (const level of dl.SHARD_LEVELS) assert.equal(level.goals['туман'], level.map.join('').split('f').length - 1);
+});
+
+test('заходы: каждый 3-й – кристалл, каждый 7-й – открытка, пропуск дней не обнуляет', () => {
+  const dl = require('./daily.js');
+  const s = {};
+  const got = [1, 2, 5, 9, 9, 20, 30, 31].map((day) => dl.visitDay(s, day));
+  assert.deepEqual(got.map((x) => (x ? (x.card ? 'card' : 'gift') : '-')), ['-', '-', 'gift', '-', '-', '-', 'gift', 'card']);
+  assert.deepEqual(s.visitGift, ['кристалл']);
+  assert.deepEqual(dl.dayGifts({ mossGift: 1, deedGift: 1 }, true), ['deedGift']);
+});
