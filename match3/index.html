@@ -970,10 +970,19 @@ function chooser(id) {
 function act(q, done) {
   const a = (VILLAGE.acts || {})[q.id];
   if (!a || calm()) return done();
-  const box = $('places').children[q.place];
-  const b = box.getBoundingClientRect();
   const hrefs = questImages(q.place, q.id, s.done[q.id]).map((h) => h.match(/href="([^"]+)"/)?.[1]);
   const rects = [...box.querySelectorAll('image')].filter((im) => hrefs.includes(im.getAttribute('href')))
+  hands(a, $('places').children[q.place], hrefs, q.who, done);
+}
+
+// Действие на встрече тропы: цель – существо на поляне, говорит a.who или Наэриль.
+function meetAct(a, pic, done) {
+  if (!a || calm()) return done();
+  hands(a, $('places').children[0], [`img/${pic}.webp`], a.who || 'Наэриль', done);
+}
+
+function hands(a, box, hrefs, who, done) {
+  const b = box.getBoundingClientRect();
     .map(drawn).map((r) => ({ x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }));
   if (!rects.length) return done();
   const all = rects.reduce((u, r) => ({ x: Math.min(u.x, r.x), y: Math.min(u.y, r.y), r: Math.max(u.r, r.x + r.w), b: Math.max(u.b, r.y + r.h) }), { x: 1e9, y: 1e9, r: -1e9, b: -1e9 });
@@ -982,7 +991,7 @@ function act(q, done) {
   layer.className = 'act';
   box.append(layer);
   const add = (cls, [x, y], html = '') => { const d = document.createElement('div'); d.className = cls; d.style.left = `${x}px`; d.style.top = `${y}px`; d.innerHTML = html; layer.append(d); return d; };
-  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">${shown(q.who)}</div><div id="text">${a.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div><button id="skipact" class="plain">Пропустить</button>`;
+  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">${shown(who)}</div><div id="text">${a.text}</div></div>${PORTRAITS[who] ? picture(PORTRAITS[who], who) : ''}</div><button id="skipact" class="plain">Пропустить</button>`;
   let over = false;
   const finish = () => {
     if (over) return;
@@ -993,7 +1002,8 @@ function act(q, done) {
   };
   $('skipact').onclick = finish;
   if (a.type === 'taps') { // огоньки: по одному на картинку, или три вдоль одной широкой
-    const pts = rects.length > 1 ? rects.slice(0, 3).map((r) => [r.x + r.w / 2, r.y + r.h * 0.45]) : [0.25, 0.5, 0.75].map((f) => [all.x + (all.r - all.x) * f, all.y + (all.b - all.y) * 0.4]);
+    const step = Math.max((all.r - all.x) / 4, 60); // мелкая цель (существо на тропе): огоньки не налезают друг на друга
+    const pts = rects.length > 1 ? rects.slice(0, 3).map((r) => [r.x + r.w / 2, r.y + r.h * 0.45]) : [-1, 0, 1].map((f) => [mid[0] + step * f, all.y + (all.b - all.y) * 0.4]);
     let lit = 0;
     pts.forEach((p) => {
       const d = add('spark', p);
@@ -1324,13 +1334,13 @@ function showForest() {
   } else if (stop.choices) {
     $('panel').innerHTML = `${tale(stop.text)}${stop.choices.map(([name]) => `<button class="choice">${name}</button>`).join('')}${back}`;
     document.querySelectorAll('.choice').forEach((b, i) => {
-      b.onclick = () => {
+      b.onclick = () => meetAct(stop.choices[i][4], stop.pic, () => {
         log(`${stop.title}: ${stop.choices[i][0]}`);
         choose(s, i);
         sounds.build();
         save();
         showForest();
-      };
+      });
     });
   } else if (stop.rest) {
     $('panel').innerHTML = `${tale()}<button id="go">Идти дальше</button>${back}`;

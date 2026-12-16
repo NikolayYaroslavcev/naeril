@@ -21,7 +21,7 @@ with sync_playwright() as p:
             if w == 390 and i in (0, 1, 3, 5, 7): f = f"{OUT}/fo{i}.png"; pg.screenshot(path=f); shots.append(f)
             if w == 320 and i == 3: f = f"{OUT}/fo_s.png"; pg.screenshot(path=f); shots.append(f)
             if pg.is_visible("#enter"): break
-            if pg.locator(".choice").count(): pg.locator(".choice").nth(n % 2).click(); n += 1; i == 3 and w == 390 and (pg.wait_for_timeout(200), pg.screenshot(path=f"{OUT}/fo_h.png"), shots.append(f"{OUT}/fo_h.png")); continue
+            if pg.locator(".choice").count(): pg.locator(".choice").nth(n % 2).click(); n += 1; pg.click("#skipact"); pg.wait_for_timeout(600); i == 3 and w == 390 and (pg.wait_for_timeout(200), pg.screenshot(path=f"{OUT}/fo_h.png"), shots.append(f"{OUT}/fo_h.png")); continue
             if i == 2:  # назад в деревню, перезагрузка и возврат
                 pg.click("#back"); pg.reload(); pg.click("#start"); assert pg.inner_text("#where") == "Лунный Брод"; pg.click("#forest"); assert pg.evaluate("s.trail") == 2
             pg.click("#go"); pg.wait_for_timeout(200)
