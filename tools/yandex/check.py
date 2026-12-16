@@ -30,7 +30,11 @@ with sync_playwright() as p:
     pg.route("**/sdk.js", lambda r: r.fulfill(content_type="text/javascript", body=MOCK))
     pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html")
     if pg.evaluate("document.documentElement.classList.contains('ya-wait')") is not True: bad.append("касания открыты до SDK")
+    # Заставка не тратится под загрузкой площадки: появляется только после Game Ready
+    if pg.evaluate("!!document.getElementById('splash')"): bad.append("заставка до Game Ready (игрок её не увидит)")
     pg.wait_for_function("__ya.calls.includes('ready')", timeout=10000)
+    try: pg.wait_for_selector("#splash", state="attached", timeout=2000)
+    except Exception: bad.append("нет заставки после Game Ready")
     calls = pg.evaluate("__ya.calls")
     print("старт:", calls)
     if calls[:2] != ["lang", "ready"]: bad.append(("порядок старта", calls))
@@ -46,6 +50,8 @@ with sync_playwright() as p:
     # Контекстное меню и отчёт
     if not pg.evaluate("!document.body.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))"): bad.append("контекстное меню")
     pg.click("#start"); pg.wait_for_timeout(400)
+    pg.evaluate("__ya.on.game_api_pause(); __ya.on.game_api_resume()")
+    if pg.evaluate("!!document.getElementById('splash')"): bad.append("заставка повторилась после касания игрока")
     pg.evaluate("s.level = 0; startLevel()"); pg.wait_for_timeout(500)
     if pg.evaluate("__ya.calls.at(-1)") != "start": bad.append("нет GameplayAPI.start на уровне")
 

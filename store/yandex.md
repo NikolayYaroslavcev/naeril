@@ -15,7 +15,7 @@
 ### Описание
 Туман забвения ползёт по краю. В Лунном Броде забыли свои песни, на Ветряном Холме стоят мельницы без ветра, а в Звонграде люди не помнят имён друг друга.
 
-Эльфийка Наэриль идёт по этой земле тысячу лет. С ней дух-лисёнок Мох: он говорит только «Фыр», но понимает больше, чем кажется. Они возвращают людям забытое и идут дальше.
+Эльфийка Наэриль идёт по этой земле тысячу лет. С ней дух-лисёнок Мох. Он говорит только «Фыр», и Наэриль почти всегда понимает, что он имел в виду. Они возвращают людям забытое и идут дальше.
 
 Что в игре:
 • 84 уровня «три в ряд»: туман, терновник, каменные големы, корни, кувшинки и бои с ордой Тернового мага
@@ -25,7 +25,7 @@
 • спутники со своей магией: летописец Ведан, капля Шанти, литейщик Горн и почтальон Дарен
 • Мох каждый день что-нибудь находит
 
-Без таймеров и «жизней». Ролики только по желанию, за дополнительные ходы.
+Таймеров и «жизней» в игре нет. Ролики смотрят только по желанию, за дополнительные ходы.
 
 ### Как играть
 Меняйте местами соседние фишки, чтобы собрать три одинаковых в ряд. Цель уровня написана вверху: собрать нужные фишки, растопить туман или убрать терновник.
@@ -45,7 +45,7 @@ A gentle match-3: an elf and a moss fox bring back lost memories
 ### Описание
 The Mist of Forgetting is creeping over the land. Moonford has forgotten its songs, the mills of Windy Hill stand without wind, and in Bellgrad people no longer remember each other's names.
 
-Naeril the elf has walked this land for a thousand years. With her is Moss, a little fox spirit. He only ever says “Fyr”, but understands more than you'd think. Together they give people back what they lost, then move on.
+Naeril the elf has walked this land for a thousand years. With her is Moss, a little fox spirit. He only ever says “Fyr”, and Naeril nearly always knows what he means. Together they give people back what they lost, then move on.
 
 In the game:
 • 84 match-3 levels: mist, thorns, stone golems, roots, water lilies and battles with the Thorn Mage's horde
@@ -55,7 +55,7 @@ In the game:
 • companions with their own magic: Vedan the chronicler, Shanti the drop, Gorn the bell-founder and Daren the postman
 • Moss finds something new every day
 
-No timers, no lives. Videos are optional and give extra moves.
+There are no timers or lives. Videos are optional and give extra moves.
 
 ### Как играть
 Swap neighboring tiles to line up three of the same kind. The level goal is shown at the top: collect tiles, melt the mist or clear the thorns.
@@ -75,7 +75,7 @@ Sakin üçlü eşleştirme: bir elf ve tilki, köylere anılarını geri verir
 ### Описание
 Unutuş Sisi diyarı sarıyor. Ay Sığlığı şarkılarını unuttu, Rüzgârlı Tepe'nin değirmenleri rüzgârsız kaldı, Çanşehir'de ise insanlar birbirinin adını hatırlamıyor.
 
-Elf Naeril bin yıldır bu topraklarda yürüyor. Yanında küçük tilki ruhu Moss var. Sadece “Fyr” der ama sandığından çok şey anlar. Birlikte insanlara unuttuklarını geri verir, sonra yollarına devam ederler.
+Elf Naeril bin yıldır bu topraklarda yürüyor. Yanında küçük tilki ruhu Moss var. Sadece “Fyr” der, Naeril de ne demek istediğini neredeyse hep anlar. Birlikte insanlara unuttuklarını geri verir, sonra yollarına devam ederler.
 
 Oyunda neler var:
 • 84 üçlü eşleştirme seviyesi: sis, dikenler, taş golemler, kökler, nilüferler ve Diken Büyücüsü'nün ordusuyla savaşlar
@@ -85,7 +85,7 @@ Oyunda neler var:
 • kendi büyüleri olan yol arkadaşları: tarihçi Vedan, damla Shanti, çan dökümcüsü Gorn ve postacı Daren
 • Moss her gün yeni bir şey bulur
 
-Zamanlayıcı yok, can yok. Videolar isteğe bağlı, ek hamle verir.
+Zamanlayıcı ve can sistemi yok. Videolar isteğe bağlı, ek hamle verir.
 
 ### Как играть
 Aynı türden üç taşı yan yana getirmek için komşu taşların yerini değiştir. Seviyenin hedefi üstte yazar: taş topla, sisi erit ya da dikenleri temizle.

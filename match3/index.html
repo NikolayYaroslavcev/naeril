@@ -2492,7 +2492,8 @@ function tryMove(a, b) {
 }
 
 showTitle();
-splash();
+if (window.YA) YA.splash = splash; else splash(); // на Яндексе заставку запускает yandex.js, когда игру уже видно
+
 // Заставка один раз за запуск. Касание где угодно её пропускает и проходит дальше, к кнопке под ней.
 function splash() {
   const bloom = (now) => $('title').querySelectorAll('h1.framed').forEach((h) => {
@@ -2508,6 +2509,7 @@ function splash() {
     });
   });
   if (calm()) return bloom(true);
+  $('title').querySelectorAll('.bloom').forEach((f) => f.remove()); // повтор на Яндексе после стартовой рекламы: цветы распускаются заново
   const d = document.createElement('div');
   d.id = 'splash';
   d.innerHTML = '<div class="vine l"></div><div class="vine r"></div><div class="dark"></div><div class="glow"></div><div class="fly"><img class="staff" src="img/staff_top.webp" alt=""></div>';
