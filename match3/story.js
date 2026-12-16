@@ -1,7 +1,7 @@
 // Уровни, квесты и сюжет главы 1 и переключение глав. Без DOM. Глава 2 – в hill.js.
 // Карта уровня: x – терновник, f – туман, точка – обычная клетка.
 const MOON_LEVELS = [
-  { moves: 13, colors: 4, goals: { лист: 18 } },
+  { moves: 13, colors: 4, goals: { лист: 18 }, generous: true },
   { moves: 12, colors: 4, goals: { ягода: 20, капля: 20 } },
   { moves: 11, colors: 4, goals: { терновник: 7 }, map: ['.......', '.......', '.......', '.......', '.......', '.......', '.......', 'xxxxxxx'] },
   { moves: 12, colors: 4, goals: { туман: 12 }, map: ['.......', '.......', '.ff.ff.', '.ff.ff.', '.......', '.f...f.', '.f...f.', '.......'] },
@@ -190,9 +190,14 @@ const PROLOGUE = [
   ['Мох', 'Фыр.', 'cg_prolog3'],
 ];
 
+// Новый игрок (16.12.2026, сверка с играми Яндекса: там первый ход через 2–3 касания): одна фраза – и сразу уровень 1.
+// Пролог и знакомство с Бродом – после первой победы, как видение первой искры посоха (флаг prologue).
+const HOOK = ['Наэриль', 'Туман забвения дошёл и до Лунного Брода. Помогите мне вернуть людям память.', 'cg_arrive'];
+const VISION = ['', 'Первая искра вспыхнула в посохе, и в ней ожило давнее.', 'cg_prolog1'];
+
 function newState() {
   useChapter(0);
-  return { v: 1, chapter: 0, level: 0, sparks: 0, done: {}, got: {}, claimed: [], queue: [...PROLOGUE, ...INTRO[0]], log: [], active: 0, last: 0 };
+  return { v: 1, chapter: 0, level: 0, sparks: 0, done: {}, got: {}, claimed: [], queue: [HOOK], prologue: true, log: [], active: 0, last: 0 };
 }
 
 const isDone = (s, id) => s.done[id] !== undefined;
@@ -232,6 +237,7 @@ function finishLevel(s, won, got) {
   const { after } = LEVELS[s.level];
   s.level++;
   s.sparks++;
+  if (s.prologue) { delete s.prologue; s.queue.push(VISION, ...PROLOGUE, ...INTRO[0]); }
   if (after) s.queue.push(...(typeof after === 'function' ? after(s) : after));
 }
 

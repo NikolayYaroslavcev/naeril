@@ -134,14 +134,14 @@ ITEMS["132"] = {name: box + (0,) for name, box in zip("pp_gorn pp_gorn_sit pp_ti
 ITEMS["70"] = {name: box + (160,) for name, box in zip("e_arrow e_ash e_web e_shield e_sack e_feathers".split(),
                [(83, 91, 340, 408), (431, 185, 768, 373), (829, 92, 1143, 408), (69, 514, 365, 813), (468, 516, 719, 809), (864, 519, 1123, 813)])}
 ITEMS["71"] = {name: box + (0,) for name, box in zip("cast_naeril cast_vedan cast_gorn cast_daren cast_shanti".split(),
-               [(12, 134, 290, 546), (290, 134, 470, 546), (470, 134, 690, 546), (690, 134, 975, 546), (975, 134, 1190, 546)])}
+               [(10, 110, 365, 546), (290, 120, 490, 546), (495, 150, 740, 546), (745, 130, 1022, 546), (945, 320, 1195, 546)])}
 ITEMS["68"] = {name: box + (0,) for name, box in zip("skarn_stand skarn_cast skarn_attack skarn_fallen".split(),
                [(46, 147, 279, 607), (279, 49, 587, 617), (580, 135, 920, 620), (915, 250, 1181, 620)])}
 # Главы 4–5 и эпилог (нарисованы 16.12.2026, код глав ещё не написан). Имена кадров – как в docs/глава4.md, тропа4.md, глава5.md.
 BACKS.update({"79": "pier", "81": "stilts", "83": "willow", "90": "map4", "96": "hall0", "97": "hall1", "98": "hall2", "99": "hall3", "100": "hall4",
               "85": "cg_notch", "86": "cg_letter", "87": "cg_raid", "89": "cg_castle", "92": "cg_mercy", "93": "cg_troll", "94": "cg_gate",
               "95": "cg_allies", "66": "cg_wind", "102": "cg_leave", "103": "cg_tower", "104": "cg_song", "105": "cg_shadow",
-              "106": "cg_spring", "107": "cg_lights", "149": "cg_chord", "108": "cg_years", "109": "cg_valley"})
+              "106": "cg_spring", "107": "cg_lights", "149": "cg_chord", "108": "cg_years", "109": "cg_valley", "151": "cg_well", "153": "cg_well_team"})
 def grid_items(names, boxes, width):
     return {n: b + (width,) for n, b in zip(names.split(), boxes)}
 ITEMS["78"] = grid_items("taven oda kaira olh", [(41, 51, 291, 665), (341, 89, 559, 657), (642, 308, 859, 656), (912, 52, 1160, 665)], 0)
@@ -162,7 +162,11 @@ FX69 = "seal rings flame water thorns ash".split()
 # Лист 150 на чёрном, сетка 3×2: вспышки парных приёмов спутников (PAIRS в game.js), fx_pair_*.
 FX150 = "aim forge map star drop fireflies".split()  # лист 69 на чёрном, сетка 3×2: fx_seal, fx_rings, ...
 CROP = {"72": (0, 230, 1200, 1830)}  # карта чащи нарисована 9:16, карта тропы 3:4
-WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
+# Нарезаны, но заменены лучшими вариантами (16.12.2026, art/unused.py): не создавать заново.
+DROP = set("i_bead i_lock i_moves nameplate find_button find_coin bell_idle rope0 slime0".split())
+WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384),  # кусочки соседей по листу; можно списком прямоугольников
+        # лист 71: фигуры стоят тесно – луч посоха над Веданом, Ведан справа от Наэриль, Шанти под мечом Дарена
+        "cast_naeril": (292, 185, 365, 546), "cast_vedan": ((290, 110, 365, 182), (290, 110, 322, 215)), "cast_daren": (946, 330, 1022, 546)}
 
 
 def cut_background(im, name):
@@ -227,8 +231,11 @@ def build(path):
         w, h = im.width / 3, im.height / 2
         for n, name in enumerate(FX69 if num == "69" else ["pair_" + x for x in FX150]):
             x, y = n % 3 * w, n // 3 * h
-            fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
-            screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
+            fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256) if num == "69" else (400, 400), Image.LANCZOS)
+            fx = screen_alpha(fx)
+            if num == "150":  # вспышка пары крупная и поверх поля: плотнее, иначе тонет в фишках
+                fx.putalpha(fx.getchannel("A").point(lambda v: min(255, v * 2)))
+            fx.save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
     elif num in DARK:
         name, size, boost = DARK[num]
         p = screen_alpha(im.crop((round(im.width * 0.03), round(im.height * 0.03), round(im.width * 0.97), round(im.height * 0.97))))
@@ -245,11 +252,14 @@ def build(path):
             im = im.crop(tuple(round(v * k) for v in CROP[num]))
         im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
     for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():
+        if name in DROP:
+            continue
         k = im.width / 1200
         part = im
         if name in WIPE:
             part = im.copy()
-            part.paste((255, 0, 254), tuple(int(v * k) for v in WIPE[name]))
+            for box in WIPE[name] if isinstance(WIPE[name][0], tuple) else [WIPE[name]]:
+                part.paste((255, 0, 254), tuple(int(v * k) for v in box))
         p = trim(cut_background(part.crop(tuple(int(v * k) for v in (x0, y0, x1, y1))), name))
         if num == "03":
             n = int(max(p.size) * 1.06)

@@ -39,7 +39,7 @@ if(!q('#level').hidden&&!q('#result').hidden)return {k:'result',again:v(q('#agai
 if(!q('#level').hidden)return {k:busy?'busy':'level',m:g&&g.moves,t:Date.now()>>12};
 const w=q('canvas.wipe');if(w){const r=w.getBoundingClientRect();return {k:'wipe',r:[r.x,r.y,r.width,r.height]}}
 const a=q('#places .act');if(a){const t=a.querySelector('.token'),g=a.querySelector('.goal'),rg=a.querySelector('.ring');
-  return {k:'act',sparks:[...a.querySelectorAll('.spark:not(.on)')].map(c),token:t&&c(t),goal:g&&c(g),ring:rg&&c(rg)}}
+  const ob=a.querySelector('.orbit');return {k:'act',sparks:[...a.querySelectorAll('.spark:not(.on)')].map(c),token:t&&c(t),goal:g&&c(g),ring:rg&&c(rg),orbit:ob&&ob.getBoundingClientRect().width/2}}
 if(v(q('#next')))return {k:'talk',who:q('#who').innerText,text:q('#text').innerText,cg:(q('#places .cg')||{}).dataset?.cg||'',at:c(q('#next'))};
 if(v(q('#ok'))){const o=[...document.querySelectorAll('.options button')];return {k:'choose',title:q('#panel h2').innerText,opts:o.map(b=>b.innerText),pos:o.map(c),ok:c(q('#ok'))}}
 if(v(q('#start')))return {k:'start',at:c(q('#start'))};
@@ -53,6 +53,18 @@ const pair=m[0]!==m[1]&&isSpecial(g.cells[m[0]])&&isSpecial(g.cells[m[1]]);
 return {pair,xy:m.map(i=>[(r.left+(i%7+.5)*z),(r.top+((i/7|0)+.5)*z)]).flat()}})()"""
 
 
+# Спутник как у игрока: двое готовы – одного тащат на другого (пара), один – на свою цель (Горн – помеха, Дарен – туман, Шанти – клетка), Ведан – нажатие.
+MATE = r"""(()=>{const ready=[...document.querySelectorAll('#team .mate.ready')];if(!ready.length)return null;
+const c=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};const b=document.querySelector('#board').getBoundingClientRect(),z=b.width/7;
+const cell=i=>[b.left+(i%7+.5)*z,b.top+((i/7|0)+.5)*z];const who=ready.map(e=>e.dataset.who);
+if(ready.length>=2)return {pair:who.slice(0,2).join('+'),from:c(ready[0]),to:c(ready[1])};
+const w=who[0],guard=g.cells.some(p=>p&&goalOf(p.kind)==='якорь');
+if(w==='Ведан')return {who:w,tap:c(ready[0])};
+const blk=g.cells.map((p,i)=>i).filter(i=>g.cells[i]&&isBlocker(g.cells[i])&&!(g.cells[i].kind==='враг'&&guard));
+const t=w==='Горн'?(blk.length?blk[blk.length-1]:g.fog[g.fog.length-1]):w==='Дарен'?(g.fog.length?g.fog[g.fog.length-1]:24):24;
+return t===undefined?null:{who:w,from:c(ready[0]),to:cell(t)}})()"""
+
+
 def main():
     with sync_playwright() as p:
         pg = p.chromium.connect_over_cdp("http://localhost:9222").contexts[0].pages[0]
@@ -63,6 +75,7 @@ def main():
         if sys.argv[1:] == ["new"]:
             pg.evaluate("localStorage.removeItem('poka-pomnyat-match3');location.reload()")
             time.sleep(3)
+        skip = set()
         seen, issues, last, same, losses, n_choice, n_meet, cg = set(), set(), None, 0, 0, 0, 0, None
         for step in range(5000):
             st = pg.evaluate(SCREEN)
@@ -81,6 +94,7 @@ def main():
             if kind == "busy":
                 time.sleep(0.4); continue
             if kind == "result":
+                skip = set()
                 won = pg.evaluate("status(g)") == "win"
                 info = pg.evaluate("[levelName(), g.moves, JSON.stringify(g.goals)]")
                 if won:
@@ -94,6 +108,23 @@ def main():
                 if losses >= 2:
                     log("   бот не прошёл дважды: засчитываю"); pg.evaluate("for(const k in g.goals)g.goals[k]=0;finish();1"); losses = 0; time.sleep(1); continue
                 if first: shot(f"level{step}")
+                mt = pg.evaluate(MATE)
+                if mt and (mt.get("pair") or mt.get("who")) not in skip:
+                    before = pg.evaluate("JSON.stringify([g.moves,g.fog.length,g.cells.filter(p=>p&&isBlocker(p)).length,g.cells.filter(p=>p&&isSpecial(p)).length,g.goals])")
+                    if mt.get("tap"):
+                        tap(mt["tap"])
+                    else:
+                        (x1, y1), (x2, y2) = mt["from"], mt["to"]
+                        adb("swipe", round(x1 * k), round(y1 * k), round(x2 * k), round(y2 * k), 700)
+                    time.sleep(2.2)
+                    after = pg.evaluate("JSON.stringify([g.moves,g.fog.length,g.cells.filter(p=>p&&isBlocker(p)).length,g.cells.filter(p=>p&&isSpecial(p)).length,g.goals])")
+                    tipt = pg.evaluate("document.querySelector('#tip').innerText.slice(0,70)")
+                    ghost = pg.evaluate("document.querySelectorAll('.mateghost').length")
+                    log(f"   спутник {mt.get('pair') or mt.get('who')}: {before} -> {after} | {tipt}" + (" | !! призрак остался" if ghost else ""))
+                    if before == after and not mt.get("tap"):
+                        skip.add(mt.get("pair") or mt.get("who")); log("   !! приём не изменил поле, до конца уровня без него")
+                    if ghost: shot(f"ghost{step}")
+                    continue
                 m = pg.evaluate(MOVE)
                 if not m: time.sleep(0.5); continue
                 if m["pair"]: log("   пара бонусов!")
@@ -119,6 +150,12 @@ def main():
                 elif st["token"]:
                     t, gl = st["token"], st["goal"]
                     adb("swipe", round(t[0] * k), round(t[1] * k), round(gl[0] * k), round(gl[1] * k), 900); log("   действие: донести")
+                elif st["orbit"]:  # круг пальцем по кольцу: два с половиной оборота точками
+                    import math
+                    (cx, cy), rad = st["ring"], st["orbit"]
+                    pts = [(round((cx + rad * math.cos(t / 12 * math.pi)) * k), round((cy + rad * math.sin(t / 12 * math.pi)) * k)) for t in range(61)]
+                    cmds = [f"input motionevent DOWN {pts[0][0]} {pts[0][1]}"] + [f"input motionevent MOVE {x} {y}" for x, y in pts[1:]] + [f"input motionevent UP {pts[-1][0]} {pts[-1][1]}"]
+                    subprocess.run([ADB, "shell", ";".join(cmds)], check=False); log("   действие: круг")
                 elif st["ring"]:
                     r = st["ring"]; adb("swipe", round(r[0] * k), round(r[1] * k), round(r[0] * k), round(r[1] * k), 2600); log("   действие: удержать")
                 time.sleep(1.5); continue

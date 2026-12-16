@@ -14,3 +14,6 @@ Thumbs.db
 
 # Снимки для магазинов (store/shots.py делает заново)
 store/out/
+
+# Сборки для площадок (tools/yandex/build.py)
+dist/

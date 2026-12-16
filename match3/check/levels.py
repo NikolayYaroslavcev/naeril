@@ -20,7 +20,7 @@ with sync_playwright() as p:
           s.queue=[...INTRO[0]];talk(0);return bad}""")
         print(w, h, "bad:", bad)
         pg.click("#next"); pg.click("#next"); shot(1)
-        pg.evaluate("s.queue=[];s.level=6;showVillage()"); pg.click("#go")
+        pg.evaluate("s.queue=[];s.mossTold=true;s.level=6;showVillage()"); pg.click("#go")
         pg.evaluate("['ракета-','ракета|','бомба','гриб'].forEach((k,i)=>{g.cells[9+i]=piece(k)});paint({type:'clear',cells:g.cells,fog:g.fog,goals:g.goals,moves:g.moves})")
         shot(2)
         # перетаскивание мышью

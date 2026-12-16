@@ -16,6 +16,7 @@ function drawPlace(place, look, extra) {
       ${one('lights', [pic('crystal', 118, 226, 22) + pic('crystal', 298, 226, 22), pic('garland', 207, 206, 196), ''])}
       ${one('builder', [pic('board', 338, 262, 62) + '<text x="338" y="222" font-size="11" fill="#3b2616" text-anchor="middle">ЙОРВЕН</text>', pic('notes', 207, 128, 120)])}
       ${pic(extra.includes('scarf') ? 'moh-scarf' : 'moh', 78, 262, 46)}
+      ${typeof mossCan === 'function' && mossCan(mossDay()) ? '<circle class="mohfly" cx="62" cy="244" r="5"/>' : ''}
       ${has('supper') ? '' : pic('pp_faelan', 32, 298, 48)}`,
 
     () => `${has('roof') ? pic('roof' + look.roof, 200, 226, 206) : pic('roof2', 200, 226, 206, 'opacity=".4" style="filter:grayscale(1)"')}

@@ -57,13 +57,16 @@ function createGame(level, rng = Math.random) {
     colors: COLORS.slice(0, level.colors),
     got: {},
     rng,
+    generous: !!level.generous,
   };
   const empty = ALL.filter((i) => !g.cells[i]);
   do {
     for (const i of empty) g.cells[i] = piece(randomColor(g));
-  } while (findGroups(g.cells).length || !findMove(g));
+  } while (findGroups(g.cells).length || !findMove(g) || (level.generous && !giftMove(g)));
   return g;
 }
+// generous (первый уровень игры): на поле есть ход, который сразу складывает волшебство – первый ход как маленький праздник.
+const giftMove = (g) => allMoves(g).find(([a, b]) => a !== b && findGroups(swapped(g.cells, a, b)).some((x) => x.longest >= 4 || x.square || x.dir === '+'));
 
 // Рамки воспоминаний (залы замка, docs/глава5.md): связные клетки «o» на карте – одна рамка.
 // Рамку освобождает ряд или бонус внутри: за один взрыв в ней снято не меньше трёх клеток. Цель «рамка».
@@ -350,6 +353,7 @@ function useSkill(g, who, i) {
   }
   if (who === 'Горн') {
     if (i === undefined || !(isBlocker(g.cells[i]) || g.fog.includes(i))) return null;
+    if (g.cells[i].kind === 'враг' && g.cells.some((p) => p && goalOf(p.kind) === 'якорь')) return null; // щит якорей: удар не пройдёт, заряд цел
     spend();
     return settle(resolve(g, [i], []));
   }
@@ -374,7 +378,7 @@ function useSkill(g, who, i) {
 const dist = (a, b) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
 
 // Общий приём двух готовых спутников (одного перетаскивают на другого). Тратит оба заряда, ход не тратит.
-// Ключ – имена по алфавиту. null – приёму сейчас не на что сработать, заряды целы.
+// Ключ – имена по алфавиту, fx – своя вспышка (лист 150, img/fx_pair_*.webp). null – приёму сейчас не на что сработать, заряды целы.
 const PAIRS = {
   'Ведан+Горн': { name: 'Точный удар', fx: 'aim', who: 'Ведан', text: 'Я записал слабые места. Бей сюда, сюда и сюда.' },
   'Ведан+Дарен': { name: 'Карта и фонарь', fx: 'map', who: 'Дарен', text: 'По карте туман тут. Свечу!' },

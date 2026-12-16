@@ -9,21 +9,26 @@
   /* Шрифты OFL из Google Fonts лежат в fonts/: Alice для текста, вязь Great Vibes для названия, имён и заголовков. */
   @font-face { font-family: 'Alice'; font-display: swap; src: url(fonts/alice-cyr.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
   @font-face { font-family: 'Alice'; font-display: swap; src: url(fonts/alice-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  /* Турецкие ğ ş İ (ı, ç, ö, ü есть в lat): файлы latin-ext грузятся, только когда такие буквы есть на экране. */
+  @font-face { font-family: 'Alice'; font-display: swap; src: url(fonts/alice-ext.woff2) format('woff2'); unicode-range: U+011E-011F, U+0130, U+015E-015F; }
+  @font-face { font-family: 'Great Vibes'; font-display: swap; src: url(fonts/greatvibes-ext.woff2) format('woff2'); unicode-range: U+011E-011F, U+0130, U+015E-015F; }
   @font-face { font-family: 'Great Vibes'; font-display: swap; src: url(fonts/greatvibes-cyr.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
   @font-face { font-family: 'Great Vibes'; font-display: swap; src: url(fonts/greatvibes-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   :root {
     --night: #1d2829; --moss: #2c3b3a; --line: #465956; --paper: #efe6d2; --dim: #a9b5ab; --lamp: #f0b54a;
-    --wide: min(100vw, 460px);
+    --wide: min(100vw, max(460px, 56.25dvh)); /* ПК (Яндекс Игры, п. 1.6.2): колонка 9:16 растёт с высотой окна, не уже 1:2 */
     --cell: min(calc((var(--wide) - 24px) / 7.9), 8.2dvh);
   }
   /* Ниже 600 px с рядом спутников поле ужимается: иначе уровень прокручивался на ~23 px (360×520). */
   @media (max-height: 600px) { :root:has(#team:not([hidden]):not(:empty)) { --cell: min(calc((var(--wide) - 24px) / 7.9), 7dvh); } }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none; }
-  body { font: 17px/1.45 Alice, Georgia, serif; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none; overflow: hidden; } /* страница не прокручивается (Яндекс Игры, п. 1.10.2) */
+  body { font: 17px/1.45 Alice, Georgia, serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img { -webkit-user-drag: none; -webkit-touch-callout: none; } /* иначе Android на перетаскивании портрета шлёт pointercancel */
   /* Кнопки и рамки нарисованы (листы 33, 34): border-image растягивает середину, углы остаются целыми. */
   button { font: inherit; color: #2a1c0e; background: none; border: 9px solid transparent; border-image: url(img/btn_main.webp) 34 fill / 9px stretch; padding: 3px 12px; min-height: 46px; cursor: pointer; text-shadow: 0 1px 0 #fff6; }
   button:active:not(:disabled) { border-image-source: url(img/btn_main_down.webp); }
+  @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.08); } } /* мышь на ПК: кнопка откликается на курсор */
   button:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
   button:disabled { border-image-source: url(img/btn_off.webp); color: #e2e4de; text-shadow: none; cursor: default; }
   button.plain { border-image-source: url(img/btn_moss.webp); color: var(--paper); text-shadow: 0 1px 2px #0008; }
@@ -42,7 +47,13 @@
   #where { font-family: Alice, Georgia, serif; }
   #who { font-size: 29px; line-height: 1.1; }
 
-  main { max-width: 460px; height: 100dvh; margin: auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 12px max(12px, calc(env(safe-area-inset-bottom) + 10px)); }
+  /* По бокам колонки на широком экране – размытый лес вместо пустой тьмы; колонка остаётся тёмной, как на телефоне. */
+  @media (min-width: 520px) and (min-aspect-ratio: 3/4) {
+    body::before { content: ""; position: fixed; inset: -20px; z-index: -1; background: url(img/levelbg.webp) center / cover; filter: blur(8px) brightness(.45); }
+    body { background: none; }
+    main { background-color: var(--night); box-shadow: 0 0 40px #000a; }
+  }
+  main { max-width: var(--wide); height: 100dvh; margin: auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 12px max(12px, calc(env(safe-area-inset-bottom) + 10px)); }
   header { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
   header > :first-child { flex: 1; }
   header button { padding: 6px 12px; }
@@ -66,11 +77,12 @@
   #title .row button { padding: 2px 6px; font-size: 15px; }
   #title #start small { display: block; font-size: 13px; line-height: 1.1; color: #6b4a22; text-shadow: none; }
   /* «Начать заново» стирает прогресс, поэтому скромной ссылкой под кнопками, а не планкой рядом с ними. */
-  #title button.link { align-self: center; min-height: 40px; padding: 0 16px; border: 0; border-image: none; background: none; color: var(--paper); font-size: 14px; text-decoration: underline dotted 1px; text-underline-offset: 4px; text-shadow: 0 1px 3px #000c; opacity: .85; }
+  #title button.link { align-self: center; min-height: 44px; padding: 0 16px; border: 0; border-image: none; background: none; color: var(--paper); font-size: 14px; text-decoration: underline dotted 1px; text-underline-offset: 4px; text-shadow: 0 1px 3px #000c; opacity: .85; }
 
   #places { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 10px; flex: none; height: min(calc((var(--wide) - 24px) * .75), 46dvh); scrollbar-width: none; }
   #places > div { flex: 0 0 100%; scroll-snap-align: start; position: relative; }
   #places svg { width: 100%; height: 100%; display: block; transition: filter 1s; }
+  #places:not(.map) > div > :is(svg, .cg) { mask-image: linear-gradient(#000 84%, #0008 94%, #0000); } /* нижний край сцены тает в размытой подложке, без резкой рамки */
   #places.map { display: block; overflow: hidden auto; height: min(calc((var(--wide) - 24px) * 4 / 3), 58dvh); }
   #places.map svg { height: auto; }
   #places .dots { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; display: flex; gap: 7px; padding: 4px 8px; border-radius: 9px; background: #1d282999; }
@@ -101,8 +113,13 @@
   #talk.short #text { font-size: 24px; }
   #talk.narr #who { display: none; }
   #talk.hint { flex: 0 1 auto; min-height: min(30dvh, 240px); }
+  #talk.hint.ask { flex-grow: 1; } /* просьба жителя занимает свободное место над кнопками, длинная не прокручивается */
+  @media (min-height: 681px) { #panel:has(#do):has(#go) #talk.hint { min-height: min(26dvh, 210px); } }
+  @media (max-height: 680px) { #village:has(#do):has(#go) #places { height: 32dvh; } }
+  @media (max-height: 600px) { #village:has(#do):has(#go) #places { height: 24dvh; } } /* 320×568: длинные просьбы и при 13 px */ /* низкий экран и две кнопки: картинка ниже, иначе просьба жителя обрезана (320×568) */
+  @media (max-width: 340px) { #do { font-size: 15px; } } /* «Вернуть крылья мельнице ✦1» в одну строку */ /* две кнопки: иначе ряд «Задания – Мох – Книга» уходит под край (телефон 406×904) */
   /* Просьба задания на главном экране на самых низких экранах – 3 строки: целиком она видна при выборе вида. */
-  @media (max-height: 600px) { #talk.ask #text { flex: 0 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } }
+  /* до 16.12.2026 здесь на низких экранах просьба обрезалась до 3 строк; теперь пергамент растёт (#talk.hint.ask), картинка ниже, шрифт подгоняет fitText */
   #talk.narr > div { justify-content: center; text-align: center; }
   #talk.narr #text { flex: 0 1 auto; font-size: 22px; padding: 0 6px; }
   #talk.tale #text { font-size: 20px; }
@@ -124,12 +141,14 @@
   .options .thumb { width: 52px; height: 40px; object-fit: contain; pointer-events: none; }
   .drag-hint { font-size: 13px; opacity: .8; text-align: center; margin: -4px 0 6px; }
   .ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; width: 92px; margin: -46px 0 0 -46px; filter: drop-shadow(0 6px 10px #0009); }
-  .ghost.mateghost { width: 64px; margin: -32px 0 0 -32px; } .mateghost img { width: 100%; border-radius: 50%; box-shadow: 0 0 14px #ffd98a; }
-  #team .mate { touch-action: none; } /* портрет тащат на поле */
+  .ghost.mateghost { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; box-shadow: 0 0 0 3px #ffd98a, 0 0 14px #ffd98a; background: #1d2829; } .mateghost img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 15%; border-radius: 50%; box-shadow: 0 0 0 3px #ffd98a, 0 0 14px #ffd98a; } /* как в ряду под полем: лицо в круге, а не фигура в рост */
+  #team .mate { touch-action: none; }
+  #board .pairfx { position: absolute; left: 10%; top: 12%; width: 80%; height: auto; aspect-ratio: 1; z-index: 6; pointer-events: none; } /* портрет тащат на поле */
   .ghost img { width: 100%; display: block; }
   .ghost span { display: block; padding: 8px; border-radius: 8px; background: #f4e6c4; color: #3b2616; font: 15px Alice, serif; text-align: center; }
   #places > div.drop svg { filter: brightness(1.12) !important; }
-  #places .spot { fill: #ffd98a22; stroke: #ffd98a; stroke-width: 3; stroke-dasharray: 10 7; animation: spot 1.4s ease-in-out infinite; }
+  #places .spot { fill: #ffd98a22; stroke: #ffd98a; stroke-width: 4; stroke-dasharray: 10 7; animation: spot 1.4s ease-in-out infinite; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 4px #0008); } /* тень: на серой сцене (до построек) жёлтый становится светло-серым */
+  #places .spot.hot { fill: #ffd98a66; stroke-width: 5; stroke-dasharray: none; animation: none; } /* вариант несут прямо над местом */
   @keyframes spot { 50% { fill: #ffd98a44; } }
   /* Деревня живёт: построенное слегка двигается само. Рамка картинки сцены высотой 300, картинка прижата к её низу, поэтому опора – низ рамки;
      квадратные крылья мельницы крутятся вокруг своей середины – 88% высоты рамки. */
@@ -180,7 +199,9 @@
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
   #panel > .row button { white-space: nowrap; padding: 3px 4px; } /* Задания, Мох, Книга в один ряд: подпись не уходит под значок */
-  @media (max-width: 350px) { #panel > .row button { font-size: 15px; } #panel > .row .ico { width: 1.2em; height: 1.2em; } }
+  /* до 380 px (частый Android 360) три кнопки иначе вылезали за край на 16 px */
+  @media (max-width: 380px) { #panel > .row { gap: 5px; } #panel > .row button { font-size: 15px; } #panel > .row .ico { width: 1.2em; height: 1.2em; } }
+  @media (max-width: 340px) { #panel > .row button { font-size: 14px; padding: 3px 2px; } }
   .tabs button { padding-inline: 4px; font-size: 15px; }
   #list.book .quest { display: flex; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f4ead30f; }
   #list.book .quest .pic { width: 56px; height: 56px; object-fit: contain; }
@@ -197,9 +218,22 @@
   #goals.many .goal .face { width: 22px; height: 22px; }
   #moves { font-size: 26px; min-width: 3ch; text-align: center; line-height: 1; }
   #moves small { display: block; font-size: 11px; color: var(--dim); }
-  #boardBox { flex: 1; min-height: 0; display: grid; align-content: center; justify-content: center; justify-items: center; gap: 10px; }
+  #boardBox { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #boardBox { position: relative; } /* вставка приёма (.cutin) – поверх поля, не в потоке */
+  .cutin { position: absolute; left: -12px; right: -12px; top: 44%; height: calc(var(--cell) * 2.4); display: flex; align-items: flex-end; justify-content: center; gap: 6px; background: linear-gradient(90deg, #0000, #1d2829ee 18%, #1d2829ee 82%, #0000); border-block: 2px solid #ffd98a; z-index: 8; pointer-events: none; }
+  .cutin img { height: calc(var(--cell) * 3.1); width: auto; object-fit: contain; filter: drop-shadow(0 0 10px #ffd98a88); }
+  .cutin div { align-self: center; display: flex; flex-direction: column; padding-left: 4px; }
+  .cutin b { font: 400 30px/1.1 'Great Vibes', Georgia, serif; color: var(--lamp); }
+  .cutin span { font-size: 19px; color: var(--paper); text-shadow: 0 1px 3px #000; }
+  #boardBox > * { flex: none; } #boardBox::before { content: ""; flex: 2; margin-bottom: -10px; } #boardBox::after { content: ""; flex: 3; margin-top: -10px; } /* свободное место 2:3 – поле чуть выше середины, под ним ряд спутников */
+  @media (max-height: 680px) { #boardBox { display: grid; align-content: center; justify-items: center; } #boardBox::before, #boardBox::after { display: none; } } /* места нет: как раньше, по центру */
   /* --dusk: тьма главы (поле dusk в данных главы и тропы), ровная тень и вдвое гуще по краям. */
-  #level { --dusk: #0000; background: radial-gradient(ellipse at center, #0000 45%, var(--dusk)), linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#1d2829d9, #1d2829a6 30%, #1d2829a6 70%, #1d2829d9), url(img/levelbg.webp) center / cover; }
+  /* Подложка деревни, тропы и уровня: размытая картинка текущего места (--back, backdrop()) под затемнением, сверху тьма главы --dusk. */
+  :root { --back: url(img/levelbg.webp); --dusk: #0000; }
+  #village, #level { position: relative; isolation: isolate; overflow: hidden; background: none; }
+  #village::before, #level::before { content: ""; position: absolute; inset: -40px; z-index: -1; pointer-events: none; filter: blur(18px) saturate(1.1);
+    background: radial-gradient(ellipse at center, #0000 45%, var(--dusk)), linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#1d2829b8, #1d282980 30%, #1d282980 70%, #1d2829c8), var(--back) center / cover; }
+  #level::before { background: radial-gradient(ellipse at center, #0000 45%, var(--dusk)), linear-gradient(var(--dusk), var(--dusk)), linear-gradient(#1d2829cc, #1d282999 30%, #1d282999 70%, #1d2829cc), var(--back) center / cover; } /* под полем чуть темнее: фишки читаются */
   /* Рамка из корней (лист 36) лежит поверх поля и не ловит касания. */
   /* Срезы 84 100 80 100 – толщина брёвен на картинке; border-image сжимает их до ширины рамки, фишки не мельчают. */
   #frame { position: relative; padding: calc(var(--cell) * .5) calc(var(--cell) * .45); }
@@ -255,6 +289,7 @@
   #team .mate { width: 56px; height: 56px; min-height: 0; padding: 4px; border: 0; border-image: none; border-radius: 50%; box-shadow: none;
     background: conic-gradient(#ffd98a calc(var(--c, 0) * 360deg), #ffffff26 0); transition: transform .2s; }
   #team .mate img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: #1d2829; }
+  #team .mate img, .mateghost img, .matefx img { object-fit: cover; object-position: 50% 50%; border-radius: 50%; box-shadow: none; } /* mate_*: лицо и оружие уже в центре квадрата */
   button small.hard { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #8c2f22; color: #ffe6d6; font-size: 12px; vertical-align: 2px; }
   #level.hard #frame { filter: drop-shadow(0 0 10px #c8312a88); }
   #team .mate:not(.ready) img { filter: saturate(.5) brightness(.8); }
@@ -321,6 +356,8 @@
   #board > .puff { width: auto; height: auto; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; z-index: 2; }
   #board > .puff.beam { aspect-ratio: auto; }
   #board > .puff.bright { filter: brightness(1.9) saturate(1.3); }
+  #board > .matefx img { width: 100%; height: 100%; display: block; }
+  #board > .matefx { position: absolute; width: calc(var(--cell) * 1.7); height: calc(var(--cell) * 1.7); z-index: 20 !important; translate: -50% -50%; border-radius: 50%; background: #1d2829; box-shadow: 0 0 0 3px #ffd98a, 0 0 22px #ffd98a; z-index: 6; pointer-events: none; }
   #result .salute { position: absolute; left: 50%; top: -12%; width: 70%; translate: -50% 0; pointer-events: none; animation: salute 1.4s ease-out forwards; }
   @keyframes salute { from { scale: .3; opacity: 0; } 25% { opacity: 1; } to { scale: 1.15; opacity: 0; } }
   .face { position: absolute; inset: 7%; }
@@ -337,6 +374,10 @@
   #talk.fresh > img, #talk.fresh #who { animation: speaker .4s cubic-bezier(.2, .8, .3, 1); }
   @keyframes line { from { opacity: 0; translate: 0 6px; } }
   @keyframes speaker { from { opacity: 0; translate: 16px 0; } }
+  #places .mohfly { fill: #fffbe6; filter: drop-shadow(0 0 5px #ffd98a) drop-shadow(0 0 12px #ffd98a); animation: mohfly 3.4s ease-in-out infinite; pointer-events: none; } /* у Моха есть находка дня */
+  @keyframes mohfly { 25% { translate: 9px -7px; opacity: .55; } 50% { translate: 3px -15px; } 75% { translate: -7px -6px; opacity: .6; } }
+  #moss.new { animation: nudge 1.8s ease-in-out infinite; } /* к Моху ещё ни разу не заходили */
+  @keyframes nudge { 50% { scale: 1.06; filter: brightness(1.18) drop-shadow(0 0 6px #ffd98a88); } }
   #places .here { fill: #ffd98a33; stroke: #ffd98a; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: here 1.6s ease-in-out infinite; }
   @keyframes here { 50% { opacity: .35; scale: 1.15; } }
   #places .walker { transition: transform 1.2s cubic-bezier(.45, 0, .3, 1); }
@@ -393,7 +434,7 @@
   #village.cine #talk { flex: 0 1 auto; min-height: min(24dvh, 200px); }
   #village.cine #talk + button { margin-top: 0; }
   @media (max-height: 680px) { #text { font-size: 15px; line-height: 1.22; } #talk.hint { min-height: 104px; } #panel { gap: 6px; padding-top: 8px; } /* иначе Мох и Книга уходят под край */ #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
-  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title p.sub, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title p.sub, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here, #places .mohfly, #moss.new { animation: none; } }
 </style>
 </head>
 <body>
@@ -427,6 +468,9 @@
   <div class="row"><button id="copy">Скопировать</button><button id="close" class="plain" autofocus>Закрыть</button></div>
 </dialog>
 
+<script src="en.js"></script>
+<script src="tr.js"></script>
+<script src="lang.js"></script>
 <script src="game.js"></script>
 <script src="hill.js"></script>
 <script src="town.js"></script>
@@ -486,8 +530,9 @@ $('copy').onclick = async () => {
 
 // Звук без файлов: челеста, колокол и стук дерева из синтеза, общий реверб.
 let audio = null, out, rev;
+const holds = new Set(); // причины тишины: tab (свёрнуто), platform (пауза Яндекса), ad (ролик); звук вернётся, когда снимут все
 function ready() {
-  if (s.mute) return false;
+  if (s.mute || holds.size) return false;
   try {
     if (!audio) {
       audio = new AudioContext();
@@ -589,7 +634,15 @@ document.addEventListener('click', (e) => { const b = e.target.closest('button')
 // Фоновая музыка без файлов: тихие аккорды по 6 с и редкие ноты челесты из той же гаммы, каждый круг немного иначе.
 // Начинается с первого касания (так требует браузер), молчит при выключенном звуке и в свёрнутом приложении.
 const CHORDS = [[131, 196, 330], [110, 165, 262], [87, 131, 220], [98, 147, 247]]; // до, ля минор, фа, соль
-const BAR = 6;
+// От главы к главе музыка тише, медленнее и ниже (СЮЖЕТ.md); в замке аккорды почти молчат, остаются редкие низкие ноты.
+// bar – такт в секундах, vol – громкость аккордов, notes – до скольких нот челесты за такт, pitch – множитель высоты.
+const TUNES = [
+  { bar: 6, vol: 1, notes: 3, pitch: 1 }, // Брод
+  { bar: 6, vol: 1, notes: 3, pitch: 1 }, // Холм
+  { bar: 6.5, vol: 0.9, notes: 2, pitch: 1 }, // Звонград
+  { bar: 7.5, vol: 0.75, notes: 2, pitch: 0.89 }, // Затон, на тон ниже
+  { bar: 9, vol: 0.35, notes: 1, pitch: 0.5 }, // замок, на октаву ниже
+];
 let music = null, musicTimer = 0, bar = 0;
 function playBar() {
   if (s.mute || !ready()) return;
@@ -601,32 +654,40 @@ function playBar() {
     w.gain.value = 0.8;
     music.connect(w).connect(rev);
   }
+  const m = TUNES[CHAPTER] || TUNES[0], BAR = m.bar, low = m.pitch < 1;
   const chord = CHORDS[bar++ % CHORDS.length];
-  chord.forEach((f) => tone(f, 0.1, BAR + 1.5, { vol: 0.03, attack: 1.8, wet: 0, bus: music }));
-  tone(chord[0] / 2, 0.1, BAR + 1, { vol: 0.03, attack: 1, wet: 0, bus: music });
+  chord.forEach((f) => tone(f * m.pitch, 0.1, BAR + 1.5, { vol: 0.03 * m.vol, attack: 1.8, wet: 0, bus: music }));
+  if (m.pitch < 0.6) chord.forEach((f) => tone(f * m.pitch * 2, 0.1, BAR + 1.5, { vol: 0.015 * m.vol, attack: 1.8, wet: 0, bus: music })); // динамик телефона срезает низ: тихий обертон октавой выше
+  tone(chord[0] * m.pitch / 2, 0.1, BAR + 1, { vol: 0.03 * m.vol, attack: 1, wet: 0, bus: music });
   const notes = PENTA.slice(0, 6);
-  for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
+  for (let i = 0, n = 1 + Math.floor(Math.random() * m.notes); i < n; i++) {
     const f = notes[Math.floor(Math.random() * notes.length)];
-    tone(f, 0.6 + Math.random() * (BAR - 1.5), 2.2, { vol: 0.025, attack: 0.01, wet: 0, bus: music });
+    tone(f * m.pitch, 0.6 + Math.random() * (BAR - 1.5), low ? 3.5 : 2.2, { vol: 0.025, attack: 0.01, wet: low ? 0.6 : 0, bus: music });
   }
   musicTimer = setTimeout(playBar, BAR * 1000);
 }
 function musicOn() {
   clearTimeout(musicTimer);
-  if (!s.mute && !document.hidden && !away) playBar();
+  if (!s.mute && !document.hidden && !holds.size) playBar();
 }
 addEventListener('pointerdown', () => { if (!musicTimer) musicOn(); });
 let away = false, awaySince = 0;
-function background(hidden) {
+function background(hidden, why = 'tab') {
   // Android держит свёрнутую игру в памяти, и при возврате страница не перезагружается: заставку показываем сами,
-  // если игры не было дольше 10 с (короткий взгляд в сообщения её не вызывает).
-  if (hidden && !away) awaySince = Date.now();
-  if (!hidden && away && Date.now() - awaySince > 10000 && !$('splash')) splash();
-  away = hidden;
-  if (hidden) { clearTimeout(musicTimer); musicTimer = 0; audio?.suspend(); }
+  // если игры не было дольше 10 с (короткий взгляд в сообщения её не вызывает). После ролика заставки нет.
+  if (why === 'tab') {
+    if (hidden && !away) awaySince = Date.now();
+    if (!hidden && away && Date.now() - awaySince > 10000 && !$('splash')) splash();
+    away = hidden;
+  }
+  if (hidden) holds.add(why); else holds.delete(why);
+  if (holds.size) { clearTimeout(musicTimer); musicTimer = 0; audio?.suspend(); }
   else if (musicTimer === 0 && audio) { audio.resume(); musicOn(); }
 }
 document.addEventListener('visibilitychange', () => background(document.hidden));
+// Долгое нажатие и правая кнопка не открывают меню, картинки не тащатся (Яндекс Игры, п. 1.6.1.8 и 1.6.2.7).
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('dragstart', (e) => e.preventDefault());
 document.addEventListener('pause', () => background(true)); // из MainActivity: в APK WebView не меняет document.hidden
 document.addEventListener('resume', () => background(false));
 $('sound').onclick = () => {
@@ -652,7 +713,8 @@ function showTitle() {
   $('start').textContent = s.log.length ? 'Продолжить' : 'Играть';
   // Под «Продолжить» мелко – куда вернёшься.
   if (s.log.length) $('start').innerHTML = `Продолжить<small>${s.inForest ? path(s).name : VILLAGE.name}</small>`;
-  $('restart').hidden = $('report').hidden = !s.log.length;
+  $('restart').hidden = !s.log.length;
+  $('report').hidden = !s.log.length || !!window.YA; // на Яндекс Играх отчёта нет: модерация считает его следом разработки (п. 1.15)
   soundLabel();
   sure = false;
   $('restart').textContent = 'Начать заново';
@@ -691,7 +753,7 @@ addEventListener('error', (e) => {
   const m = el.getAttribute?.(attr)?.match(/img\/([^/]+?)(_tall)?\.webp$/);
   if (m && STANDIN[m[1]]) el.setAttribute(attr, `img/${STANDIN[m[1]]}${m[2] || ''}.webp`);
 }, true);
-const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'vedan', 'vedan_sad', 'vedan_laugh', 'vedan_write', 'daren', 'taven', 'oda', 'kaira', 'olh', 'yorven1', 'yorven2', 'skarn_cast']);
+const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'vedan', 'vedan_sad', 'vedan_laugh', 'vedan_write', 'daren', 'taven', 'oda', 'kaira', 'olh', 'yorven1', 'yorven2', 'skarn_cast', 'daren_laugh', 'daren_letter', 'skarn_attack']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'shanti',
   Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren',
@@ -702,9 +764,19 @@ const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', �
 const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка' }; // Дарен не горожанин: имя вышито на сумке
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
 const VEDAN = { грусть: 'vedan_sad', смех: 'vedan_laugh', запись: 'vedan_write' }; // лист 47
+const DAREN = { смех: 'daren_laugh', письмо: 'daren_letter', фонарь: 'daren_lamp' }; // лист 65
+const SKARN_MOOD = { атака: 'skarn_attack' }; // лист 68: последняя фраза перед боем
 const SHANTI = { грусть: 'shanti_sad', смех: 'shanti_joy', сон: 'shanti_sleep', превращение: 'shanti_turn', кот: 'shanti_cat' }; // лист 62, капля-кот; 131 – снова кот
 
 // Деревня.
+// Подложка экранов деревни, тропы и уровня: размытая картинка текущего места вместо глухого тёмного; dusk главы сверху – к замку темнее.
+function backdrop(box) {
+  const im = box?.querySelector('svg > image, img.cg');
+  const src = im && (im.getAttribute('href') || im.getAttribute('src'));
+  if (src) document.documentElement.style.setProperty('--back', `url(${src})`);
+  document.documentElement.style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk || '#0000');
+}
+
 function drawVillage(place, look = s.done) {
   $('village').classList.remove('cine');
   $('where').textContent = VILLAGE.name;
@@ -715,6 +787,7 @@ function drawVillage(place, look = s.done) {
   $('places').innerHTML = PLACES.map((name, i) => `<div>${drawPlace(i, look, s.claimed)}<span>${name}</span>${dots(i)}</div>`).join('');
   $('places').querySelectorAll('image').forEach((im) => natOf(im.getAttribute('href')));
   $('places').scrollLeft = place * $('places').clientWidth;
+  backdrop($('places').children[place]);
 }
 
 function showVillage(place = currentPlace(s)) {
@@ -734,7 +807,7 @@ function talk(place, read = false) {
   const ink = !!mark && mark.startsWith('ink:'), taps = !!mark && mark.startsWith('tap:'), thorny = !!mark && mark.startsWith('rub:');
   const shot = ink || taps || thorny ? mark.slice(4) : mark;
   const [who, mood] = speaker.split('|');
-  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : PORTRAITS[who];
+  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : who === 'Дарен' ? DAREN[mood] || 'daren' : who === 'Скарн' ? SKARN_MOOD[mood] || PORTRAITS[who] : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
     $('places').classList.remove('map');
     if (!$('places').querySelector(`[data-cg="${shot}"]`)) $('places').innerHTML = `<div><img class="cg" data-cg="${shot}" src="img/${shot}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'"></div>`;
@@ -803,6 +876,12 @@ function talk(place, read = false) {
   };
 }
 
+// Длинная просьба жителя в пергаменте деревни: шрифт меньше по пикселю, пока не влезет (не мельче 13 px). Полный текст – и на экране выбора.
+function fitText(el) {
+  el.style.fontSize = '';
+  for (let px = parseFloat(getComputedStyle(el).fontSize); el.scrollHeight > el.clientHeight + 1 && px > 13;) el.style.fontSize = `${--px}px`;
+}
+
 function home() {
   const visit = visitDay(s, mossDay());
   if (visit) {
@@ -810,6 +889,13 @@ function home() {
     const lines = [...(visit.card ? [visit.card] : []), ...(visit.gift && s.visitGift ? [['', `${visit.card ? 'В открытке' : 'У тропы блестит'} кристалл. Он ждёт на следующем уровне.`]] : [])];
     save();
     if (lines.length) { s.queue.push(...lines); return talk(currentPlace(s)); }
+  }
+  // Мох-питомец: кнопка есть с начала, но без этой реплики игрок не знает, зачем она.
+  if (s.level >= 1 && !s.mossTold && !moss(s).days) {
+    s.mossTold = true;
+    save();
+    s.queue.push(['Наэриль', 'Мох что-то держит в зубах. Он каждый день что-нибудь находит. Загляни к нему: кнопка «Мох» внизу.']);
+    return talk(currentPlace(s));
   }
   const ready = openQuests(s).filter((q) => q.cost <= s.sparks).length + openErrands(s).filter((e) => (s.got[e.key] || 0) >= e.need).length;
   const more = s.level < LEVELS.length;
@@ -825,10 +911,11 @@ function home() {
     ${more ? `<button id="go" class="${next ? 'plain' : ''}">Уровень ${s.level + 1}${LEVELS[s.level].hard ? HARD : ''}</button>` : ''}
     ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}
     <div class="row"><button id="quests" class="plain"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready > 1 ? ` ${ready}` : ''}</button>
-    <button id="moss" class="${mossCan(mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCan(mossDay()) ? ' ✦' : ''}</button>
+    <button id="moss" class="${mossCan(mossDay()) ? '' : 'plain'}${moss(s).days ? '' : ' new'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCan(mossDay()) ? ' ✦' : ''}</button>
     <button id="book" class="${mailCan(s, mossDay(), isFinished(s)) ? '' : 'plain'}"><img class="ico" src="img/i_book.webp" alt="">Книга${mailCan(s, mossDay(), isFinished(s)) ? ' ✦' : ''}</button></div>`;
   $('who').textContent = shown(who);
   $('text').textContent = next ? next.text : isFinished(s) ? VILLAGE.alive : 'Посоху нужна искра. Пройдите уровень.';
+  fitText($('text'));
   if (next) $('do').onclick = () => (errand ? claimErrand(errand) : chooser(next.id));
   $('quests').onclick = questList;
   if (more) $('go').onclick = startLevel;
@@ -902,7 +989,7 @@ function mossScreen(said, pose) {
     mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Находка ждёт на уровне.`, 'moh_find');
   };
   if ($('find')) $('find').onclick = () => found(false);
-  if ($('adfind')) $('adfind').onclick = () => found(true); // в пробной версии ролика нет, нажатие пишется в отчёт
+  if ($('adfind')) $('adfind').onclick = () => rewarded($('adfind'), () => found(true)); // кнопка есть только на Яндекс Играх
   $('pet').onclick = () => {
     const look = $('talk').querySelector('img');
     if (look.src.includes('moh_sleep')) look.src = 'img/moh_happy.webp';
@@ -971,25 +1058,48 @@ function chooser(id) {
     if (!animate) return;
     scene().querySelectorAll('image').forEach((im) => { if (!before.has(im.outerHTML)) im.classList.add('placed'); }); // новые картинки опускаются с отскоком
   };
-  // Пунктир там, где встанет постройка: по картинкам первого варианта.
-  const spot = () => {
+  // Место постройки в координатах сцены: по картинкам варианта i (или первого варианта с картинками).
+  const area = (i) => {
     const svg = scene().querySelector('svg');
     const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    tmp.innerHTML = added.find((a) => a.length)?.join('') || '';
+    tmp.innerHTML = (added[i]?.length ? added[i] : added.find((a) => a.length))?.join('') || '';
     svg.append(tmp);
     const b = tmp.getBBox();
     tmp.remove();
-    if (!b.width) return;
     const h = Math.min(b.height, b.width); // картинка вписана снизу в рамку высотой 300, верх рамки пустой
-    svg.insertAdjacentHTML('beforeend', `<rect class="spot" x="${b.x}" y="${b.y + b.height - h}" width="${b.width}" height="${h}" rx="12"/>`);
+    return b.width ? { svg, x: b.x, y: b.y + b.height - h, w: b.width, h } : null;
   };
+  // Пунктир там, где встанет постройка.
+  const spot = () => {
+    const a = area(null);
+    if (a) a.svg.insertAdjacentHTML('beforeend', `<rect class="spot" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="12"/>`);
+  };
+  // Палец над местом постройки (с запасом в полпальца)? Без картинок у варианта – вся сцена.
+  const overSpot = (i, e) => {
+    const a = area(i), pad = 28;
+    const r = a ? (() => { const m = a.svg.getScreenCTM(), p = new DOMPoint(a.x, a.y).matrixTransform(m), q2 = new DOMPoint(a.x + a.w, a.y + a.h).matrixTransform(m); return { left: p.x, top: p.y, right: q2.x, bottom: q2.y }; })() : scene().getBoundingClientRect();
+    return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad;
+  };
+  let byHand = false; // вариант донесли до места пальцем: постройка уже стоит, туман после неё не нужен
   place(false);
   // Под вариантами – просьба того, кто дал квест, в рамке разговора.
-  $('panel').innerHTML = `<h2>${q.title}</h2><p class="drag-hint">${option === null ? 'Перетащите вариант на место или нажмите на него' : 'Можно перетащить другой вариант на место'}</p>
+  $('panel').innerHTML = `<h2>${q.title}</h2><p class="drag-hint">${option === null ? 'Перенесите вариант пальцем в рамку или нажмите на него' : 'Можно перенести другой вариант'}</p>
     <div class="options ${q.options.length === 2 ? 'cards' : ''}">${q.options.map((o, i) => `<button aria-pressed="${i === option}">${thumb(i) ? picture(thumb(i)).replace('<img', '<img class="thumb" draggable="false"') : ''}<span>${o}</span></button>`).join('')}</div>
     <div id="talk"><div><div id="who">${shown(q.who)}</div><div id="text">${q.text}</div></div>${PORTRAITS[q.who] ? picture(PORTRAITS[q.who], q.who) : ''}</div>
     <div class="row"><button id="cancel" class="plain">Назад</button><button id="ok" ${option === null ? 'disabled' : ''}>Выбрать</button></div>`;
   const buttons = $('panel').querySelectorAll('.options button');
+  // Первый выбор вида в игре: призрак первого варианта сам пролетает от карточки в рамку – так видно, что вариант переносят.
+  const rect = scene().querySelector('rect.spot');
+  if (option === null && rect && thumb(0) && !calm() && !(s.seen ||= {}).dragDemo) {
+    s.seen.dragDemo = true;
+    const from = buttons[0].getBoundingClientRect(), to = rect.getBoundingClientRect();
+    const ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.innerHTML = picture(thumb(0));
+    document.body.append(ghost);
+    const at = (r, o = 1) => ({ translate: `${r.left + r.width / 2}px ${r.top + r.height / 2}px`, opacity: o });
+    ghost.animate([at(from, 0), at(from, 0.9), at(to, 0.9), at(to, 0)], { duration: 1800, delay: 500, easing: 'ease-in-out', fill: 'both' }).onfinish = () => ghost.remove();
+  }
   const pick = (i) => {
     option = i;
     buttons.forEach((x, j) => x.setAttribute('aria-pressed', j === i));
@@ -999,7 +1109,7 @@ function chooser(id) {
   };
   buttons.forEach((b, i) => {
     let drag = null;
-    b.onclick = () => { if (!b.dragged) pick(i); b.dragged = false; };
+    b.onclick = () => { if (!b.dragged) { byHand = false; pick(i); } b.dragged = false; };
     b.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, ghost: null }; b.setPointerCapture(e.pointerId); };
     b.onpointermove = (e) => {
       if (!drag) return;
@@ -1012,8 +1122,9 @@ function chooser(id) {
         b.dragged = true;
       }
       drag.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
-      const r = scene().getBoundingClientRect();
-      scene().classList.toggle('drop', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom);
+      const hot = overSpot(i, e);
+      scene().classList.toggle('drop', hot);
+      scene().querySelector('rect.spot')?.classList.toggle('hot', hot);
     };
     b.onpointerup = b.onpointercancel = (e) => {
       if (!drag) return;
@@ -1021,7 +1132,7 @@ function chooser(id) {
       scene().classList.remove('drop');
       if (drag.ghost) {
         const g = drag.ghost;
-        if (over && e.type === 'pointerup') { g.remove(); pick(i); celebrate(); }
+        if (over && e.type === 'pointerup') { g.remove(); byHand = true; pick(i); celebrate(); }
         else { // не донесли – вариант возвращается на карточку
           const r = b.getBoundingClientRect();
           g.style.transition = 'translate .25s ease-in, opacity .25s';
@@ -1042,7 +1153,8 @@ function chooser(id) {
     const after = () => { showVillage(q.place); celebrate(); };
     if (changing) return after();
     drawVillage(q.place);
-    wipe(q.place, () => act(q, after));
+    if (byHand) act(q, after);
+    else wipe(q.place, () => act(q, after));
   };
 }
 
@@ -1205,7 +1317,8 @@ function rub(c, k, width, done) {
     c.style.opacity = 0;
     setTimeout(() => { c.remove(); done(); }, 600);
   };
-  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); last = at(e); };
+  // Мышью (ПК, Яндекс Игры) кисть шире: курсор тоньше пальца, и тереть пришлось бы вдвое дольше.
+  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); last = at(e); x.lineWidth = width * k * (e.pointerType === 'mouse' ? 1.6 : 1); };
   c.onpointermove = (e) => {
     if (!last) return;
     const p = at(e);
@@ -1340,11 +1453,13 @@ function finale() {
     save();
     return talk(currentPlace(s));
   }
-  // Последняя глава: тропы дальше нет, игра не кончается (тень ушла за горы, docs/после-игры.md), остаются деревни, Мох и Книга.
+  // Последняя глава: тропы дальше нет, игра не кончается (тень ушла в колодец под Ключами, docs/после-игры.md), остаются деревни, Мох и Книга.
   const last = !TRAILS[CHAPTER];
   $('panel').innerHTML = `${tale('', last ? 'Конец первой книги' : '')}
     ${last ? '<button id="world">Карта края</button>' : `<button id="forest">${TRAILS[CHAPTER].leave}</button>`}<button id="stay" class="plain">${last ? 'Остаться в замке' : 'Остаться в деревне'}</button>`;
   $('text').textContent = VILLAGE.finale;
+  // Последний экран книги – команда у колодца, куда ушла тень (лист 153) (текст finale о нём), а не место замка с терновником.
+  if (last) { $('places').classList.remove('map'); $('places').innerHTML = '<div><img class="cg" data-cg="cg_well_team" src="img/cg_well_team.webp" alt=""></div>'; backdrop($('places').children[0]); }
   log(`дошёл до финала главы ${CHAPTER + 1}`);
   if (last) $('world').onclick = () => { s.ended = true; save(); worldScreen(); };
   else $('forest').onclick = goForest;
@@ -1373,6 +1488,7 @@ let shownStop = null; // где Мох стоял на карте в прошл�
 // В конце тропы Мох идёт к следующей деревне, туман над ней тает, касание деревни – вход. Из Книги – посмотреть путь.
 const WORLD = [[270, 925, 'Лунный Брод'], [300, 815, 'Лесная тропа'], [430, 745, 'Ветряной Холм'], [300, 640, 'Каменистый перевал'],
   [400, 520, 'Звонград'], [215, 420, 'Тёмная чаща'], [420, 300, 'Камышовый Затон'], [290, 235, 'Туманные топи'], [400, 125, 'Забытый замок']];
+const FAR = [530, 190];
 const worldNow = () => (s.inForest ? 2 * (s.trailOf || 0) + 1 : 2 * CHAPTER);
 function drawWorld(now, to = null) {
   const spot = (i) => {
@@ -1383,7 +1499,10 @@ function drawWorld(now, to = null) {
       <circle cx="${x}" cy="${y}" r="${village ? 15 : 10}" fill="${i <= now ? '#f0b54a' : '#fff3cf'}" stroke="#2a1c0e" stroke-width="3"/><circle cx="${x}" cy="${y}" r="44" fill="#0000"/></g>`;
   };
   const [x, y] = WORLD[now], [tx, ty] = WORLD[to ?? now];
-  return `<svg viewBox="0 0 600 1067" role="img" aria-label="Карта края"><image href="img/world_map.webp" width="600" height="1067"/>${WORLD.map((_, i) => spot(i)).join('')}
+  // После эпилога за горами справа от замка – Ключи, куда ушла тень (docs/после-игры.md). Под туманом, дороги пока нет.
+  const [fx, fy] = FAR, far = !TRAILS[CHAPTER] && s.teased === CHAPTER
+    ? `<g id="far"><image class="cloud" href="img/fog_tile.webp" x="${fx - 95}" y="${fy - 80}" width="190" height="160"/><circle cx="${fx}" cy="${fy}" r="10" fill="#7d8aa0" stroke="#2a1c0e" stroke-width="3"/><circle cx="${fx}" cy="${fy}" r="44" fill="#0000"/></g>` : '';
+  return `<svg viewBox="0 0 600 1067" role="img" aria-label="Карта края"><image href="img/world_map.webp" width="600" height="1067"/>${WORLD.map((_, i) => spot(i)).join('')}${far}
     <g class="walker" style="transform:translate(${x - tx}px,${y - ty}px)">${pic('moh', tx, ty + 10, 70)}</g></svg>`;
 }
 // to – номер следующей главы (вход в неё), иначе карта для просмотра.
@@ -1412,6 +1531,8 @@ function worldScreen(to = null) {
     sounds.build();
     showVillage();
   };
+  const far = $('places').querySelector('#far');
+  if (far) far.onclick = () => { sounds.tap(); $('deed')?.remove(); $('text').textContent = 'За горами – Ключи. Тень ушла туда, в колодец под холмом. Дорога туда ещё не открыта.'; };
   $('places').querySelectorAll('.spot').forEach((g) => {
     g.onclick = () => {
       const i = +g.dataset.i;
@@ -1484,6 +1605,7 @@ function showForest() {
   if (map) shownStop = [of, s.trail];
   $('places').innerHTML = `<div>${map ? drawTrail(s.trail, from) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'">`
     : guest ? drawMeeting(guest, trail.meet) : drawMeeting(stop.sleeper, stop.back, 150)}</div>`;
+  backdrop($('places').children[0]);
   if (map) {
     const top = (i) => STOPS[of][i][1] / MAP_H[of] * $('places').scrollHeight - $('places').clientHeight * 0.6;
     if (from === null) { $('places').scrollTop = top(s.trail); requestAnimationFrame(() => { $('places').scrollTop = top(s.trail); }); } // ещё раз, когда пергамент под картой уменьшит окно
@@ -1550,16 +1672,18 @@ const levelName = () => (shard ? 'осколок тумана' : s.inForest ? `$
 
 // Враг уровня-боя: { name, face, hp, every, says } в level.enemy; полоска сил – цель «враг» от начального запаса.
 let enemy = null;
-let enemyMax = 0;
+let enemyMax = 0, enemyStage = 0;
 let taunt = 0;
 
 function startLevel() {
+  YA?.gameplay(true);
   g = shard ? createGame(shard) : s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
   for (const k of dayGifts(s, s.inForest || !!shard)) addGift(g, s[k]); // Мох, письмо, дело, заходы, осколок (daily.js); Мох – только деревне
   if (!shard && streakGift(s)) addGift(g, streakGift(s)); // серия побед: рядом с подарками, сразу пара для комбинации
   enemy = shard ? null : (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
   FACES['враг'] = enemy?.face;
   enemyMax = g.goals['враг'] || 0;
+  enemyStage = 0;
   taunt = 0;
   cheered = false;
   elements = new Map();
@@ -1615,6 +1739,14 @@ function explain() {
 
 function paint(f) {
   $('moves').innerHTML = `${f.moves}<small>ходов</small>`;
+  const hp = f.goals['враг'], stage = enemy?.stages && hp > 0 ? (hp <= enemyMax / 3 ? 2 : hp <= (enemyMax * 2) / 3 ? 1 : 0) : 0;
+  if (stage > enemyStage) { // новая стадия боя: вспышка над полем, звон бусины, реплика врага
+    enemyStage = stage;
+    sounds.bell();
+    shake(0.6);
+    puff('combo', 24, 6.5, 700, 'bright');
+    setTimeout(() => tip(enemy.stages[stage - 1], enemy.name), 400);
+  }
   $('goals').classList.toggle('many', Object.keys(f.goals).length > 3);
   $('goals').innerHTML = Object.entries(f.goals).map(([k, n]) => (k === 'враг'
     ? `<div class="goal foe" data-k="враг" title="${enemy.name}">${face(k)}<span class="bar" role="meter" aria-label="Силы врага" aria-valuemin="0" aria-valuemax="${enemyMax}" aria-valuenow="${n}"><i style="width:${(n / enemyMax) * 100}%"></i></span>${n}</div>`
@@ -1665,6 +1797,7 @@ function paint(f) {
     }
     el.dataset.i = i;
     if (p.ring) el.dataset.ring = p.ring; // ходов до звона
+    if (p.kind === 'корень') rootLook(el, g);
     el.toggleAttribute('data-pin', !!p.pin); el.toggleAttribute('data-web', !!p.web); // стрела лучника, паутина
     if (p.big) el.dataset.big = '';
     if (p.kind === 'враг') el.toggleAttribute('data-guard', f.cells.some((q) => q && /^якорь/.test(q.kind))); // якоря держат щит
@@ -1798,6 +1931,12 @@ function say(text) {
 
 // Нарисованный эффект на клетке i: size – в клетках, вспыхивает и тает.
 const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring', корень: 'leaves', кувшинка: 'splash', кувшинка1: 'splash', враг: 'dust' };
+// Корни прорастают раз в GROW ходов (g.sprout – сколько осталось): за ход до этого корень расползается (лист 88, root1).
+function rootLook(el, game) {
+  const img = el?.querySelector('img');
+  const pic = `img/root${game?.sprout === 1 ? 1 : 0}.webp`;
+  if (img && !img.src.endsWith(pic)) { img.src = pic; if (pic.endsWith('1.webp')) el.firstElementChild.animate([{ scale: 1 }, { scale: 1.15 }, { scale: 1 }], 380); }
+}
 function puff(name, i, size = 1.4, ms = 420, cls = '') {
   if (calm()) return;
   const el = document.createElement('img');
@@ -1962,7 +2101,7 @@ async function move(a, b, ready = null) {
         * (game.left !== undefined ? 0.55 : 1)); // салют быстрее обычного хода
       impact = 0;
     }
-    game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; if (p.kind === 'враг') elements.get(p.id).dataset.act = foeAct(p); }); // счёт колоколов идёт и в ходы без звона
+    game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; if (p.kind === 'враг') elements.get(p.id).dataset.act = foeAct(p); if (p.kind === 'корень') rootLook(elements.get(p.id), game); }); // счёт колоколов идёт и в ходы без звона
   }
   $('board').style.setProperty('--glow', 0);
   if (g !== game) return;
@@ -1992,7 +2131,7 @@ function remind(delay = 8000) {
   hintTimer = setTimeout(() => {
     if (busy || !g || status(g) !== 'play') return;
     // В бою подсказка учит бить рядом с врагом: лучший ход по целям, а не первый попавшийся.
-    const [a, b] = (g.goals['враг'] && best(g)) || allMoves(g)[0];
+    const [a, b] = (g.goals['враг'] && best(g)) || (g.generous && giftMove(g)) || allMoves(g)[0]; // на первом уровне игры лапка показывает ход с волшебством
     if (calm()) return [a, b].forEach((i) => elements.get(g.cells[i].id).classList.add('hint'));
     paw(a, b);
   }, delay);
@@ -2001,7 +2140,7 @@ function remind(delay = 8000) {
 // Спутники под полем (с тропы 3, docs/команда.md): портрет с кольцом заряда, полное кольцо – нажать.
 // Горн ждёт, пока игрок покажет помеху (aim), остальные срабатывают сразу. Ход не тратится.
 const teamOn = () => (s.inForest ? (s.trailOf || 0) >= 2 : CHAPTER >= 3);
-const MATE_FACE = { Ведан: 'vedan', Шанти: 'shanti', Горн: 'gorn', Дарен: 'daren' };
+const MATE_FACE = { Ведан: 'mate_vedan', Шанти: 'mate_shanti', Горн: 'mate_gorn', Дарен: 'mate_daren' }; // лист 152: боевые портреты, уже кадрированы в квадрат
 const MATE_SAYS = {
   Ведан: ['Записал лучший ход. Вот он.', 'Ещё пишу. Соберите листья.'],
   Шанти: ['Нашли! Твоё? Мр-р.', 'Пусто пока. Капли нужны.'],
@@ -2017,25 +2156,66 @@ addEventListener('pointermove', (e) => {
   if (!carry.ghost) {
     carry.ghost = document.createElement('div');
     carry.ghost.className = 'ghost mateghost';
+    carry.ghost.dataset.mate = carry.who;
     carry.ghost.innerHTML = picture(MATE_FACE[carry.who]);
     document.body.append(carry.ghost);
   }
   carry.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
+  carry.at = [e.clientX, e.clientY];
 });
-addEventListener('pointerup', (e) => {
+// Отпустили – приём там, где палец. Android может вместо pointerup прислать pointercancel (системный жест, перетаскивание картинки):
+// тогда по последней точке, иначе призрак оставался на экране, а приём не срабатывал.
+function dropMate(e) {
   if (!carry || e.pointerId !== carry.id) return;
   const { who, ghost } = carry;
+  const [x, y] = e.type === 'pointerup' ? [e.clientX, e.clientY] : carry.at || [];
   carry = null;
   if (!ghost) return;
   ghost.remove();
   dragged = true;
   setTimeout(() => { dragged = false; }); // click приходит сразу после pointerup, позже – уже настоящее нажатие
-  const other = document.elementFromPoint(e.clientX, e.clientY)?.closest('.mate');
+  if (x === undefined) return;
+  const other = document.elementFromPoint(x, y)?.closest('.mate');
   if (other && other.dataset.who !== who) return together(who, other.dataset.who);
   const box = $('board').getBoundingClientRect(), size = box.width / COLS;
-  const c = Math.floor((e.clientX - box.left) / size), r = Math.floor((e.clientY - box.top) / size);
+  const c = Math.floor((x - box.left) / size), r = Math.floor((y - box.top) / size);
   if (c >= 0 && c < COLS && r >= 0 && r < ROWS) skill(who, r * COLS + c);
-});
+}
+addEventListener('pointerup', dropMate);
+addEventListener('pointercancel', dropMate);
+// Вспышка общего приёма (лист 150): крупно посередине поля, поверх фишек.
+// Вставка приёма, как в RPG «три в ряд»: спутник в полный рост влетает поверх поля с названием приёма. Поле не ждёт её.
+const CUT = { Ведан: ['cast_vedan', 'Опись'], Горн: ['cast_gorn', 'Удар молота'], Дарен: ['cast_daren', 'Фонарь'], Шанти: ['cast_shanti', 'Находка'] }; // лист 71: позы приёма
+const MATE_FX = { Горн: ['rings', 4, 'bright'], Дарен: ['flame', 2.6, ''] }; // свой эффект приёма на клетке (лист 69): кольца шире круга с портретом
+function cutIn(whos, title) {
+  if (calm()) return;
+  document.querySelector('.cutin')?.remove();
+  const el = document.createElement('div');
+  el.className = 'cutin';
+  el.innerHTML = `${whos.map((w) => picture(CUT[w][0], w)).join('')}<div><b>${whos.join(' и ')}</b><span>${title || CUT[whos[0]][1]}</span></div>`;
+  $('boardBox').append(el);
+  el.animate([{ translate: '-110% 0', opacity: 0 }, { translate: '0 0', opacity: 1, offset: 0.18 }, { translate: '4% 0', opacity: 1, offset: 0.78 }, { translate: '110% 0', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2, .8, .3, 1)' }).onfinish = () => el.remove();
+}
+// Приём одного спутника на клетку: его портрет в золотом круге вспыхивает в этой клетке поверх фишек.
+function flashMate(who, i) {
+  if (calm()) return;
+  const el = document.createElement('div');
+  el.className = 'matefx';
+  el.dataset.mate = who;
+  el.innerHTML = `<img src="img/${MATE_FACE[who]}.webp" alt="">`;
+  Object.assign(el.style, { left: `calc(var(--cell) * ${(i % COLS) + 0.5})`, top: `calc(var(--cell) * ${Math.floor(i / COLS) + 0.5})` });
+  $('board').append(el);
+  el.animate([{ scale: 0.3, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.25 }, { scale: 1, opacity: 1, offset: 0.6 }, { scale: 1.3, opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+function flashPair(fx) {
+  if (calm()) return;
+  const el = document.createElement('img');
+  el.src = `img/fx_pair_${fx}.webp`;
+  el.className = 'pairfx';
+  el.alt = '';
+  $('board').append(el);
+  el.animate([{ scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, offset: 0.25 }, { scale: 1.05, opacity: 1, offset: 0.6 }, { scale: 1.2, opacity: 0 }], { duration: 1300, easing: 'ease-out' }).onfinish = () => el.remove();
+}
 function together(a, b) {
   if (busy || !g || status(g) !== 'play') return;
   const p = PAIRS[pairKey(a, b)];
@@ -2047,7 +2227,8 @@ function together(a, b) {
   tip(p.text, p.who);
   sounds.boom();
   shake(0.7);
-  puff('combo', 24, 6.5, 700, 'bright');
+  flashPair(p.fx);
+  cutIn([a, b], p.name);
   say(p.name);
   team();
   move(null, null, frames);
@@ -2077,10 +2258,17 @@ function skill(who, at) {
   if (at !== undefined && who !== 'Ведан') { // принесли на клетку
     if (charge(g, who) < 1) { sounds.wrong(); return tip(MATE_SAYS[who][1], who); }
     const frames = useSkill(g, who, at);
-    if (!frames) { sounds.wrong(); return tip(who === 'Горн' ? 'Сюда молот не нужен. Помеху покажи.' : 'Сюда не выйдет.', who); }
+    if (!frames) {
+      sounds.wrong();
+      const shield = who === 'Горн' && g.cells[at]?.kind === 'враг'; // враг под щитом якорей
+      return tip(shield ? 'Щит держат якоря. Сначала их, потом его.' : who === 'Горн' ? 'Сюда молот не нужен. Помеху покажи.' : who === 'Дарен' ? 'Светить некому: ни тумана, ни терновника, ни паутины.' : 'Сюда не выйдет.', who);
+    }
     aim = null;
     tip(who === 'Горн' ? 'Металл не врёт.' : MATE_SAYS[who][0], who);
     if (who === 'Горн') { sounds.boom(); shake(0.4); buzz(60); } else sounds.build();
+    flashMate(who, at); // видно, кто помог и куда: у пары вспышка на всё поле, у одного – портрет в клетке
+    if (MATE_FX[who]) puff(MATE_FX[who][0], at, MATE_FX[who][1], 800, MATE_FX[who][2]);
+    cutIn([who]);
     log(`${levelName()}: способность ${who} на клетку`);
     team();
     return move(null, null, frames);
@@ -2094,6 +2282,7 @@ function skill(who, at) {
     const m = best(g);
     if (!m) return;
     useSkill(g, who);
+    cutIn([who]);
     team();
     clearTimeout(hintTimer); hintPaw?.cancel();
     return paw(...m);
@@ -2101,6 +2290,7 @@ function skill(who, at) {
   const frames = useSkill(g, who);
   if (!frames) { sounds.wrong(); return tip(who === 'Дарен' ? 'Ни тумана, ни терновника. Фонарь подождёт.' : 'Некуда положить.', who); }
   sounds.build();
+  cutIn([who]);
   move(null, null, frames);
 }
 
@@ -2134,6 +2324,7 @@ function finish() {
   log(won ? `${name}: пройден, осталось ходов ${g.left ?? g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
   if (won) react('cheer');
+  YA?.gameplay(false);
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
     ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>${$('level').classList.contains('hard') ? 'Трудный уровень пройден' : 'Уровень пройден'}</h2></div><p>${!shard && s.streak > 1 ? `Серия побед: ${s.streak}. ` : ''}${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
@@ -2148,11 +2339,29 @@ function finish() {
 }
 
 // Игра бесплатная, реклама только по желанию: ролик за +5 ходов после проигрыша, один на попытку, во всей игре.
-// Версия 1.0 без рекламы (ADS = false): +5 ходов – подарок Моха, второй находки дня нет. Включить, когда будет рекламная сеть.
-const ADS = false;
+// Ролики есть только на Яндекс Играх (их сборка подключает yandex.js, window.YA). В приложении и браузере рекламы нет:
+// +5 ходов – подарок Моха, второй находки дня нет.
+const YA = window.YA || null;
+const ADS = !!YA;
+// Награда – только за засчитанный просмотр (onRewarded), кнопка не жмётся дважды; не показался ролик – награды нет, можно ещё раз.
+function rewarded(btn, grant) {
+  if (!ADS) return grant();
+  btn.disabled = true;
+  YA.rewarded({
+    open: () => background(true, 'ad'),
+    reward: grant,
+    done: (got) => {
+      background(false, 'ad');
+      if (!got && btn.isConnected) { btn.disabled = false; btn.textContent = 'Ролик не загрузился. Ещё раз'; }
+    },
+  });
+}
 const offerAd = () => !g.extra;
-function watchAd() {
+function watchAd() { rewarded($('extra'), extraMoves); }
+function extraMoves() {
+  if (!g) return;
   log(`${levelName()}: ${ADS ? "ролик" : "Мох"} за +5 ходов`);
+  YA?.gameplay(true);
   g.extra = true;
   g.moves += 5;
   g.got = {}; // собранное до проигрыша уже засчитано деревне
@@ -2163,6 +2372,7 @@ function watchAd() {
 }
 
 function leaveLevel() {
+  YA?.gameplay(false);
   g = null;
   clearTimeout(hintTimer); hintPaw?.cancel();
   if (shard) { shard = null; show('village'); if (s.inForest) showForest(); else drawVillage(currentPlace(s)); return bookScreen('names'); }
@@ -2259,7 +2469,8 @@ function splash() {
       Object.assign(f.style, { left: `${x}%`, rotate: `${r * 4}deg` });
       f.alt = '';
       h.append(f);
-      [0, 1, 2].forEach((n) => setTimeout(() => { f.src = `img/flower${n}.webp`; }, now ? 0 : n * 260));
+      if (now) f.src = 'img/flower2.webp';
+      else [0, 1, 2].forEach((n) => setTimeout(() => { f.src = `img/flower${n}.webp`; }, n * 260));
     });
   });
   if (calm()) return bloom(true);
@@ -2287,7 +2498,7 @@ function splash() {
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade bridge_tall tea_tall glade_tall map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest mills_tall bakery_tall nest_tall dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
-[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', 'fog_tile', 'paw', 'e_sack', 'e_ash', 'e_shield', ...'spark fog thorns dust ash beam ring pollen steps leaves splash halo salute combo'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', 'fog_tile', 'paw', 'e_sack', 'e_ash', 'e_shield', ...'spark fog thorns dust ash beam ring pollen steps leaves splash halo salute combo flame rings'.split(' ').map((n) => `fx_${n}`), ...Object.values(CUT).map(([pic]) => pic)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>
 </body>
 </html>

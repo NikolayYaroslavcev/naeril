@@ -565,6 +565,18 @@ test('спутники: заряд от 12 фишек цвета, способн
   assert.equal(g.moves, 10);
 });
 
+test('Горн по врагу под щитом якорей заряд не тратит, без якорей бьёт', () => {
+  const g = make(plain(), { goals: { враг: 3 } });
+  g.cells[24] = { ...g3.piece('враг'), hp: 3, max: 3, every: 9, ring: 9 };
+  g.cells[10] = g3.piece('якорь');
+  g.got = { ягода: 12, лист: 12, капля: 12, огонёк: 12 };
+  assert.equal(g3.useSkill(g, 'Горн', 24), null);
+  assert.equal(g3.charge(g, 'Горн'), 1);
+  g.cells[10] = g3.piece('лист');
+  assert.ok(g3.useSkill(g, 'Горн', 24));
+  assert.equal(g.cells[24].hp, 2);
+});
+
 test('спутник на клетку: Шанти кладёт находку туда, Дарен светит вокруг неё', () => {
   const g = make(plain(), { fog: [0, 1, 2, 54, 55], goals: { туман: 5 } });
   g.got = { капля: 12, огонёк: 12 };

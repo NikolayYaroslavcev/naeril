@@ -5,12 +5,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
+EN = next((a for a in sys.argv[1:] if a in ("en", "tr")), "")  # перевод (en, tr) на экране тоже влезает, и нет непереведённых строк
+if EN: PAGE += "?lang=" + EN
 # Реплики тропы показываются на экране тропы (карта выше места в деревне, пергамент ниже), остальные – в деревне.
-JS = """async()=>{const bad=[];
+JS = """async()=>{const bad=[];const T=()=>{if(typeof trNode==="function"&&LANG!=="ru")trNode(document.body)};
   // Портреты загружаются заранее: без них пергамент шире, и реплика, которая на телефоне не влезает, проходила проверку.
   const faces=[...new Set([...Object.values(PORTRAITS),...Object.values(MOODS),...Object.values(VEDAN),...Object.values(SHANTI)])];
   await Promise.all(faces.map(f=>{const i=new Image();i.src=`img/${f}.webp`;return i.decode().catch(()=>{})}));
-  const check=(n,l,show)=>{s.queue=[l];show();const t=document.querySelector('#text');
+  const check=(n,l,show)=>{s.queue=[l];show();T();const t=document.querySelector('#text');
     if(t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: не влезло ${t.scrollHeight}>${t.clientHeight}: ${l[1].slice(0,50)}`);
     const who=l[0].split('|')[0];if(who&&who!=='Голос в тумане'&&!document.querySelector('#talk img'))bad.push('нет портрета: '+who);};
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;
@@ -21,16 +23,16 @@ JS = """async()=>{const bad=[];
       check(n,l,()=>{s.inForest=true;s.trailOf=n;s.trail=Math.min(at,TRAILS[n].length-1);showForest()});});}
   // Просьба задания на главном экране деревни (пергамент ниже: под ним кнопка задания и уровня); ниже 600 px её обрезают 3 строками.
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;s.queue=[];s.sparks=99;s.level=0;
-    for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;const t=document.querySelector('#text');
+    for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;T();const t=document.querySelector('#text');
       if(!document.querySelector('#do'))bad.push('нет кнопки задания на главном экране');
       if(getComputedStyle(t).webkitLineClamp==='none'&&t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.text.slice(0,50)}`);}}
   // Экран выбора варианта: просьба под карточками (обрезалась на ключевых выборах «посох удержит одно»).
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);
-    for(const q of QUESTS){chooser(q.id);const t=document.querySelector('#text');
+    for(const q of QUESTS){chooser(q.id);T();const t=document.querySelector('#text');
       if(t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба в выборе не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.title}`);}}
   s.inForest=false;useChapter(0);return bad}"""
 with sync_playwright() as p:
-    if sys.argv[1:] == ["phone"]:
+    if sys.argv[1:2] == ["phone"]:
         pg = p.chromium.connect_over_cdp("http://localhost:9222").contexts[0].pages[0]
         bad = pg.evaluate(JS)
         sys.exit(print(pg.evaluate("[innerWidth, innerHeight]"), "ok" if not bad else "\n  ".join(["плохо:"] + bad)))
@@ -45,4 +47,6 @@ with sync_playwright() as p:
         pg.click("#start")
         bad = pg.evaluate(JS)
         print(w, h, "телефон" if inset else "", "ok" if not bad else "\n  ".join(["плохо:"] + bad), "| ошибки:", errors)
+        miss = pg.evaluate("typeof I18N_MISS === 'undefined' ? [] : [...I18N_MISS]") if EN else []
+        if miss: print("  без перевода:", len(miss), *miss[:40], sep="\n    ")
     b.close()
