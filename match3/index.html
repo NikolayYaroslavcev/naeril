@@ -101,6 +101,12 @@
   #talk.hint { flex: 0 1 auto; min-height: min(30dvh, 240px); }
   #talk.narr > div { justify-content: center; text-align: center; }
   #talk.narr #text { flex: 0 1 auto; font-size: 22px; padding: 0 6px; }
+  #talk.tale #text { font-size: 20px; }
+  #talk.tale h2 { color: #7a4a12; margin: 0 0 10px; }
+  #talk.tale, #village #talk.tale { flex: 1 1 auto; }
+  #village:has(#talk.tale) #places:not(.map) { height: 26dvh; } /* длинные слова финала главы влезают без прокрутки */
+  #village:has(#talk.tale) #places.map { height: min(calc((var(--wide) - 24px) * 4 / 3), 44dvh); } /* карта тропы ниже: под ней пергамент со словами остановки */
+  @media (max-height: 680px) { #talk.tale #text { font-size: 16px; line-height: 1.25; } #talk.tale h2 { font-size: 28px; margin-bottom: 4px; } }
   #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
   @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
   #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
@@ -298,7 +304,7 @@
   #village.cine #panel { flex: 0 1 auto; margin-bottom: auto; }
   #village.cine #talk { flex: 0 1 auto; min-height: min(24dvh, 200px); }
   #village.cine #talk + button { margin-top: 0; }
-  @media (max-height: 620px) { #text { font-size: 15px; line-height: 1.22; } #talk.hint { min-height: 104px; } #panel { gap: 6px; padding-top: 8px; } /* иначе Мох и Книга уходят под край */ #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
+  @media (max-height: 680px) { #text { font-size: 15px; line-height: 1.22; } #talk.hint { min-height: 104px; } #panel { gap: 6px; padding-top: 8px; } /* иначе Мох и Книга уходят под край */ #talk > div { border-width: 10px; padding: 0 2px; } #places.map { height: 38dvh; } }
   @media (prefers-reduced-motion: reduce) { .mote { display: none; } .fog, .face, .spark, #sparks, #result > div, #result .ribbon h2, #title h1 span, #title p.sub, #talk #text, #talk.fresh > img, #talk.fresh #who { animation: none !important; } .puff, .salute, .glow, .bits, .word { display: none; } #places svg, #places .walker { transition: none; } #places .here { animation: none; } }
 </style>
 </head>
@@ -692,7 +698,7 @@ function mossScreen(said) {
   const fresh = s.moss.read !== memories.length; // новое воспоминание ещё не открывали
   $('panel').innerHTML = `<div id="talk"><div><div id="who">Мох</div><div id="text"></div></div>${picture(scarf)}</div>
     ${mossCanFind(s, day) ? '<button id="find">Что ты нашёл?</button>' : ''}
-    ${mossCanFind(s, day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
+    ${ADS && mossCanFind(s, day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
     <button id="pet" class="plain">Погладить</button>
     <button id="mem" class="${fresh ? '' : 'plain'}">Воспоминания: ${memories.length}${fresh ? ', новое' : ''}</button>
     <button id="back" class="plain">Назад</button>`;
@@ -1031,6 +1037,9 @@ $('places').addEventListener('click', (e) => {
 });
 const pokeTurn = {};
 
+// Слова рассказчика на экранах тропы и финала: в пергаменте, посередине, а не на пустом тёмном фоне.
+const tale = (text = '', head = '') => `<div id="talk" class="narr tale"><div>${head && `<h2>${head}</h2>`}<div id="text">${text}</div></div></div>`;
+
 function finale() {
   // Тизер «В следующей главе…» – один раз, перед последними словами главы.
   if (VILLAGE.teaser && s.teased !== CHAPTER) {
@@ -1039,7 +1048,7 @@ function finale() {
     save();
     return talk(currentPlace(s));
   }
-  $('panel').innerHTML = `<div id="text"></div>
+  $('panel').innerHTML = `${tale()}
     ${TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].leave}</button>` : ''}<button id="stay" class="plain">Остаться в деревне</button>`;
   $('text').textContent = VILLAGE.finale;
   log(`дошёл до финала главы ${CHAPTER + 1}`);
@@ -1106,11 +1115,11 @@ function showForest() {
   if (s.queue.length) return talk();
   const back = '<button id="back" class="plain">Вернуться в деревню</button>';
   if (stop.level) {
-    $('panel').innerHTML = `<div id="text"></div><button id="go">Уровень «${stop.title}»</button>${back}`;
+    $('panel').innerHTML = `${tale()}<button id="go">Уровень «${stop.title}»</button>${back}`;
     $('text').textContent = s.gift ? GIFTS[s.gift] : 'Сторожевой камень погас и зарос. Пройдите уровень, и он снова засветится.';
     $('go').onclick = startLevel;
   } else if (stop.choices) {
-    $('panel').innerHTML = `<div id="text">${stop.text}</div>${stop.choices.map(([name]) => `<button class="choice">${name}</button>`).join('')}${back}`;
+    $('panel').innerHTML = `${tale(stop.text)}${stop.choices.map(([name]) => `<button class="choice">${name}</button>`).join('')}${back}`;
     document.querySelectorAll('.choice').forEach((b, i) => {
       b.onclick = () => {
         log(`${stop.title}: ${stop.choices[i][0]}`);
@@ -1121,7 +1130,7 @@ function showForest() {
       };
     });
   } else if (stop.rest) {
-    $('panel').innerHTML = `<div id="text"></div><button id="go">Идти дальше</button>${back}`;
+    $('panel').innerHTML = `${tale()}<button id="go">Идти дальше</button>${back}`;
     $('text').textContent = stop.text;
     $('go').onclick = () => {
       log(`${stop.title}: отдохнули`);
@@ -1131,7 +1140,7 @@ function showForest() {
     };
   } else {
     const next = CHAPTERS[trail.end.next];
-    $('panel').innerHTML = `<div id="text"></div>${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
+    $('panel').innerHTML = `${tale('', next ? '' : 'Конец первой части')}${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
     $('text').textContent = trail.end.text;
     log(`дошёл до конца тропы: ${trail.name}`);
     if (next) $('enter').onclick = () => {
@@ -1583,7 +1592,7 @@ function finish() {
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
     ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${enemy ? 'Враг бежит. ' : ''}${forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${forest ? 'Идти дальше' : 'В деревню'}</button>`
-    : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? '<button id="extra">Посмотреть ролик: +5 ходов</button>' : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
+    : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? `<button id="extra">${ADS ? 'Посмотреть ролик: +5 ходов' : 'Мох поможет: +5 ходов'}</button>` : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
     $('sparks').classList.toggle('plus', won);
@@ -1593,10 +1602,11 @@ function finish() {
 }
 
 // Игра бесплатная, реклама только по желанию: ролик за +5 ходов после проигрыша, один на попытку, во всей игре.
-// В пробной версии ролика нет: ходы даются сразу, нажатие пишется в отчёт.
+// Версия 1.0 без рекламы (ADS = false): +5 ходов – подарок Моха, второй находки дня нет. Включить, когда будет рекламная сеть.
+const ADS = false;
 const offerAd = () => !g.extra;
 function watchAd() {
-  log(`${levelName()}: ролик за +5 ходов`);
+  log(`${levelName()}: ${ADS ? "ролик" : "Мох"} за +5 ходов`);
   g.extra = true;
   g.moves += 5;
   g.got = {}; // собранное до проигрыша уже засчитано деревне

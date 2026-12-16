@@ -20,7 +20,10 @@ for dpi, k in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.it
     f = round(108 * k)
     icon.resize((f, f), Image.LANCZOS).save(d / "ic_launcher_foreground.png")
 
-for p in RES.glob("drawable*/splash.png"):
+# Заставка в WebP: PNG во всех плотностях весили 18 МБ из 34 МБ сборки.
+for p in [*RES.glob("drawable*/splash.png"), *RES.glob("drawable*/splash.webp")]:
     w, h = Image.open(p).size
-    ImageOps.fit(title, (w, h), Image.LANCZOS).save(p)
+    ImageOps.fit(title, (w, h), Image.LANCZOS).save(p.with_suffix(".webp"), quality=82)
+    if p.suffix == ".png":
+        p.unlink()
 print("иконки и заставки готовы")

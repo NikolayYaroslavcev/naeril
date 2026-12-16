@@ -7,7 +7,7 @@ PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
 JS = """()=>{const bad=[];
   const check=(n,l,show)=>{s.queue=[l];show();const t=document.querySelector('#text');
     if(t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: не влезло ${t.scrollHeight}>${t.clientHeight}: ${l[1].slice(0,50)}`);
-    const who=l[0].split('|')[0];if(who&&who!=='Дарен'&&who!=='Голос в тумане'&&!document.querySelector('#talk img'))bad.push('нет портрета: '+who);};
+    const who=l[0].split('|')[0];if(who&&who!=='Дарен'&&who!=='Голос в тумане'&&who!=='Путник'&&!document.querySelector('#talk img'))bad.push('нет портрета: '+who);};
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;
     for(const l of [...INTRO.flat(),...QUESTS.flatMap(q=>q.options.flatMap((_,i)=>q.done(i))),...ERRANDS.flatMap(e=>e.done),...(VILLAGE.teaser||[])])check(n,l,()=>talk(0));
     (TRAILS[n]||[]).forEach((x,i)=>{for(const l of [...(x.intro||[]),...(x.after||[]),...(x.outro||[]),...(x.choices||[]).flatMap(c=>c[2])])
@@ -15,7 +15,7 @@ JS = """()=>{const bad=[];
   s.inForest=false;useChapter(0);return bad}"""
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, h in [(390, 844), (320, 568), (406, 904)]:
+    for w, h in [(390, 844), (320, 568), (406, 904), (360, 640)]:
         pg = b.new_page(viewport={"width": w, "height": h}); errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(PAGE); pg.click("#start")

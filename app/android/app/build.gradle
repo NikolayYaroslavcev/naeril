@@ -7,13 +7,19 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Ключ подписи для магазинов: android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword), в git не лежит.
+// Нет файла – релиз собирается без подписи (для проверки сборки).
+def keyFile = rootProject.file('keystore.properties')
+def keyProps = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
 android {
-    namespace = "com.pokapomnyat.game"
+    namespace = "com.pokapomnyat.game" // пакет Java-кода, в магазине не виден; код приложения – applicationId
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.pokapomnyat.game"
+        applicationId "com.naeril.game" // окончательный: после публикации сменить нельзя
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        versionCode 1 // каждое обновление в магазине: +1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +28,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keyFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
