@@ -756,7 +756,7 @@ function home() {
     ${more ? `<button id="go" class="${next ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
     ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}
     <div class="row"><button id="quests" class="plain"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready > 1 ? ` ${ready}` : ''}</button>
-    <button id="moss" class="${mossCanFind(s, mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCanFind(s, mossDay()) ? ' ✦' : ''}</button>
+    <button id="moss" class="${mossCan(mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCan(mossDay()) ? ' ✦' : ''}</button>
     <button id="book" class="${mailCan(s, mossDay(), isFinished(s)) ? '' : 'plain'}"><img class="ico" src="img/i_book.webp" alt="">Книга${mailCan(s, mossDay(), isFinished(s)) ? ' ✦' : ''}</button></div>`;
   $('who').textContent = shown(who);
   $('text').textContent = next ? next.text : isFinished(s) ? VILLAGE.alive : 'Посоху нужна искра. Пройдите уровень.';
@@ -771,6 +771,7 @@ function home() {
 // «Книга пути» (book.js): письма из пройденных деревень, словарь «Фыр», существа с троп.
 function bookScreen(tab = 'mail', said = '') {
   const day = mossDay(), fin = isFinished(s);
+  if (noLevels()) delete s.mailGift;
   const card = (h, p, img = '') => `<div class="quest">${img ? picture(img).replace('<img', '<img class="pic"') : ''}<div><h2>${h}</h2><p>${p}</p></div></div>`;
   const fyr = fyrOpen(s), beasts = beastsMet(s);
   const status = s.mailGift ? `Подарок из письма ждёт на уровне: ${MOSS_GIFT_TEXT[s.mailGift[0]]}.`
@@ -789,25 +790,32 @@ function bookScreen(tab = 'mail', said = '') {
     const l = mailRead(s, day, fin);
     if (!l) return;
     log(`письмо: ${l.from}`);
+    const gift = s.mailGift && !noLevels() && MOSS_GIFT_TEXT[s.mailGift[0]];
+    if (!gift) delete s.mailGift;
     save();
     sounds.build();
-    bookScreen('mail', `Письмо от ${l.from}. В конверте подарок: ${MOSS_GIFT_TEXT[s.mailGift[0]]}, он ждёт на уровне.`);
+    bookScreen('mail', gift ? `Письмо от ${l.from}. В конверте подарок: ${gift}, он ждёт на уровне.` : `Письмо от ${l.from}.`);
   };
   $('back').onclick = () => showVillage();
 }
 
-// Мох-питомец (moss.js): погладить, забрать находку дня, перечитать воспоминания.
+// Конец книги: уровней больше нет, подарок некуда положить, а невзятый закрыл бы все следующие.
+const noLevels = () => !TRAILS[CHAPTER] && s.level >= LEVELS.length;
+const mossCan = (day, ad) => !noLevels() && mossCanFind(s, day, ad);
+
+// Мох-питомец (moss.js): погладить (кнопкой или касанием Моха), забрать находку дня, перечитать воспоминания.
 function mossScreen(said, pose) {
   const day = mossDay();
+  if (noLevels()) delete s.mossGift; // старые сохранения, где находка застряла после финала
   const memories = mossVisit(s, day);
   save();
   const fresh0 = s.moss.read !== memories.length;
-  const scarf = pose || (s.claimed.includes('scarf') ? 'moh_scarf' : mossCanFind(s, day) ? 'moh_find' : fresh0 ? 'moh_happy' : 'moh_sleep');
+  const scarf = pose || (s.claimed.includes('scarf') ? 'moh_scarf' : mossCan(day) ? 'moh_find' : fresh0 ? 'moh_happy' : 'moh_sleep');
   const gift = s.mossGift ? `Находка ждёт на уровне: ${MOSS_GIFT_TEXT[s.mossGift[0]]}.` : '';
   const fresh = s.moss.read !== memories.length; // новое воспоминание ещё не открывали
   $('panel').innerHTML = `<div id="talk"><div><div id="who">Мох</div><div id="text"></div></div>${picture(scarf)}</div>
-    ${mossCanFind(s, day) ? '<button id="find">Что ты нашёл?</button>' : ''}
-    ${ADS && mossCanFind(s, day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
+    ${mossCan(day) ? '<button id="find">Что ты нашёл?</button>' : ''}
+    ${ADS && mossCan(day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
     <button id="pet" class="plain">Погладить</button>
     <button id="mem" class="${fresh ? '' : 'plain'}">Воспоминания: ${memories.length}${fresh ? ', новое' : ''}</button>
     <button id="back" class="plain">Назад</button>`;
@@ -819,7 +827,7 @@ function mossScreen(said, pose) {
     log(ad ? 'Мох: находка за ролик' : 'Мох: находка дня');
     save();
     sounds.build();
-    mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Она ждёт на уровне.`, 'moh_find');
+    mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Находка ждёт на уровне.`, 'moh_find');
   };
   if ($('find')) $('find').onclick = () => found(false);
   if ($('adfind')) $('adfind').onclick = () => found(true); // в пробной версии ролика нет, нажатие пишется в отчёт
@@ -829,6 +837,7 @@ function mossScreen(said, pose) {
     look.classList.remove('land'); look.offsetWidth; look.classList.add('land');
     $('text').textContent = MOSS_PETS[Math.floor(Math.random() * MOSS_PETS.length)];
   };
+  Object.assign($('talk').querySelector('img'), { onpointerdown: $('pet').onclick }).style.pointerEvents = 'auto'; // портреты в пергаменте касаний не ловят, Мох – ловит
   $('mem').onclick = () => {
     s.moss.read = memories.length;
     save();
@@ -971,7 +980,6 @@ function act(q, done) {
   const a = (VILLAGE.acts || {})[q.id];
   if (!a || calm()) return done();
   const hrefs = questImages(q.place, q.id, s.done[q.id]).map((h) => h.match(/href="([^"]+)"/)?.[1]);
-  const rects = [...box.querySelectorAll('image')].filter((im) => hrefs.includes(im.getAttribute('href')))
   hands(a, $('places').children[q.place], hrefs, q.who, done);
 }
 
@@ -983,6 +991,7 @@ function meetAct(a, pic, done) {
 
 function hands(a, box, hrefs, who, done) {
   const b = box.getBoundingClientRect();
+  const rects = [...box.querySelectorAll('image')].filter((im) => hrefs.includes(im.getAttribute('href')))
     .map(drawn).map((r) => ({ x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }));
   if (!rects.length) return done();
   const all = rects.reduce((u, r) => ({ x: Math.min(u.x, r.x), y: Math.min(u.y, r.y), r: Math.max(u.r, r.x + r.w), b: Math.max(u.b, r.y + r.h) }), { x: 1e9, y: 1e9, r: -1e9, b: -1e9 });
