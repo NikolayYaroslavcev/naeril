@@ -193,7 +193,7 @@ const PROLOGUE = [
 // Новый игрок (16.12.2026, сверка с играми Яндекса: там первый ход через 2–3 касания): одна фраза – и сразу уровень 1.
 // Пролог и знакомство с Бродом – после первой победы, как видение первой искры посоха (флаг prologue).
 const HOOK = ['Наэриль', 'Туман забвения укрыл Лунный Брод, и люди забыли свои песни. Помогите мне вернуть их.', 'cg_arrive'];
-const VISION = ['', 'Первая искра вспыхнула в посохе, и в ней ожило давнее.', 'cg_prolog1'];
+const VISION = ['', 'Первая искра вспыхнула в посохе, и в ней ожило прошлое.', 'cg_prolog1'];
 
 function newState() {
   useChapter(0);
@@ -237,7 +237,8 @@ function finishLevel(s, won, got) {
   const { after } = LEVELS[s.level];
   s.level++;
   s.sparks++;
-  if (s.prologue) { delete s.prologue; s.queue.push(VISION, ...PROLOGUE, ...INTRO[0]); }
+  // приход на кадре cg_arrive игрок уже видел в первой фразе (HOOK): после видения сразу Фаэлан, без второго «Пришли, Мох»
+  if (s.prologue) { delete s.prologue; s.queue.push(VISION, ...PROLOGUE, ...INTRO[0].filter((l) => l[2] !== 'cg_arrive')); }
   if (after) s.queue.push(...(typeof after === 'function' ? after(s) : after));
 }
 

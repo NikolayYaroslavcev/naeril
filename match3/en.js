@@ -1387,7 +1387,7 @@ const EN = {
   "Из-за болот пополз туман. Сторожевые камни у дорог гасли один за другим.": "Mist crept from the marshes. Roadside watchstones went dark, one by one.",
   "А по лесной тропе шла эльфийка. Она давно перестала считать годы и просто шла. С ней был лисёнок из мха.": "Down the forest trail walked an elf. She'd stopped counting years and just walked. With her was a moss fox cub.",
   "Туман забвения укрыл Лунный Брод, и люди забыли свои песни. Помогите мне вернуть их.": "The Mist of Forgetting has covered Moonford, and people forgot their songs. Help me bring them back.",
-  "Первая искра вспыхнула в посохе, и в ней ожило давнее.": "The first spark flared in the staff, and something long past came alive in it.",
+  "Первая искра вспыхнула в посохе, и в ней ожило прошлое.": "The first spark flared in the staff, and the past came alive in it.",
   "Рыночная площадь": "Market Square",
   "Литейный двор": "Foundry Yard",
   "Кукольный квартал": "Puppet Quarter",

@@ -116,6 +116,8 @@
   #talk.hint.ask { flex-grow: 1; } /* просьба жителя занимает свободное место над кнопками, длинная не прокручивается */
   @media (min-height: 681px) { #panel:has(#do):has(#go) #talk.hint { min-height: min(26dvh, 210px); } }
   @media (max-height: 680px) { #village:has(#do):has(#go) #places { height: 32dvh; } }
+  @media (max-height: 680px) { #village:has(#pet) #places { height: 32dvh; } } /* Мох: до пяти кнопок (с роликом на Яндексе), иначе реплика обрезана (360×640) или пропадает (320×568) */
+  @media (max-height: 600px) { #village:has(#pet) #places { height: 24dvh; } }
   @media (max-height: 600px) { #village:has(#do):has(#go) #places { height: 24dvh; } } /* 320×568: длинные просьбы и при 13 px */ /* низкий экран и две кнопки: картинка ниже, иначе просьба жителя обрезана (320×568) */
   @media (max-width: 340px) { #do { font-size: 15px; } } /* «Вернуть крылья мельнице ✦1» в одну строку */ /* две кнопки: иначе ряд «Задания – Мох – Книга» уходит под край (телефон 406×904) */
   /* Просьба задания на главном экране на самых низких экранах – 3 строки: целиком она видна при выборе вида. */
@@ -981,9 +983,8 @@ function mossScreen(said, pose) {
   $('panel').innerHTML = `<div id="talk"><div><div id="who">Мох</div><div id="text"></div></div>${picture(scarf)}</div>
     ${mossCan(day) ? '<button id="find">Что ты нашёл?</button>' : ''}
     ${ADS && mossCan(day, true) ? '<button id="adfind" class="plain">Посмотреть ролик: ещё находка</button>' : ''}
-    <button id="pet" class="plain">Погладить</button>
     <button id="mem" class="${fresh ? '' : 'plain'}">Воспоминания: ${memories.length}${fresh ? ', новое' : ''}</button>
-    <button id="back" class="plain">Назад</button>`;
+    <div class="row"><button id="pet" class="plain">Погладить</button><button id="back" class="plain">Назад</button></div>`;
   // В пергамент влезает фраза до ~60 знаков, поэтому воспоминания – только в списке.
   $('text').textContent = said || gift || (fresh ? 'Фыр! Мох сегодня кое-что вспомнил.' : 'Проведите пальцем по Моху: он любит, когда гладят.');
   const found = (ad) => {

@@ -6,6 +6,7 @@
   up ЯЗЫК_ВКЛАДКИ "ПОДПИСЬ" ФАЙЛ…   загрузить файлы в поле, дождаться каждого, «Сохранить»
   reuse ЯЗЫК_ВКЛАДКИ "ПОДПИСЬ"…    «Использовать значение … черновика» (иконка, обложка без текста), «Сохранить»
   rm ЯЗЫК_ВКЛАДКИ ИМЯ_ФАЙЛА        убрать последнюю загрузку с этим именем (дубль), «Сохранить»
+  swap ЯЗЫК_ВКЛАДКИ "ПОДПИСЬ" СТАРОЕ_ИМЯ НОВЫЙ_ФАЙЛ   заменить файл одним сохранением (обязательный минимум не нарушается)
   addlang Турецкий                 добавить язык страницы
   zip ПУТЬ.zip                     заменить сборку, дождаться «Готово»
   list [ЯЗЫК_ВКЛАДКИ]              перезагрузить и показать, что реально сохранено (проверка после каждого шага)
@@ -17,8 +18,11 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 P = sync_playwright().start()
 B = P.chromium.connect_over_cdp('http://127.0.0.1:9333')
-pg = next(x for x in B.contexts[0].pages if 'console-new/games/' in x.url)
+GID = '676409'  # черновик «Наэриль»
+pg = next(x for x in B.contexts[0].pages if 'console-new' in x.url)
 pg.set_default_timeout(8000)
+# Всегда свежая страница: сервер сам меняет черновик (обработка видео и архива), и старая выдаёт «Черновик изменился»
+pg.goto(f'https://games.yandex.ru/console-new/games/{GID}'); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(2000)
 ERR = "[...document.querySelectorAll('.g-color-text_color_danger')].map(e=>e.innerText).join('|')"
 
 
@@ -63,10 +67,19 @@ def texts(name, lang):
     save()
 
 
-def up(name, label, *files):
+def swap(name, label, old, new):
+    """Заменить файл одним сохранением: сначала убрать, потом загрузить. Порознь «Сохранить» выключится –
+    в поле на миг меньше обязательных двух скриншотов."""
+    tab(name)
+    pg.locator(f'[aria-label="Remove {old}"], [aria-label="Убрать файл: {old}"]').last.dispatch_event('click')
+    pg.wait_for_timeout(1500)
+    up(name, label, new, keep_tab=True)
+
+
+def up(name, label, *files, keep_tab=False):
     """По одному файлу: ждём, пока у файла появится кнопка удаления (значит, сервер его принял), и только потом
     «Сохранить». Кнопка «Сохранить» включена и во время загрузки – если нажать раньше, файл молча теряется."""
-    tab(name)
+    if not keep_tab: tab(name)
     for f in files:
         n = os.path.basename(f)
         mark = pg.locator(f'[aria-label="Remove {n}"], [aria-label="Убрать файл: {n}"]')
@@ -112,6 +125,7 @@ def zipup(path):
     with pg.expect_response(lambda r: 'upload' in r.url and r.request.method == 'POST', timeout=300000) as r:
         pg.locator('input[type=file][accept*="zip"]').set_input_files(path, timeout=300000)
     print('загрузка:', r.value.status)
+    save()  # без «Сохранить» Консоль покажет «Готово», но черновик останется на старой сборке
     for _ in range(120):  # после загрузки статус «Обрабатывается», черновик до «Готово» отдаёт старую сборку
         pg.reload(); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(3000)
         t = pg.evaluate('document.body.innerText'); seg = t[t.find('ZIP-архив сборки'):][:160]
@@ -166,5 +180,5 @@ def timeline(gid):
 
 
 cmd, *a = sys.argv[1:]
-{'texts': texts, 'up': up, 'reuse': reuse, 'rm': rm, 'addlang': addlang, 'zip': zipup, 'list': listing,
- 'timeline': lambda gid='676409': timeline(gid)}[cmd](*a)
+{'texts': texts, 'up': up, 'swap': swap, 'reuse': reuse, 'rm': rm, 'addlang': addlang, 'zip': zipup, 'list': listing,
+ 'timeline': lambda gid=GID: timeline(gid)}[cmd](*a)
