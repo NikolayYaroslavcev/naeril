@@ -126,7 +126,13 @@ const MOON = {
   finale: 'Лунный Брод снова живёт.\n\nА за холмами туман накрыл ещё одну деревню. Наэриль поправляет сумку. Мох уже бежит впереди.',
   levels: MOON_LEVELS, intro: MOON_INTRO, quests: MOON_QUESTS, errands: MOON_ERRANDS,
   // Действие руками после квеста (act в index.html): taps – коснуться огоньков, hold – удержать, drag – донести token до постройки.
-  acts: { lights: { type: 'taps', text: 'Зажгите огни у реки. Коснитесь каждого!' }, tree: { type: 'hold', text: 'Подержите ладонь над ростком. Пусть согреется.' } },
+  acts: {
+    deck: { type: 'hold', text: 'Положите ладонь на корни моста. Пусть услышат, что их ждут.' },
+    lights: { type: 'taps', text: 'Зажгите огни у реки. Коснитесь каждого!' },
+    roof: { type: 'taps', text: 'Листья ложатся на крышу. Прижмите каждый, чтобы не сдуло.' },
+    tree: { type: 'hold', text: 'Подержите ладонь над ростком. Пусть согреется.' },
+    center: { type: 'hold', text: 'Подержите посох над камнем. Пусть место вспомнит песни.' },
+  },
   // Реплики по касанию предмета в деревне: [место][картинка без номера вида] = список, по кругу.
   pokes: [{
     deck: [['Фаэлан', 'Тёплый. Будто дышит под ногами.'], ['Фаэлан', 'Почтальон обещал прийти. Когда вспомнит дорогу.']],
@@ -157,7 +163,7 @@ const MOON = {
     pp_liel: [['Лиэль', 'Фонарь качается, значит, ветер добрый.'], ['Лиэль', 'Сегодня я прыгнула выше. Смотри!']],
   }],
 };
-const CHAPTERS = typeof module !== 'undefined' ? [MOON, require('./hill.js').HILL, require('./town.js').ZVON] : [MOON, HILL, ZVON];
+const CHAPTERS = typeof module !== 'undefined' ? [MOON, require('./hill.js').HILL, require('./town.js').ZVON, require('./marsh.js').MARSH, require('./castle.js').CASTLE] : [MOON, HILL, ZVON, MARSH, CASTLE];
 
 // Данные текущей главы. id квестов и поручений не повторяются между главами: все выборы лежат в одном s.done.
 let CHAPTER = 0;
@@ -206,7 +212,7 @@ function doQuest(s, id, option) {
   const before = currentPlace(s);
   s.sparks -= q.cost;
   s.done[id] = option;
-  s.queue.push(...q.done(option));
+  s.queue.push(...q.done(option, s));
   if (currentPlace(s) !== before) s.queue.push(...INTRO[currentPlace(s)]);
   return true;
 }
@@ -219,11 +225,14 @@ function claim(s, id) {
   return true;
 }
 
+// after у уровня – реплики после победы (бой со Скарном в главе 5), массив или функция от s.
 function finishLevel(s, won, got) {
   for (const key in got) s.got[key] = (s.got[key] || 0) + got[key];
   if (!won) return;
+  const { after } = LEVELS[s.level];
   s.level++;
   s.sparks++;
+  if (after) s.queue.push(...(typeof after === 'function' ? after(s) : after));
 }
 
 if (typeof module !== 'undefined') {

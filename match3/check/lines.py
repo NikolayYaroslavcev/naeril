@@ -19,6 +19,10 @@ JS = """()=>{const bad=[];
     for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;const t=document.querySelector('#text');
       if(!document.querySelector('#do'))bad.push('нет кнопки задания на главном экране');
       if(getComputedStyle(t).webkitLineClamp==='none'&&t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.text.slice(0,50)}`);}}
+  // Экран выбора варианта: просьба под карточками (обрезалась на ключевых выборах «посох удержит одно»).
+  for(let n=0;n<CHAPTERS.length;n++){useChapter(n);
+    for(const q of QUESTS){chooser(q.id);const t=document.querySelector('#text');
+      if(t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба в выборе не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.title}`);}}
   s.inForest=false;useChapter(0);return bad}"""
 with sync_playwright() as p:
     if sys.argv[1:] == ["phone"]:

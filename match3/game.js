@@ -10,12 +10,16 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 // Помехи не двигаются игроком и снимаются рядом вплотную или взрывом. Голем просыпается от первого удара (голем1) и уходит от второго.
 // Бродяга после каждого хода переходит на соседнюю клетку. Находка – вещь в капле, снимается одним ударом, как терновник.
 // Колокол, как голем, снимается двумя ударами; пока его не успокоили (колокол1), он раз в RING ходов звенит и перемешивает свой столбец.
+// Корень (глава 4) снимается одним ударом, но раз в GROW ходов один из корней прорастает на соседнюю фишку.
+// Кувшинка (глава 4) от первого удара сплывает на соседнюю фишку и раскрывается (кувшинка1), второй удар её снимает.
 // Враг (уровень-бой, level.enemy = { hp, every }): ряд вплотную снимает 1 силу, стрела и сфера – 2; цель «враг» – сумма сил.
 // Раз в every ходов враг ставит терновник на соседнюю фишку (щит); счётчик хода – то же поле ring, что у колокола.
-const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг'];
-const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг' };
+const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг', 'корень', 'кувшинка', 'кувшинка1'];
+const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка' };
 const TWO_HITS = { голем: 'голем1', колокол: 'колокол1' }; // первый удар меняет вид, цель двигает второй
 const RING = 4;
+const GROW = 3;
+const goalOf = (k) => ({ голем1: 'голем', колокол1: 'колокол', кувшинка1: 'кувшинка' })[k] || k; // какую цель двигает помеха
 let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
 const foe = ({ hp, every }) => ({ id: nextId++, kind: 'враг', hp, every, ring: every });
@@ -100,10 +104,9 @@ function topColor(g) {
 
 // Куда летит светлячок: к помехе или туману, которые ещё нужны для цели; иначе к любой помехе; иначе к случайной фишке.
 function target(g, from) {
-  const key = (k) => (k === 'голем1' ? 'голем' : k === 'колокол1' ? 'колокол' : k);
   const far = ALL.filter((j) => j !== from && !near(j, from) && g.cells[j]);
   const pick = (list) => list[Math.floor(g.rng() * list.length)];
-  const wanted = far.filter((j) => (isBlocker(g.cells[j]) && g.goals[key(g.cells[j].kind)] > 0) || (g.goals['туман'] > 0 && g.fog.includes(j)));
+  const wanted = far.filter((j) => (isBlocker(g.cells[j]) && g.goals[goalOf(g.cells[j].kind)] > 0) || (g.goals['туман'] > 0 && g.fog.includes(j)));
   if (wanted.length) return pick(wanted);
   const blockers = far.filter((j) => isBlocker(g.cells[j]));
   return pick(blockers.length ? blockers : far);
@@ -177,13 +180,19 @@ function resolve(g, seeds, focus, spent = new Set()) {
         g.cells[i] = hp ? { ...g.cells[i], hp } : null; // новый объект: копии поля делят фишки
         continue;
       }
+      if (g.cells[i].kind === 'кувшинка') { // сплывает на соседнюю фишку, которую сейчас не снимают
+        const j = ALL.find((k) => near(i, k) && !hit.has(k) && isColor(g.cells[k]));
+        g.cells[j ?? i] = piece('кувшинка1');
+        if (j !== undefined) g.cells[i] = null;
+        continue;
+      }
       const woke = TWO_HITS[g.cells[i].kind];
       if (woke) {
         g.cells[i] = piece(woke);
         continue;
       }
       const kind = g.cells[i].kind;
-      count(g, kind === 'голем1' ? 'голем' : kind === 'колокол1' ? 'колокол' : kind);
+      count(g, goalOf(kind));
       g.cells[i] = null;
       if (g.fog.includes(i)) {
         g.fog = g.fog.filter((f) => f !== i);
@@ -308,6 +317,8 @@ function play(g, a, b) {
     frames.push(...resolve(g, [star, ...ALL.filter((j) => g.cells[j].kind === color)], [b, a], new Set([star])));
   } else frames.push(...resolve(g, [...new Set([a, b])].filter((i) => isSpecial(g.cells[i])), [b, a]));
   if (status(g) === 'play' && wander(g)) frames.push(frame(g, 'wander'));
+  const grew = status(g) === 'play' ? grow(g) : [];
+  if (grew.length) frames.push({ ...frame(g, 'grow'), struck: grew });
   const rang = status(g) === 'play' ? ring(g) : [];
   if (rang.length) frames.push({ ...frame(g, 'ring'), rang });
   const struck = status(g) === 'play' ? attack(g) : [];
@@ -330,6 +341,20 @@ function wander(g) {
     moved = true;
   }
   return moved;
+}
+
+// Корни: раз в GROW ходов случайный корень прорастает на соседнюю цветную фишку. Возвращает пары [откуда, куда].
+function grow(g) {
+  const roots = ALL.filter((k) => g.cells[k].kind === 'корень');
+  if (!roots.length) return [];
+  g.sprout = (g.sprout ?? GROW) - 1;
+  if (g.sprout > 0) return [];
+  g.sprout = GROW;
+  const pairs = roots.flatMap((i) => ALL.filter((j) => near(i, j) && isColor(g.cells[j])).map((j) => [i, j]));
+  if (!pairs.length) return [];
+  const [i, j] = pairs[Math.floor(g.rng() * pairs.length)];
+  g.cells[j] = piece('корень');
+  return [[i, j]];
 }
 
 // Колокола считают ходы; тот, у кого счёт дошёл до нуля, перемешивает цветные фишки своего столбца без готовых рядов.
@@ -388,11 +413,28 @@ function shuffle(g) {
   }
 }
 
+// Салют после победы: каждый оставшийся ход (не больше 10) – стрела на случайной фишке, она срабатывает с каскадами.
+// Собранное идёт в поручения деревни. Ходы сгорают: g.left хранит, сколько их было.
+function salute(g) {
+  g.left = g.moves;
+  const frames = [];
+  for (let n = Math.min(g.moves, 10); n > 0; n--) {
+    g.moves--;
+    const free = ALL.filter((j) => isColor(g.cells[j]));
+    if (!free.length) break;
+    const at = free[Math.floor(g.rng() * free.length)];
+    g.cells[at] = piece(g.rng() < 0.5 ? 'ракета-' : 'ракета|');
+    frames.push(frame(g, 'salute'), ...resolve(g, [at], []));
+  }
+  g.moves = 0;
+  return frames;
+}
+
 function status(g) {
   if (Object.values(g.goals).every((n) => n === 0)) return 'win';
   return g.moves > 0 ? 'play' : 'lose';
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, shuffle, status, ring, attack };
 }

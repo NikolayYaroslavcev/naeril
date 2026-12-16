@@ -4,11 +4,10 @@ const assert = require('node:assert');
 const g3 = require('./game.js');
 const st = require('./story.js');
 const fo = require('./forest.js');
-const hill = st.CHAPTERS[1].levels;
 const trailLevels = (t) => t.filter((x) => x.level).map((x) => x.level);
-const town = st.CHAPTERS[2].levels;
-const LEVELS = [...st.LEVELS, ...trailLevels(fo.TRAILS[0]), ...hill, ...trailLevels(fo.TRAILS[1]), ...town, ...trailLevels(fo.TRAILS[2])]; // 14–17 – лес, 18–30 – Ветряной Холм, 31–34 – перевал, 35–50 – Звонград, 51–54 – чаща
-const FIRST = [0, LEVELS.indexOf(hill[0]), LEVELS.indexOf(town[0])]; // номер первого уровня главы в LEVELS
+// Уровни по порядку игры: глава, её тропа, следующая глава… Номера – в НАЧНИ-ЗДЕСЬ.md, «Для Claude».
+const LEVELS = st.CHAPTERS.flatMap((c, i) => [...c.levels, ...(fo.TRAILS[i] ? trailLevels(fo.TRAILS[i]) : [])]);
+const FIRST = st.CHAPTERS.map((c) => LEVELS.indexOf(c.levels[0])); // номер первого уровня главы в LEVELS
 const chapterState = (n) => { const s = st.newState(); if (n) st.startChapter(s, n); return s; };
 
 function seeded(seed) {
@@ -55,7 +54,7 @@ if (process.argv[2] === 'balance') {
 }
 
 const board = (rows) => {
-  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', e: 'враг', '-': 'ракета-', '|': 'ракета|', б: 'бомба', S: 'светлячок', '*': 'кристалл' };
+  const key = { я: 'ягода', л: 'лист', к: 'капля', о: 'огонёк', г: 'гриб', x: 'терновник', g: 'голем', G: 'голем1', w: 'бродяга', d: 'находка', b: 'колокол', B: 'колокол1', e: 'враг', r: 'корень', l: 'кувшинка', L: 'кувшинка1', '-': 'ракета-', '|': 'ракета|', б: 'бомба', S: 'светлячок', '*': 'кристалл' };
   return rows.join('').split('').map((c) => g3.piece(key[c]));
 };
 // Фон без единого ряда: соседние фишки всегда разные.
@@ -188,6 +187,8 @@ test('цели уровней выполнимы: помех и тумана н�
     assert.equal((level.goals['бродяга'] || 0), map.split('w').length - 1, `бродяга ${n + 1}`);
     assert.equal((level.goals['находка'] || 0), map.split('d').length - 1, `находка ${n + 1}`);
     assert.equal((level.goals['колокол'] || 0), map.split('b').length - 1, `колокол ${n + 1}`);
+    assert.equal((level.goals['корень'] || 0), map.split('r').length - 1, `корень ${n + 1}`);
+    assert.equal((level.goals['кувшинка'] || 0), map.split('l').length - 1, `кувшинка ${n + 1}`);
     assert.equal((level.goals['враг'] || 0), (map.split('e').length - 1) * (level.enemy?.hp || 0), `враг ${n + 1}`);
     Object.keys(level.goals).filter((k) => g3.COLORS.includes(k)).forEach((k) => assert.ok(g3.COLORS.indexOf(k) < level.colors));
   });
@@ -234,7 +235,7 @@ test('поручения успевают выполниться за главу
     s.sparks = 99;
     while (!st.isFinished(s)) st.doQuest(s, st.openQuests(s)[0].id, 0);
     st.CHAPTERS[ch].errands.forEach((e) => assert.equal(st.claim(s, e.id), true, `${e.id}: ${s.got[e.key]}`));
-    assert.equal(st.claim(s, st.CHAPTERS[ch].errands[0].id), false);
+    if (st.CHAPTERS[ch].errands.length) assert.equal(st.claim(s, st.CHAPTERS[ch].errands[0].id), false); // в замке поручений нет
   }
 });
 
@@ -310,6 +311,31 @@ test('находка лопается от ряда вплотную, двига
   g3.play(g, 44, 51);
   assert.equal(g.goals['находка'], 0);
   assert.equal(g.cells.some((p) => p.kind === 'находка'), false);
+});
+
+test('кувшинка от первого ряда сплывает на соседнюю фишку, от второго уходит', () => {
+  const first = make(put(put(plain(), 7, 'ккгlяол'), 6, 'оякогло'), { goals: { кувшинка: 1 } });
+  g3.play(first, 44, 51);
+  assert.equal(first.goals['кувшинка'], 1);
+  assert.equal(first.cells.filter((p) => p.kind === 'кувшинка1').length, 1);
+  assert.equal(first.cells.some((p) => p.kind === 'кувшинка'), false);
+  const second = make(put(put(plain(), 7, 'ккгLяол'), 6, 'оякогло'), { goals: { кувшинка: 1 } });
+  g3.play(second, 44, 51);
+  assert.equal(second.goals['кувшинка'], 0);
+  assert.equal(second.cells.some((p) => p.kind.startsWith('кувшинка')), false);
+});
+
+test('корень снимается одним рядом, а раз в GROW ходов прорастает на соседнюю фишку', () => {
+  const g = make(put(plain(), 0, 'rкогялк'), { goals: { корень: 1 } });
+  g.cells[0] = g3.piece('корень');
+  for (let k = 1; k < g3.GROW; k++) assert.deepEqual(g3.grow(g), []);
+  const [[from, to]] = g3.grow(g);
+  assert.equal(from, 0);
+  assert.ok([1, 7].includes(to));
+  assert.equal(g.cells.filter((p) => p.kind === 'корень').length, 2);
+  const cut = make(put(put(plain(), 7, 'ккгrяол'), 6, 'оякогло'), { goals: { корень: 1 } });
+  g3.play(cut, 44, 51);
+  assert.equal(cut.goals['корень'], 0);
 });
 
 test('колокол: первый ряд успокаивает, второй снимает', () => {
@@ -478,4 +504,29 @@ test('у клеток поля нет scale/rotate в CSS: они сдвигаю
   const rules = [...css.matchAll(/^\s*(\.fog|\.p|#board > \*)\s*\{([^}]*)\}/gm)];
   assert.ok(rules.length >= 2);
   for (const [, sel, body] of rules) assert.ok(!/(^|;)\s*(scale|rotate)\s*:/.test(body), `${sel}: ${body}`);
+});
+
+test('салют: после победы оставшиеся ходы (не больше 10) становятся стрелами, поле остаётся полным, собранное идёт в поручения', () => {
+  let n = 7;
+  const g = g3.createGame({ moves: 14, colors: 4, goals: { лист: 1 } }, () => (n = (n * 16807) % 2147483647) / 2147483647);
+  g.goals['лист'] = 0;
+  const before = Object.values(g.got).reduce((a, b) => a + b, 0);
+  const frames = g3.salute(g);
+  assert.equal(g.left, 14);
+  assert.equal(g.moves, 0);
+  assert.equal(frames.filter((f) => f.type === 'salute').length, 10);
+  assert.ok(g.cells.every(Boolean));
+  assert.ok(Object.values(g.got).reduce((a, b) => a + b, 0) >= before + 10 * 7);
+  assert.equal(g3.status(g), 'win');
+});
+
+test('письма помнят выбор игрока: у каждого варианта своё письмо, без выбора – общее', () => {
+  const bk = require('./book.js');
+  for (const l of bk.LETTERS.filter((x) => x.by)) {
+    const q = st.CHAPTERS[l.ch].quests.find((x) => x.id === l.on);
+    assert.ok(q, l.on);
+    assert.equal(l.by.length, q.options.length, l.on);
+    l.by.forEach((t, i) => assert.equal(bk.letterText({ done: { [l.on]: i } }, l), t));
+    assert.equal(bk.letterText({ done: {} }, l), l.text);
+  }
 });

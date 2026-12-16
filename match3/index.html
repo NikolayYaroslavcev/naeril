@@ -161,6 +161,12 @@
   .options.cards button { min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 19px/1.2 Alice, Georgia, serif; transition: transform .2s; }
   .options.cards button + button { background-image: url(img/card_hope.webp); }
   .options.cards button[aria-pressed=true] { transform: translateY(-6px); filter: drop-shadow(0 0 10px #f0b54a); }
+  /* Экран выбора: просьба видна целиком (на 360×640 её не было видно, на 390×844 обрезалась), сцена и карточки ужимаются */
+  #village:has(#panel .options) #places { height: min(calc((var(--wide) - 24px) * .75), 34dvh); }
+  #panel:has(.options) #talk { flex: 0 0 auto; }
+  #panel:has(.options) .options { flex: 1 1 0; min-height: 60px; }
+  #panel:has(.options) .options.cards button { min-height: 0; padding: 4% 10%; }
+  @media (max-height: 760px) { #panel:has(.options) .drag-hint { display: none; } #panel:has(.options) h2 { font-size: 26px; } .options.cards .thumb { display: none; } }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
   #panel > .row button { white-space: nowrap; padding: 3px 4px; } /* Задания, Мох, Книга в один ряд: подпись не уходит под значок */
@@ -224,6 +230,10 @@
     animation: mote var(--t) ease-in-out var(--d) infinite; }
   @keyframes mote { 15%, 85% { opacity: .85; } 50% { opacity: .35; translate: var(--dx) var(--dy); } to { translate: calc(var(--dx) * -.4) calc(var(--dy) * 1.6); opacity: 0; } }
   #board { box-shadow: inset 0 0 calc(var(--cell) * .9 * var(--glow, 0)) rgb(243 207 114 / calc(.6 * var(--glow, 0))); transition: box-shadow .9s ease-out; }
+  /* Два бонуса рядом: их можно поменять местами и сработать вместе – подсвечиваем, иначе пару не замечают */
+  .p.pair .face { animation: pair 1.3s ease-in-out infinite; }
+  @keyframes pair { 50% { filter: drop-shadow(0 0 calc(var(--cell) * .16) #ffe9a0) brightness(1.2); } }
+  @media (prefers-reduced-motion: reduce) { .p.pair .face { animation: none; filter: drop-shadow(0 0 calc(var(--cell) * .12) #ffe9a0); } }
   .p.hint .face { animation: hint .7s ease-in-out 3; }
   #team { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
   #team[hidden] { display: none; }
@@ -352,6 +362,8 @@
 <script src="game.js"></script>
 <script src="hill.js"></script>
 <script src="town.js"></script>
+<script src="marsh.js"></script>
+<script src="castle.js"></script>
 <script src="story.js"></script>
 <script src="forest.js"></script>
 <script src="moss.js"></script>
@@ -601,15 +613,18 @@ addEventListener('error', (e) => {
   const m = el.getAttribute?.(attr)?.match(/img\/([^/]+?)(_tall)?\.webp$/);
   if (m && STANDIN[m[1]]) el.setAttribute(attr, `img/${STANDIN[m[1]]}${m[2] || ''}.webp`);
 }, true);
-const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'vedan', 'vedan_sad', 'vedan_laugh', 'vedan_write', 'daren']);
+const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'vedan', 'vedan_sad', 'vedan_laugh', 'vedan_write', 'daren', 'taven', 'oda', 'kaira', 'olh', 'yorven1', 'yorven2', 'skarn_cast']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'shanti',
-  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren' };
+  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren',
+  Тавен: 'taven', Ода: 'oda', Кайра: 'kaira', Плотник: 'olh', Ольх: 'olh', Орк: 'orc', 'Вождь орков': 'chief',
+  Носильщик: 'carrier', Смотритель: 'keeper', Тролль: 'troll',
+  Скарн: 'skarn', 'Шаман орды': 'shaman', Собиратель: 'yorven1', Йорвен: 'yorven2', Тень: 'skarn_cast' };
 // В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
 const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка' }; // Дарен не горожанин: имя вышито на сумке
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
 const VEDAN = { грусть: 'vedan_sad', смех: 'vedan_laugh', запись: 'vedan_write' }; // лист 47
-const SHANTI = { грусть: 'shanti_sad', смех: 'shanti_joy', сон: 'shanti_sleep' }; // лист 62, капля-кот
+const SHANTI = { грусть: 'shanti_sad', смех: 'shanti_joy', сон: 'shanti_sleep', превращение: 'shanti_turn', кот: 'shanti_cat' }; // лист 62, капля-кот; 131 – снова кот
 
 // Деревня.
 function drawVillage(place, look = s.done) {
@@ -697,7 +712,7 @@ function bookScreen(tab = 'mail', said = '') {
     : mailWaiting(s, fin).length ? 'Следующее письмо придёт завтра.' : 'Письма приходят из деревень, где всё построено.';
   const body = {
     mail: (mailCan(s, day, fin) ? `<button id="open">${(s.chapter || 0) >= 3 ? 'Дарен принёс письмо' : 'Голубь принёс письмо'}</button>` : `<p class="dim">${said || status}</p>`)
-      + book(s).read.slice().reverse().map((i) => card(LETTERS[i].from, LETTERS[i].text)).join(''),
+      + book(s).read.slice().reverse().map((i) => card(LETTERS[i].from, letterText(s, LETTERS[i]))).join(''),
     fyr: fyr.map((f) => card(f.word, f.text)).join('') + (fyr.length < FYR.length ? `<p class="dim">Ещё ${FYR.length - fyr.length}: Ведан записывает дальше.</p>` : ''),
     beasts: beasts.length ? beasts.map((x) => card(x.name, x.text, x.pic)).join('') : '<p class="dim">Здесь будут те, кого встретим на тропах.</p>',
   }[tab];
@@ -1077,11 +1092,14 @@ function finale() {
     save();
     return talk(currentPlace(s));
   }
-  $('panel').innerHTML = `${tale()}
-    ${TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].leave}</button>` : ''}<button id="stay" class="plain">Остаться в деревне</button>`;
+  // Последняя глава: тропы дальше нет, игра не кончается (тень ушла за горы, docs/после-игры.md), остаются деревни, Мох и Книга.
+  const last = !TRAILS[CHAPTER];
+  $('panel').innerHTML = `${tale('', last ? 'Конец первой книги' : '')}
+    ${last ? '<button id="world">Карта края</button>' : `<button id="forest">${TRAILS[CHAPTER].leave}</button>`}<button id="stay" class="plain">${last ? 'Остаться в замке' : 'Остаться в деревне'}</button>`;
   $('text').textContent = VILLAGE.finale;
   log(`дошёл до финала главы ${CHAPTER + 1}`);
-  if (TRAILS[CHAPTER]) $('forest').onclick = goForest;
+  if (last) $('world').onclick = () => { s.ended = true; save(); worldScreen(); };
+  else $('forest').onclick = goForest;
   $('stay').onclick = () => { s.ended = true; save(); showVillage(); };
 }
 
@@ -1185,8 +1203,8 @@ function showForest() {
   $('places').innerHTML = `<div>${map ? drawTrail(s.trail, from) : cg ? `<img class="cg" data-cg="${cg}" src="img/${cg}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'">`
     : guest ? drawMeeting(guest, trail.meet) : drawMeeting(stop.sleeper, stop.back, 150)}</div>`;
   if (map) {
-    const top = (i) => STOPS[of][i][1] / 1100 * $('places').scrollHeight - $('places').clientHeight * 0.6;
-    if (from === null) $('places').scrollTop = top(s.trail);
+    const top = (i) => STOPS[of][i][1] / MAP_H[of] * $('places').scrollHeight - $('places').clientHeight * 0.6;
+    if (from === null) { $('places').scrollTop = top(s.trail); requestAnimationFrame(() => { $('places').scrollTop = top(s.trail); }); } // ещё раз, когда пергамент под картой уменьшит окно
     else {
       $('places').scrollTop = top(from);
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1234,7 +1252,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', корень: 'root0', кувшинка: 'lily0', кувшинка1: 'lily1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -1283,12 +1301,18 @@ function tip(text, who = 'Наэриль') {
 }
 
 // Каждое волшебство объясняется один раз за игру, как только появилось на поле; два сразу – совет про пары.
+// Бонусы, у которых рядом другой бонус: подсветка .pair (их можно поменять местами и сработать вместе).
+const pairsOn = () => g.cells.map((p, i) => i).filter((i) => isSpecial(g.cells[i]) && g.cells.some((q, j) => isSpecial(q) && near(i, j)));
+function markPairs() {
+  document.querySelectorAll('.p.pair').forEach((el) => el.classList.remove('pair'));
+  pairsOn().forEach((i) => elements.get(g.cells[i].id)?.classList.add('pair'));
+}
+
 function explain() {
   s.seen = s.seen || {};
   if (g.moves < 3) return; // в последние ходы объяснение не успеет пригодиться, покажем на следующем уровне
-  const magic = g.cells.filter((p) => BONUSES.includes(p.kind)).length;
   for (const key of ['ракета', 'бомба', 'светлячок', 'кристалл', 'пара']) {
-    if (s.seen[key] || (key === 'пара' ? magic < 2 : !g.cells.some((p) => p.kind.startsWith(key)))) continue;
+    if (s.seen[key] || (key === 'пара' ? !pairsOn().length : !g.cells.some((p) => p.kind.startsWith(key)))) continue;
     s.seen[key] = true;
     tip(TIPS[key]);
     return;
@@ -1322,7 +1346,7 @@ function paint(f) {
     const isNew = !el;
     if (isNew) {
       el = document.createElement('div');
-      el.className = f.type === 'clear' ? 'p born' : 'p';
+      el.className = f.type === 'clear' || f.type === 'salute' ? 'p born' : 'p';
       el.innerHTML = face(p.kind);
       el.dataset.kind = p.kind;
       el.style.transform = at(i, f.type === 'fall' ? added[i % COLS] : 0);
@@ -1457,7 +1481,7 @@ function say(text) {
 }
 
 // Нарисованный эффект на клетке i: size – в клетках, вспыхивает и тает.
-const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring', враг: 'dust' };
+const PUFFS = { ягода: 'spark', огонёк: 'spark', лист: 'leaves', капля: 'splash', гриб: 'pollen', терновник: 'thorns', голем: 'dust', голем1: 'dust', бродяга: 'steps', находка: 'splash', колокол: 'ring', колокол1: 'ring', корень: 'leaves', кувшинка: 'splash', кувшинка1: 'splash', враг: 'dust' };
 function puff(name, i, size = 1.4, ms = 420, cls = '') {
   if (calm()) return;
   const el = document.createElement('img');
@@ -1517,7 +1541,7 @@ async function move(a, b, ready = null) {
   if (busy) return;
   select(null);
   clearTimeout(hintTimer); hintPaw?.cancel();
-  document.querySelectorAll('.hint').forEach((el) => el.classList.remove('hint'));
+  document.querySelectorAll('.hint, .p.pair').forEach((el) => el.classList.remove('hint', 'pair'));
   const game = g;
   const frames = ready || play(game, a, b);
   busy = true;
@@ -1549,12 +1573,14 @@ async function move(a, b, ready = null) {
         });
         if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
       }
+      if (f.type === 'grow') f.struck.forEach(([, to]) => puff('leaves', to, 1.6, 480)); // корень пророс
       if (f.type === 'combo') { // два волшебства вместе: пауза, вспышка, слово
         sounds.boom();
         shake(0.9);
         puff('combo', f.at, 6.5, 700, 'bright');
         say(f.kinds.includes('кристалл') ? 'Звездопад!' : 'Вместе!');
       }
+      if (f.type === 'salute') { sounds.swap(); chain = 0; }
       if (f.type === 'clear') {
         if (f.cells.filter((p) => !p).length >= 7) sounds.boom();
         sounds.match(chain++);
@@ -1563,7 +1589,7 @@ async function move(a, b, ready = null) {
         if (chain === 5) say('Чудесно!');
         if (chain === 7) say('Волшебно!');
       }
-      await wait(f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : f.type === 'combo' ? 320 : 150);
+      await wait(f.type === 'clear' ? 120 + impact : f.type === 'fall' ? Math.max(falling, 90) + 20 : f.type === 'ring' || f.type === 'attack' ? 450 : f.type === 'combo' || f.type === 'grow' ? 320 : 150);
       impact = 0;
     }
     game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
@@ -1572,9 +1598,14 @@ async function move(a, b, ready = null) {
   if (g !== game) return;
   busy = false;
   team();
+  if (status(game) === 'play') markPairs();
   if (frames && status(game) === 'play') explain();
-  if (status(game) === 'play') remind();
-  else finish();
+  if (status(game) === 'play') return remind();
+  if (status(game) === 'win' && game.moves > 0 && game.left === undefined) { // салют: оставшиеся ходы взлетают стрелами
+    say(`Салют! Ходов осталось: ${game.moves}`);
+    return move(null, null, salute(game));
+  }
+  finish();
 }
 
 async function bounce(a, b) {
@@ -1669,7 +1700,7 @@ function finish() {
     finishLevel(s, won, g.got);
     if (won) { delete s.mossGift; delete s.mailGift; } // подарки Моха и письма потрачены
   }
-  log(won ? `${name}: пройден, осталось ходов ${g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
+  log(won ? `${name}: пройден, осталось ходов ${g.left ?? g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won

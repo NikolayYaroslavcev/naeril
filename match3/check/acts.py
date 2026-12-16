@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1]; errors = []; bad = []
 PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
-CASES = [(0, 'lights', 'taps'), (0, 'tree', 'hold'), (1, 'oven', 'hold'), (2, 'forge', 'hold'), (2, 'lanterns', 'taps'), (2, 'tower', 'drag')]
+CASES = [(0, 'lights', 'taps'), (0, 'tree', 'hold'), (1, 'oven', 'hold'), (2, 'forge', 'hold'), (2, 'lanterns', 'taps'), (2, 'tower', 'drag'), (3, 'lilies', 'taps'), (3, 'hearth', 'hold')]
 center = lambda bb: (bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 844})

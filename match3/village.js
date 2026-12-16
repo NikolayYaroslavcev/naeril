@@ -86,6 +86,35 @@ function drawPlace(place, look, extra) {
       ${has('feast3') ? pic('bunting', 200, 120, 170) + pic('readlamp', 330, 280, 30) : ''}
       ${extra.includes('quills') ? pic('quills', 300, 290, 34) : ''}
       ${has('feast3') ? pic('pp_kids', 200, 298, 60) : ''}`,
+  ], [
+    // Глава 4, Затон: причал (листы 79–80), дома на сваях (81–82), остров с ивой (83–84). Жители – лист 78.
+    () => `${extra.includes('floats') ? pic('flatboat', 150, 150, 70) : ''}
+      ${has('nets') ? pic('net' + look.nets, 52, 206, 84) : ''}
+      ${has('lilies') ? [[300, 182, 40], [250, 164, 30], [346, 156, 28]].map(([x, y, w]) => pic('wlight' + look.lilies, x, y, w)).join('') : ''}
+      ${has('pier') ? pic('pdeck' + look.pier, 200, 298, 180) : ''}
+      ${has('notch') ? pic('notchpost', 352, 268, 40) : ''}
+      ${extra.includes('catch') ? pic('fishbasket', 270, 296, 50) : ''}
+      ${has('home') ? '' : pic('taven', 98, 298, 34)}`,
+
+    () => `${has('reeds') ? pic('sroof' + look.reeds, 95, 120, 96) : ''}
+      ${has('stitch') ? pic('embroid' + look.stitch, 122, 166, 34) : ''}
+      ${has('hearth') ? pic('hearth' + look.hearth, 250, 228, 70) : ''}
+      ${one('palisade', [pic('fence0', 345, 262, 90), pic('fence1', 345, 262, 80), pic('bellpost', 350, 262, 46)])}
+      ${pic('oda', 205, 252, 28)}
+      ${pic('olh', 300, 264, 30)}`,
+
+    () => `${one('willow', [pic('wprop', 150, 215, 50), pic('wring', 205, 222, 90), pic('wlilies', 260, 215, 60)])}
+      ${has('ferry') ? pic('wboat' + look.ferry, 300, 262, 100) : ''}
+      ${one('kin', [pic('wdrawing', 90, 290, 60), pic('wnotches', 90, 290, 64), pic('wwreath', 90, 290, 52)])}
+      ${pic('kaira', 175, 298, 34)}`,
+  ], [
+    // Глава 5, замок: залы 96–100. После выбора спутника в окне залы проступает деревня («живые окна», рама – лист 128).
+    () => `${has('olhletter') ? win('bridge', 290, 176, 46) + pic('vedan_write', 112, 292, 46) : ''}`,
+    () => `${has('letters') ? win('mills', 104, 206, 60) : ''}`,
+    () => `${has('castlebell') ? win('market', 200, 168, 46) : ''}`,
+    () => `${has('rattle') ? win('pier', 200, 196, 40) : ''}`,
+    () => `${has('yorven') ? pic('yorven2', 186, 272, 50) + pic('skarn_fallen', 318, 292, 86) + pic('shanti_cat', 104, 296, 40)
+      : pic('yorven0', 186, 266, 50) + (has('ascend') ? pic('skarn_stand', 312, 290, 52) : '')}`,
   ]][CHAPTER][place]();
   // Над местом есть полоса неба (фон *_tall, 400×400). Рамка 4:3 срезает её по низу, на вытянутых экранах рамка квадратная и небо видно.
   // Обычный фон лежит поверх с мягким верхним краем: если высокий нарисован чуть иначе, стыка не видно, а предметы стоят как раньше.
@@ -95,17 +124,25 @@ function drawPlace(place, look, extra) {
     <image href="img/${back}_tall.webp" y="-100" width="400" height="400"/><image href="img/${back}.webp" width="400" height="300" mask="url(#soft)"/>${art}</svg>`;
 }
 
+// Окно с видом на деревню: фон места внутри прозрачной рамы window (600×999), x – середина, y – низ.
+function win(back, x, y, w) {
+  const h = (w * 999) / 600, left = x - w / 2, top = y - h;
+  return `<image href="img/${back}.webp" x="${left + w * 0.15}" y="${top + h * 0.1}" width="${w * 0.7}" height="${h * 0.76}" preserveAspectRatio="xMidYMid slice"/>${pic('window', x, y, w)}`;
+}
+
 // Карта тропы: очищенные камни светятся, Мох сидит на текущей остановке.
 const STOPS = [
   [[410, 972], [515, 866], [255, 752], [560, 616], [296, 502], [584, 382], [264, 292], [462, 240]],
   [[413, 997], [289, 798], [344, 674], [509, 550], [440, 481], [481, 330], [385, 261], [413, 206]],
   [[302, 1018], [412, 944], [582, 903], [275, 807], [266, 559], [587, 610], [596, 330], [247, 170], [431, 105]], // map3: точки у камней, костра, пня и доспеха
+  [[131, 1272], [426, 1189], [378, 914], [522, 564], [337, 385], [151, 323], [557, 192]], // map4: камень, носильщики, гать, хутор, два камня, ворота
 ];
-const MAPS = ['map', 'map2', 'map3'];
+const MAPS = ['map', 'map2', 'map3', 'map4'];
+const MAP_H = [1100, 1100, 1100, 1466]; // высота карты при ширине 825: map4 нарисована 9:16 и не обрезается
 // Где стоит Мох на остановке i: у камня чуть сбоку, на встрече – на метке.
 function mohAt(i) {
   const [x, y] = STOPS[s.trailOf || 0][i];
-  const k = 0.55 + y / 2000;
+  const k = 0.55 + Math.min(y, 1100) / 2000;
   return [x + (path(s)[i].level ? (i ? 70 : -70) * k : 0), y + 24 * k, k];
 }
 
@@ -113,7 +150,7 @@ function mohAt(i) {
 function drawTrail(now, from = null) {
   const trail = path(s), stops = STOPS[s.trailOf || 0];
   const points = stops.map(([x, y], i) => {
-    const k = 0.55 + y / 2000;
+    const k = 0.55 + Math.min(y, 1100) / 2000;
     const here = i === now ? `<circle class="here" cx="${x}" cy="${y - (trail[i].level ? 10 : 0) * k}" r="${(trail[i].level ? 60 : 34) * k}"/>` : ''; // куда идти сейчас
     if (trail[i].level) return `${here}${i < now ? `<circle cx="${x}" cy="${y - 25 * k}" r="${62 * k}" fill="#ffd98a" opacity=".6"/>` : ''}${pic(i < now ? 'ward1' : 'ward0', x, y + 18 * k, (i < now ? 70 : 84) * k)}`;
     if (!trail[i].choices && !trail[i].rest) return '';
@@ -121,7 +158,8 @@ function drawTrail(now, from = null) {
   }).join('');
   const [x, y, k] = mohAt(now);
   const [x0, y0] = from === null ? [x, y] : mohAt(from);
-  return `<svg viewBox="0 0 825 1100" role="img" aria-label="Карта: ${trail.name}"><image href="img/${MAPS[s.trailOf || 0]}.webp" width="825" height="1100"/>${points}<g class="walker" style="transform:translate(${x0 - x}px,${y0 - y}px)">${pic('moh', x, y, 96 * k)}</g></svg>`;
+  const h = MAP_H[s.trailOf || 0];
+  return `<svg viewBox="0 0 825 ${h}" role="img" aria-label="Карта: ${trail.name}"><image href="img/${MAPS[s.trailOf || 0]}.webp" width="825" height="${h}"/>${points}<g class="walker" style="transform:translate(${x0 - x}px,${y0 - y}px)">${pic('moh', x, y, 96 * k)}</g></svg>`;
 }
 
 // Встреча крупным планом.
