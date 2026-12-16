@@ -606,7 +606,7 @@ const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${F
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'shanti',
   Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren' };
 // В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
-const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка', Дарен: 'Почтальон' };
+const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка' }; // Дарен не горожанин: имя вышито на сумке
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
 const VEDAN = { грусть: 'vedan_sad', смех: 'vedan_laugh', запись: 'vedan_write' }; // лист 47
 const SHANTI = { грусть: 'shanti_sad', смех: 'shanti_joy', сон: 'shanti_sleep' }; // лист 62, капля-кот

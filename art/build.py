@@ -131,6 +131,27 @@ ITEMS["71"] = {name: box + (0,) for name, box in zip("cast_naeril cast_vedan cas
                [(12, 134, 290, 546), (290, 134, 470, 546), (470, 134, 690, 546), (690, 134, 975, 546), (975, 134, 1190, 546)])}
 ITEMS["68"] = {name: box + (0,) for name, box in zip("skarn_stand skarn_cast skarn_attack skarn_fallen".split(),
                [(46, 147, 279, 607), (279, 49, 587, 617), (580, 135, 920, 620), (915, 250, 1181, 620)])}
+# Главы 4–5 и эпилог (нарисованы 16.12.2026, код глав ещё не написан). Имена кадров – как в docs/глава4.md, тропа4.md, глава5.md.
+BACKS.update({"79": "pier", "81": "stilts", "83": "willow", "90": "map4", "96": "hall0", "97": "hall1", "98": "hall2", "99": "hall3", "100": "hall4",
+              "85": "cg_notch", "86": "cg_letter", "87": "cg_raid", "89": "cg_castle", "92": "cg_mercy", "93": "cg_troll", "94": "cg_gate",
+              "95": "cg_allies", "66": "cg_wind", "102": "cg_leave", "103": "cg_tower", "104": "cg_song", "105": "cg_shadow",
+              "106": "cg_spring", "107": "cg_lights", "108": "cg_years", "109": "cg_valley"})
+def grid_items(names, boxes, width):
+    return {n: b + (width,) for n, b in zip(names.split(), boxes)}
+ITEMS["78"] = grid_items("taven oda kaira olh", [(41, 51, 291, 665), (341, 89, 559, 657), (642, 308, 859, 656), (912, 52, 1160, 665)], 0)
+ITEMS["80"] = grid_items("pdeck0 pdeck1 pdeck2 net0 net1 net2 wlight0 wlight1 wlight2 notchpost flatboat fishbasket",
+    [(35, 33, 365, 226), (432, 34, 768, 225), (834, 33, 1166, 225), (70, 220, 330, 458), (472, 221, 730, 455), (872, 221, 1129, 455),
+     (45, 469, 354, 655), (446, 466, 754, 656), (861, 476, 1139, 649), (96, 674, 283, 888), (415, 683, 775, 883), (873, 679, 1116, 881)], 300)
+ITEMS["82"] = grid_items("sroof0 sroof1 sroof2 hearth0 hearth1 hearth2 embroid0 embroid1 embroid2 fence0 fence1 bellpost",
+    [(138, 35, 437, 213), (455, 30, 745, 214), (760, 40, 1050, 208), (176, 264, 406, 430), (471, 273, 728, 424), (814, 234, 1001, 446),
+     (156, 467, 424, 657), (472, 464, 728, 656), (780, 471, 1052, 662), (164, 683, 415, 879), (466, 678, 735, 881), (839, 672, 975, 886)], 300)
+ITEMS["84"] = grid_items("wboat0 wboat1 wboat2 wprop wring wlilies wdrawing wnotches wwreath",
+    [(31, 45, 368, 278), (431, 56, 770, 280), (829, 77, 1169, 271), (41, 341, 361, 574), (434, 354, 765, 563), (828, 334, 1169, 576),
+     (38, 632, 364, 867), (431, 637, 769, 862), (860, 621, 1140, 877)], 300)
+ITEMS["88"] = grid_items("root0 root1 root2 lily0 lily1 lily2",
+    [(36, 107, 363, 394), (414, 77, 783, 428), (827, 91, 1169, 400), (49, 576, 350, 769), (440, 545, 761, 787), (828, 532, 1172, 807)], 160)
+ITEMS["91"] = grid_items("carrier carrier_free keeper", [(49, 176, 348, 652), (453, 171, 742, 653), (825, 40, 1159, 665)], 0)
+ITEMS["101"] = grid_items("yorven0 yorven1 yorven2", [(61, 64, 313, 665), (444, 61, 746, 666), (842, 58, 1147, 666)], 0)
 FX69 = "seal rings flame water thorns ash".split()  # лист 69 на чёрном, сетка 3×2: fx_seal, fx_rings, ...
 CROP = {"72": (0, 230, 1200, 1830)}  # карта чащи нарисована 9:16, карта тропы 3:4
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
