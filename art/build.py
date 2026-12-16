@@ -77,8 +77,24 @@ ITEMS["35"] = {name: box + (128,) for name, box in zip(
 ITEMS["36"] = {"frame": (142, 70, 1049, 1131, 800)}
 ITEMS["37"] = {"win": (34, 121, 585, 319, 520), "lose": (615, 135, 1165, 319, 520), "card_truth": (159, 383, 461, 821, 300), "card_hope": (739, 383, 1042, 821, 300)}
 ITEMS["46"] = {"ornament": (50, 16, 1150, 293, 900)}
-ITEMS["47"] = {name: box + (0,) for name, box in zip("veta_calm veta_write veta_laugh veta_sad".split(),
-               [(43, 61, 263, 663), (314, 65, 604, 652), (650, 64, 879, 662), (905, 65, 1165, 662)])}
+# Рамки 16.12.2026 найдены по промежуткам розового фона (лист 47 – Ведан вместо Веты).
+ITEMS["47"] = {name: box + (0,) for name, box in zip("vedan vedan_write vedan_laugh vedan_sad".split(),
+               [(52, 31, 295, 659), (336, 43, 609, 658), (636, 38, 863, 659), (887, 44, 1151, 660)])}
+ITEMS["65"] = {name: box + (0,) for name, box in zip("daren daren_lamp daren_letter daren_laugh".split(),
+               [(50, 111, 354, 655), (357, 13, 636, 655), (639, 114, 865, 655), (943, 123, 1144, 655)])}
+ITEMS["124"] = {name: box + (0,) for name, box in zip("moh_happy moh_sleep moh_find moh_scarf".split(),
+                [(27, 192, 316, 485), (330, 308, 602, 496), (622, 199, 933, 494), (958, 176, 1174, 503)])}
+# 61: капли с находками и колокол (bell_idle молчит, bell0 звенит, bell1 успокоен).
+ITEMS["61"] = {name: box + (160,) for name, box in zip("find find_button find_coin bell_idle bell0 bell1".split(),
+               [(121, 91, 316, 385), (502, 91, 698, 385), (884, 91, 1079, 385), (94, 518, 344, 811), (444, 502, 756, 821), (857, 518, 1106, 811)])}
+ITEMS["56"] = {name: box + (300,) for name, box in zip(
+    "stage0 stage1 stage2 strings0 strings1 strings2 oldman0 oldman1 oldman2 dancers minibell pinwheels".split(),
+    [(43, 21, 257, 208), (369, 6, 531, 222), (646, 9, 858, 220), (47, 240, 253, 438), (358, 241, 540, 438), (660, 246, 841, 439),
+     (72, 464, 232, 666), (373, 461, 531, 666), (671, 462, 832, 667), (46, 690, 253, 888), (364, 689, 536, 887), (656, 690, 854, 888)])}
+ITEMS["58"] = {name: box + (300,) for name, box in zip(
+    "shelf0 shelf1 shelf2 ink0 ink1 ink2 book0 book1 book2 quills readlamp cards".split(),
+    [(167, 15, 389, 220), (504, 16, 698, 221), (815, 23, 1028, 214), (210, 235, 351, 444), (539, 234, 681, 444), (858, 234, 1009, 443),
+     (161, 464, 386, 663), (471, 485, 729, 642), (795, 491, 1050, 638), (179, 689, 378, 890), (543, 680, 657, 893), (818, 700, 1027, 878)])}
 # Глава 3, Звонград: жители, площадь, литейный двор. Строки 3 и 4 листа 52 слиты свечением фонарей, поэтому заданы руками.
 ITEMS["50"] = {"gorn": (25, 51, 318, 657, 0), "tilda": (348, 74, 594, 656, 0), "nisa": (656, 155, 855, 656, 0), "yan": (972, 153, 1125, 656, 0)}
 ITEMS["52"] = {"tea0": (62, 33, 354, 310, 380), "tea1": (461, 44, 739, 310, 380), "tea2": (836, 37, 1147, 310, 380),
@@ -101,6 +117,7 @@ ITEMS["127"] = {name: (n % 4 * 300 + 6, n // 4 * 337 + 6, n % 4 * 300 + 294, n /
 # туман и вспышка остаются полупрозрачными, как эффекты листа 45.
 DARK = {"121": ("firefly", 200, 3.0), "122": ("prism", 200, 3.0), "123": ("fog_tile", 256, 1.0), "126": ("fx_combo", 256, 1.0)}
 BACKS["125"] = "world_map"
+CROP = {"72": (0, 230, 1200, 1830)}  # карта чащи нарисована 9:16, карта тропы 3:4
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
 
@@ -173,6 +190,9 @@ def build(path):
         box.paste(p, ((n - p.width) // 2, (n - p.height) // 2))
         box.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".webp"), quality=88, method=6)
     elif num in BACKS:
+        if num in CROP:  # лист выше нужного: вырезаем окно в координатах ширины 1200
+            k = im.width / 1200
+            im = im.crop(tuple(round(v * k) for v in CROP[num]))
         im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
     for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():
         k = im.width / 1200

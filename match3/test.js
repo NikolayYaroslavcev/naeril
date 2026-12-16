@@ -447,7 +447,7 @@ test('спутники: заряд от 12 фишек цвета, способн
   g.cells[30] = g3.piece('голем');
   g3.useSkill(g, 'Горн', 30);
   assert.equal(g.cells[30].kind, 'голем1'); // один слой
-  g3.useSkill(g, 'Росинка');
+  g3.useSkill(g, 'Шанти');
   assert.equal(g.cells.filter((p) => p.kind === 'бомба').length, 1);
   assert.equal(g.moves, 10);
 });

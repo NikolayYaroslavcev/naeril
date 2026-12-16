@@ -595,7 +595,7 @@ $('restart').onclick = () => {
 // Жители глав 2–3 нарисованы в полный рост, Наэриль и жители Брода по колено: у первых показываем верх фигуры в той же пропорции.
 // Заглушки: игра сразу просит окончательные картинки, а пока файла нет – подставляет похожую. Нарезал лист (art/build.py) – картинка встала сама.
 // Ключ – имя окончательной картинки, значение – чем её заменить; для фона места так же подменяется *_tall.
-const STANDIN = { vedan: 'i_book', vedan_sad: 'i_book', vedan_laugh: 'i_book', vedan_write: 'i_book', dolls: 'market', archive: 'foundry', meeting3: 'meeting', find: 'slime1', bell0: 'bell_old', bell1: 'bell_new' };
+const STANDIN = {}; // все картинки 16.12.2026 нарисованы; новые заглушки добавлять сюда
 addEventListener('error', (e) => {
   const el = e.target, attr = el.tagName === 'image' ? 'href' : 'src';
   const m = el.getAttribute?.(attr)?.match(/img\/([^/]+?)(_tall)?\.webp$/);
@@ -603,8 +603,8 @@ addEventListener('error', (e) => {
 }, true);
 const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
-const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
-  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker' }; // Дарен – портрета пока нет
+const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'slime1',
+  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren' };
 // В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
 const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка', Дарен: 'Почтальон' };
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
@@ -716,11 +716,12 @@ function bookScreen(tab = 'mail', said = '') {
 }
 
 // Мох-питомец (moss.js): погладить, забрать находку дня, перечитать воспоминания.
-function mossScreen(said) {
+function mossScreen(said, pose) {
   const day = mossDay();
   const memories = mossVisit(s, day);
   save();
-  const scarf = s.claimed.includes('scarf') ? 'moh-scarf' : 'moh';
+  const fresh0 = s.moss.read !== memories.length;
+  const scarf = pose || (s.claimed.includes('scarf') ? 'moh_scarf' : mossCanFind(s, day) ? 'moh_find' : fresh0 ? 'moh_happy' : 'moh_sleep');
   const gift = s.mossGift ? `Находка ждёт на уровне: ${MOSS_GIFT_TEXT[s.mossGift[0]]}.` : '';
   const fresh = s.moss.read !== memories.length; // новое воспоминание ещё не открывали
   $('panel').innerHTML = `<div id="talk"><div><div id="who">Мох</div><div id="text"></div></div>${picture(scarf)}</div>
@@ -737,12 +738,13 @@ function mossScreen(said) {
     log(ad ? 'Мох: находка за ролик' : 'Мох: находка дня');
     save();
     sounds.build();
-    mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Она ждёт на уровне.`);
+    mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Она ждёт на уровне.`, 'moh_find');
   };
   if ($('find')) $('find').onclick = () => found(false);
   if ($('adfind')) $('adfind').onclick = () => found(true); // в пробной версии ролика нет, нажатие пишется в отчёт
   $('pet').onclick = () => {
     const look = $('talk').querySelector('img');
+    if (look.src.includes('moh_sleep')) look.src = 'img/moh_happy.webp';
     look.classList.remove('land'); look.offsetWidth; look.classList.add('land');
     $('text').textContent = MOSS_PETS[Math.floor(Math.random() * MOSS_PETS.length)];
   };
@@ -1596,10 +1598,10 @@ function remind(delay = 8000) {
 // Спутники под полем (с тропы 3, docs/команда.md): портрет с кольцом заряда, полное кольцо – нажать.
 // Горн ждёт, пока игрок покажет помеху (aim), остальные срабатывают сразу. Ход не тратится.
 const teamOn = () => (s.inForest ? (s.trailOf || 0) >= 2 : CHAPTER >= 3);
-const MATE_FACE = { Ведан: 'vedan', Росинка: 'slime1', Горн: 'gorn', Дарен: 'lamp' }; // у Дарена пока фонарь, портрет – промпт 65
+const MATE_FACE = { Ведан: 'vedan', Шанти: 'slime1', Горн: 'gorn', Дарен: 'daren' };
 const MATE_SAYS = {
   Ведан: ['Записал лучший ход. Вот он.', 'Ещё пишу. Соберите листья.'],
-  Росинка: ['Нашла! Твоё?', 'Пусто пока. Капли нужны.'],
+  Шанти: ['Нашли! Твоё? Мр-р.', 'Пусто пока. Капли нужны.'],
   Горн: ['Покажи, что бить. Молот ждёт.', 'Молот остыл. Ягоды, как медь, разогреют.'],
   Дарен: ['Посвечу!', 'Фонарь гаснет. Огоньки нужны.'],
 };
