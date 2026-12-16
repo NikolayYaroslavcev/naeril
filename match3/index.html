@@ -256,7 +256,12 @@
   .p[data-ring]::after { content: attr(data-ring); position: absolute; right: 4%; bottom: 4%; min-width: 34%; border-radius: 9px; background: #2a1d12e0; color: #ffd98a; font: calc(var(--cell) * .26)/1.3 Alice, serif; text-align: center; pointer-events: none; }
   .p[data-ring="1"]::after { color: #fff3cf; background: #a8462ee8; }
   /* У врага число – ходы до броска колючек, со значком колючек; силы – делениями над головой. */
-  .p[data-kind="враг"][data-ring]::after { padding-left: calc(var(--cell) * .22); background: url(img/thorns.webp) 8% 50% / calc(var(--cell) * .2) no-repeat, #2a1d12e0; }
+  .p[data-kind="враг"][data-ring]::after { padding-left: calc(var(--cell) * .22); background: var(--act, url(img/thorns.webp)) 8% 50% / calc(var(--cell) * .2) no-repeat, #2a1d12e0; }
+  .p[data-act="два щита"] { --act: url(img/e_shield.webp); }
+  .p[data-act="кража"] { --act: url(img/e_sack.webp); }
+  .p[data-act="пепел"] { --act: url(img/e_ash.webp); }
+  .p[data-act="дубина"] { --act: url(img/fx_dust.webp); }
+  .toss { position: absolute; width: calc(var(--cell) * .7); translate: -50% -50%; z-index: 7; pointer-events: none; filter: drop-shadow(0 3px 4px #0009); }
   .p .hp { position: absolute; left: 12%; right: 12%; top: 0; display: flex; gap: 2px; z-index: 1; pointer-events: none; }
   .p .hp i { flex: 1; height: calc(var(--cell) * .09); border-radius: 2px; background: #e0604a; box-shadow: 0 0 0 1px #000a; }
   .p .hp i.off { background: #3a2a22; }
@@ -1419,6 +1424,7 @@ function startLevel() {
   tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.'));
   s.seen = s.seen || {};
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
+  for (const a of [].concat(enemy?.act || [])) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага – тоже один раз
   wanted = { ...g.goals };
   paint({ type: 'start', cells: g.cells, fog: g.fog, goals: g.goals, moves: g.moves });
   team();
@@ -1494,6 +1500,7 @@ function paint(f) {
     }
     el.dataset.i = i;
     if (p.ring) el.dataset.ring = p.ring; // ходов до звона
+    if (p.kind === 'враг') el.dataset.act = foeAct(p); // какой приём будет следующим (значок у счётчика)
     if (p.hp) { if (el.dataset.hp > p.hp) hurt(el, i); el.dataset.hp = p.hp; } // враг устоял после удара и вздрагивает
     if (p.kind === 'враг') { // свои силы над головой каждого врага: деления, снятые гаснут
       let bar = el.querySelector('.hp');
@@ -1635,6 +1642,27 @@ function puff(name, i, size = 1.4, ms = 420, cls = '') {
     .onfinish = () => el.remove();
 }
 
+// Приёмы врагов (game.js, foeAct): что делают и как помешать. Значок приёма – у счётчика ходов над врагом.
+const ACT_TIPS = {
+  кража: 'Гоблин ворует бонусы: когда счёт над ним дойдёт до нуля, утащит стрелу или сферу. Тратьте их раньше.',
+  'два щита': 'Вождь ставит по два щита из терновника. Снимайте их рядами вплотную, чтобы добраться до него.',
+  пепел: 'Шаман бросает пепел через всё поле: там вырастает терновник. Бейте шамана, пока пепла немного.',
+  дубина: 'Тролль бьёт дубиной: фишки в его ряду перемешиваются, рядом встаёт щит.',
+};
+
+// Значок приёма врага летит с клетки на клетку (мешок с бонусом к врагу, пепел от врага).
+function toss(src, from, to) {
+  if (calm()) return;
+  const el = document.createElement('img');
+  el.src = `img/${src}.webp`;
+  el.className = 'toss';
+  el.alt = '';
+  $('board').append(el);
+  const spot = (i) => ({ left: `calc(var(--cell) * ${(i % COLS) + 0.5})`, top: `calc(var(--cell) * ${Math.floor(i / COLS) + 0.5})` });
+  el.animate([{ ...spot(from), opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, offset: 0.2 }, { ...spot(to), opacity: 0.9, scale: 0.9 }], { duration: 420, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' })
+    .onfinish = () => el.remove();
+}
+
 // Луч стрелы через всю линию: вспыхивает тонким, раскрывается, гаснет.
 function beam(i, vertical) {
   if (calm()) return;
@@ -1709,12 +1737,16 @@ async function move(a, b, ready = null) {
       if (f.type === 'attack') {
         sounds.boom();
         shake(0.35);
-        f.struck.forEach(([from, to]) => {
-          puff('thorns', to, 1.8, 520);
+        f.struck.forEach(([from, to, act]) => {
+          if (act === 'кража') toss('e_sack', to, from); // мешок уносит бонус к врагу
+          else if (act === 'пепел') { toss('e_ash', from, to); setTimeout(() => puff('ash', to, 1.8, 520), 300); }
+          else if (act === 'дубина') { puff('dust', to, 3.2, 600); shake(0.5); }
+          else puff('thorns', to, 1.8, 520);
           const look = elements.get(f.cells[from].id).firstElementChild;
           look.classList.remove('strike'); look.offsetWidth; look.classList.add('strike');
         });
-        if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
+        if (f.struck.some(([, , a]) => a === 'кража')) tip('Моё! В мешок!', enemy.name);
+        else if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
       }
       if (f.type === 'grow') f.struck.forEach(([, to]) => puff('leaves', to, 1.6, 480)); // корень пророс
       if (f.type === 'combo') { // два волшебства вместе: пауза, вспышка, слово
@@ -1736,7 +1768,7 @@ async function move(a, b, ready = null) {
         * (game.left !== undefined ? 0.55 : 1)); // салют быстрее обычного хода
       impact = 0;
     }
-    game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; }); // счёт колоколов идёт и в ходы без звона
+    game.cells.forEach((p) => { if (p.ring) elements.get(p.id).dataset.ring = p.ring; if (p.kind === 'враг') elements.get(p.id).dataset.act = foeAct(p); }); // счёт колоколов идёт и в ходы без звона
   }
   $('board').style.setProperty('--glow', 0);
   if (g !== game) return;
@@ -2056,7 +2088,7 @@ function splash() {
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade bridge_tall tea_tall glade_tall map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest mills_tall bakery_tall nest_tall dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
-[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', 'fog_tile', 'paw', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute combo'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', 'fog_tile', 'paw', 'e_sack', 'e_ash', 'e_shield', ...'spark fog thorns dust ash beam ring pollen steps leaves splash halo salute combo'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>
 </body>
 </html>

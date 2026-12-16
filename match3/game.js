@@ -13,7 +13,8 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 // Корень (глава 4) снимается одним ударом, но раз в GROW ходов один из корней прорастает на соседнюю фишку.
 // Кувшинка (глава 4) от первого удара сплывает на соседнюю фишку и раскрывается (кувшинка1), второй удар её снимает.
 // Враг (уровень-бой, level.enemy = { hp, every }): ряд вплотную снимает 1 силу, стрела и сфера – 2; цель «враг» – сумма сил.
-// Раз в every ходов враг ставит терновник на соседнюю фишку (щит); счётчик хода – то же поле ring, что у колокола.
+// Раз в every ходов враг делает свой приём (act, по умолчанию щит – терновник на соседнюю фишку); счётчик хода – то же поле ring,
+// что у колокола. Приём виден заранее (значок у счётчика), поэтому ему можно помешать: потратить бонус до кражи, сбить врага раньше.
 const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг', 'корень', 'кувшинка', 'кувшинка1'];
 const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка' };
 const TWO_HITS = { голем: 'голем1', колокол: 'колокол1' }; // первый удар меняет вид, цель двигает второй
@@ -22,7 +23,12 @@ const GROW = 3;
 const goalOf = (k) => ({ голем1: 'голем', колокол1: 'колокол', кувшинка1: 'кувшинка' })[k] || k; // какую цель двигает помеха
 let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
-const foe = ({ hp, every }) => ({ id: nextId++, kind: 'враг', hp, every, ring: every });
+const foe = ({ hp, every, act }) => ({ id: nextId++, kind: 'враг', hp, max: hp, every, ring: every, act });
+// Приёмы врагов: щит – терновник рядом; два щита – два терновника рядом; кража – бонус с поля становится простой фишкой;
+// пепел – два терновника в разных местах поля; дубина – перемешивает цветные фишки своего ряда.
+// act – строка или список по стадиям: стадия выбирается по оставшейся силе (Скарн: шипы → кража → пепел).
+const ACTS = ['щит', 'два щита', 'кража', 'пепел', 'дубина'];
+const foeAct = (e) => { const a = [].concat(e.act || 'щит'); return a[Math.min(a.length - 1, Math.floor((1 - e.hp / (e.max || e.hp)) * a.length))]; };
 const isColor = (p) => !!p && COLORS.includes(p.kind);
 const BONUSES = ['ракета-', 'ракета|', 'бомба', 'светлячок', 'кристалл'];
 const isSpecial = (p) => !!p && BONUSES.includes(p.kind);
@@ -302,12 +308,12 @@ const dist = (a, b) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
 // Общий приём двух готовых спутников (одного перетаскивают на другого). Тратит оба заряда, ход не тратит.
 // Ключ – имена по алфавиту. null – приёму сейчас не на что сработать, заряды целы.
 const PAIRS = {
-  'Ведан+Горн': { name: 'Точный удар', who: 'Ведан', text: 'Я записал слабые места. Бей сюда, сюда и сюда.' },
-  'Ведан+Дарен': { name: 'Карта и фонарь', who: 'Дарен', text: 'По карте туман тут. Свечу!' },
-  'Ведан+Шанти': { name: 'Запись и капля', who: 'Шанти', text: 'Мы нашли звезду. Ведан говорит, она в книге была.' },
-  'Горн+Дарен': { name: 'Искры из горна', who: 'Горн', text: 'Металл и огонь. Держитесь.' },
-  'Горн+Шанти': { name: 'Капля с молотом', who: 'Шанти', text: 'Мы плоские! Зато искры.' },
-  'Дарен+Шанти': { name: 'Светлячки', who: 'Дарен', text: 'Шанти, подсвети. Вот они, родные.' },
+  'Ведан+Горн': { name: 'Точный удар', fx: 'aim', who: 'Ведан', text: 'Я записал слабые места. Бей сюда, сюда и сюда.' },
+  'Ведан+Дарен': { name: 'Карта и фонарь', fx: 'map', who: 'Дарен', text: 'По карте туман тут. Свечу!' },
+  'Ведан+Шанти': { name: 'Запись и капля', fx: 'star', who: 'Шанти', text: 'Мы нашли звезду. Ведан говорит, она в книге была.' },
+  'Горн+Дарен': { name: 'Искры из горна', fx: 'forge', who: 'Горн', text: 'Металл и огонь. Держитесь.' },
+  'Горн+Шанти': { name: 'Капля с молотом', fx: 'drop', who: 'Шанти', text: 'Мы плоские! Зато искры.' },
+  'Дарен+Шанти': { name: 'Светлячки', fx: 'fireflies', who: 'Дарен', text: 'Шанти, подсвети. Вот они, родные.' },
 };
 const pairKey = (a, b) => [a, b].sort().join('+');
 function pair(g, a, b) {
@@ -405,37 +411,68 @@ function ring(g) {
     const left = g.cells[i].ring - 1; // новый объект: копии поля (бот, кадры) делят фишки
     g.cells[i] = { ...g.cells[i], ring: left || RING };
     if (left > 0) continue;
-    const places = ALL.filter((k) => col(k) === col(i) && isColor(g.cells[k]));
-    const before = places.map((k) => g.cells[k]);
-    for (let attempt = 0; attempt < 30; attempt++) {
-      const pool = [...before];
-      for (let k = pool.length - 1; k > 0; k--) {
-        const n = Math.floor(g.rng() * (k + 1));
-        [pool[k], pool[n]] = [pool[n], pool[k]];
-      }
-      places.forEach((k, n) => { g.cells[k] = pool[n]; });
-      if (!findGroups(g.cells).length) break;
-      places.forEach((k, n) => { g.cells[k] = before[n]; });
-    }
+    stir(g, ALL.filter((k) => col(k) === col(i) && isColor(g.cells[k])));
     rang.push(i);
   }
   return rang;
 }
 
-// Враги считают ходы; у кого счёт дошёл до нуля, тот ставит терновник на соседнюю цветную фишку, а если их нет – на любую.
-// Возвращает пары [где враг, куда лёг терновник].
+// Перемешивает фишки на этих клетках так, чтобы не сложилось готовых рядов (иначе оставляет как было).
+function stir(g, places) {
+  const before = places.map((k) => g.cells[k]);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const pool = [...before];
+    for (let k = pool.length - 1; k > 0; k--) {
+      const n = Math.floor(g.rng() * (k + 1));
+      [pool[k], pool[n]] = [pool[n], pool[k]];
+    }
+    places.forEach((k, n) => { g.cells[k] = pool[n]; });
+    if (!findGroups(g.cells).length) return;
+    places.forEach((k, n) => { g.cells[k] = before[n]; });
+  }
+}
+
+// Враги считают ходы; у кого счёт дошёл до нуля, тот делает свой приём (foeAct).
+// Возвращает тройки [где враг, куда пришёлся приём, какой приём].
 function attack(g) {
   const struck = [];
+  const pick = (list) => list.splice(Math.floor(g.rng() * list.length), 1)[0];
+  const thorn = (i, j, act) => { g.cells[j] = piece('терновник'); struck.push([i, j, act]); };
   for (const i of ALL.filter((k) => g.cells[k].kind === 'враг')) {
     const left = g.cells[i].ring - 1;
     g.cells[i] = { ...g.cells[i], ring: left || g.cells[i].every };
     if (left > 0) continue;
-    const around = ALL.filter((j) => near(i, j) && isColor(g.cells[j]));
-    const places = around.length ? around : ALL.filter((j) => isColor(g.cells[j]));
-    if (!places.length) continue;
-    const j = places[Math.floor(g.rng() * places.length)];
-    g.cells[j] = piece('терновник');
-    struck.push([i, j]);
+    let act = foeAct(g.cells[i]);
+    const colors = ALL.filter((j) => isColor(g.cells[j]));
+    if (act === 'кража') {
+      const loot = ALL.filter((j) => isSpecial(g.cells[j]));
+      if (loot.length) { // бонус становится фишкой того цвета, что не сложит готового ряда
+        const j = pick(loot);
+        for (const c of [...g.colors].sort(() => g.rng() - 0.5)) { g.cells[j] = piece(c); if (!findGroups(g.cells).length) break; }
+        struck.push([i, j, act]);
+        continue;
+      }
+      act = 'щит'; // красть нечего – колется
+    }
+    if (act === 'дубина') {
+      const line = ALL.filter((k) => row(k) === row(i) && isColor(g.cells[k]));
+      if (line.length > 1) { stir(g, line); struck.push([i, i, act]); } // удар дубиной трясёт ряд, и рядом всё равно встаёт щит
+      act = 'щит';
+    }
+    if (act === 'пепел') { // подальше от себя: пепел летит через поле
+      const far = colors.filter((j) => !near(i, j));
+      for (let n = 0; n < 2; n++) {
+        const places = far.length ? far : colors.filter((j) => isColor(g.cells[j]));
+        if (places.length) thorn(i, pick(places), act);
+      }
+      continue;
+    }
+    const around = colors.filter((j) => near(i, j));
+    for (let n = act === 'два щита' ? 2 : 1; n > 0; n--) {
+      const places = around.length ? around : colors.filter((j) => isColor(g.cells[j]));
+      if (!places.length) break;
+      thorn(i, pick(places), act);
+    }
   }
   return struck;
 }
@@ -490,5 +527,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, PAIRS, pairKey, pair, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, ACTS, foeAct, grow, BONUSES, TEAM, CHARGE, PAIRS, pairKey, pair, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
 }

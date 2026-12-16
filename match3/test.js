@@ -391,6 +391,49 @@ test('враг раз в every ходов ставит терновник ряд
   assert.equal(g.cells[24].ring, 2);
 });
 
+// Приёмы врагов (16.12.2026): у каждого свой, Скарн меняет приём по стадиям.
+const actFoe = (rows, i, act, hp = 6) => { const g = make(rows); g.cells[i] = { ...g.cells[i], hp, max: hp, every: 1, ring: 1, act }; return g; };
+
+test('гоблин крадёт бонус с поля, а без бонусов ставит щит', () => {
+  const g = actFoe(put(plain(), 3, 'когeлк*'), 24, 'кража');
+  const [[from, to, act]] = g3.attack(g);
+  assert.deepEqual([from, to, act], [24, 27, 'кража']);
+  assert.ok(g3.COLORS.includes(g.cells[27].kind)); // сфера стала простой фишкой
+  const bare = actFoe(put(plain(), 3, 'когeлко'), 24, 'кража');
+  const [[, j, a2]] = g3.attack(bare);
+  assert.equal(a2, 'щит');
+  assert.equal(bare.cells[j].kind, 'терновник');
+});
+
+test('вождь ставит два щита рядом, шаман – два пепла подальше от себя', () => {
+  const g = actFoe(put(plain(), 3, 'когeлко'), 24, 'два щита');
+  const hits = g3.attack(g);
+  assert.equal(hits.length, 2);
+  assert.equal(new Set(hits.map(([, j]) => j)).size, 2);
+  hits.forEach(([, j]) => { assert.ok([17, 23, 25, 31].includes(j)); assert.equal(g.cells[j].kind, 'терновник'); });
+  const s = actFoe(put(plain(), 3, 'когeлко'), 24, 'пепел');
+  const ash = g3.attack(s);
+  assert.equal(ash.length, 2);
+  ash.forEach(([, j, a]) => { assert.equal(a, 'пепел'); assert.ok(![17, 23, 25, 31].includes(j)); assert.equal(s.cells[j].kind, 'терновник'); });
+});
+
+test('тролль дубиной перемешивает свой ряд без готовых рядов и ставит щит рядом', () => {
+  const g = actFoe(put(plain(), 3, 'когeлко'), 24, 'дубина');
+  const before = g.cells.slice(21, 28).map((p) => p.kind);
+  const [[, , act], [, j, shield]] = g3.attack(g);
+  assert.deepEqual([act, shield], ['дубина', 'щит']);
+  assert.ok([17, 23, 25, 31].includes(j));
+  const after = g.cells.slice(21, 28).map((p, k) => (21 + k === j ? before[k] : p.kind)); // щит в ряду заменил одну фишку
+  assert.equal(after.sort().join(), [...before].sort().join());
+  assert.equal(g3.findGroups(g.cells).length, 0);
+});
+
+test('Скарн по стадиям: шипы, потом кража, потом пепел', () => {
+  const skarn = (hp) => g3.foeAct({ hp, max: 16, act: ['щит', 'кража', 'пепел'] });
+  assert.deepEqual([skarn(16), skarn(11), skarn(10), skarn(6), skarn(5), skarn(1)], ['щит', 'щит', 'кража', 'кража', 'пепел', 'пепел']);
+  assert.equal(g3.foeAct({ hp: 3, max: 5 }), 'щит'); // без act – прежний щит
+});
+
 // Новые бонусы и комбинации (15.12.2026).
 const removed = (frames) => frames.find((f) => f.type === 'clear').cells.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0);
 const kindsAfter = (frames) => frames.find((f) => f.type === 'clear').cells.filter(Boolean).map((p) => p.kind);
