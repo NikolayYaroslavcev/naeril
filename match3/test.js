@@ -24,6 +24,15 @@ const left = (g) => Object.values(g.goals).reduce((a, b) => a + b, 0);
 // Внимательный игрок: видит ход, который сразу ближе всего к цели, но не знает, что упадёт сверху.
 // Та же функция подсказывает лучший ход в игре (способность Ведана).
 const careful = (g, rng) => g3.best(g, rng, () => seeded(1));
+// Со спутниками (с тропы 3): заряженного зовёт сразу. Горн бьёт помеху нужной цели или туман, Шанти и Дарен – как в игре без пальца.
+const skilled = (g, rng) => {
+  for (const { who } of g3.TEAM) {
+    if (who === 'Ведан' || g3.charge(g, who) < 1 || g3.status(g) !== 'play') continue;
+    const aim = who === 'Горн' ? g.cells.findIndex((p, i) => (g3.isBlocker(p) && p.kind !== 'враг' && g.goals[p.kind]) || (g.goals['туман'] && g.fog.includes(i))) : undefined;
+    g3.useSkill(g, who, aim === -1 ? undefined : aim);
+  }
+  return g3.status(g) === 'play' ? careful(g, rng) : [0, 0]; // способность могла закончить уровень
+};
 const random = (g, rng) => { const m = g3.allMoves(g); return m[Math.floor(rng() * m.length)]; };
 
 function runLevel(n, seed, bot) {
@@ -35,7 +44,8 @@ function runLevel(n, seed, bot) {
 
 if (process.argv[2] === 'balance') {
   const N = 100;
-  const only = process.argv.slice(3).map(Number);
+  const withSkills = process.argv.includes('skills'); // node test.js balance skills 51 52 – ещё столбец «со спутниками»
+  const only = process.argv.slice(3).filter((x) => x !== 'skills').map(Number);
   LEVELS.forEach((level, n) => {
     if (only.length && !only.includes(n + 1)) return;
     const rate = (bot) => {
@@ -48,7 +58,8 @@ if (process.argv[2] === 'balance') {
     };
     const [c, spare, short] = rate(careful);
     const [r, , rshort] = rate(random);
-    console.log(`${n + 1}\tходов ${level.moves}\tвнимательный ${c}% (остаток ${spare}${short && '; ' + short})\tслучайный ${r}%${rshort && ' (' + rshort + ')'}`);
+    const sk = withSkills ? `\tсо спутниками ${rate(skilled)[0]}%` : '';
+    console.log(`${n + 1}\tходов ${level.moves}\tвнимательный ${c}% (остаток ${spare}${short && '; ' + short})\tслучайный ${r}%${rshort && ' (' + rshort + ')'}${sk}`);
   });
   return;
 }

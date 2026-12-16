@@ -255,6 +255,8 @@
   #team .mate { width: 56px; height: 56px; min-height: 0; padding: 4px; border: 0; border-image: none; border-radius: 50%; box-shadow: none;
     background: conic-gradient(#ffd98a calc(var(--c, 0) * 360deg), #ffffff26 0); transition: transform .2s; }
   #team .mate img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: #1d2829; }
+  button small.hard { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #8c2f22; color: #ffe6d6; font-size: 12px; vertical-align: 2px; }
+  #level.hard #frame { filter: drop-shadow(0 0 10px #c8312a88); }
   #team .mate:not(.ready) img { filter: saturate(.5) brightness(.8); }
   /* Реакции спутников на поле (react()): радость – подпрыгнуть, удар врага – вздрогнуть. Двигается картинка, не кнопка. */
   #team .mate img.cheer { animation: cheer .6s cubic-bezier(.3, .7, .4, 1); }
@@ -820,7 +822,7 @@ function home() {
   // Подсказка в пергаменте: иначе на длинном экране между строкой и кнопками полэкрана пусто.
   $('panel').innerHTML = `<div id="talk" class="hint ${next ? 'ask' : ''}"><div><div id="who"></div><div id="text"></div></div>${face ? picture(face, who) : ''}</div>
     ${next ? `<button id="do">${next.title}${errand ? ': забрать' : ` ${spark}${next.cost}`}</button>` : ''}
-    ${more ? `<button id="go" class="${next ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
+    ${more ? `<button id="go" class="${next ? 'plain' : ''}">Уровень ${s.level + 1}${LEVELS[s.level].hard ? HARD : ''}</button>` : ''}
     ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}
     <div class="row"><button id="quests" class="plain"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready > 1 ? ` ${ready}` : ''}</button>
     <button id="moss" class="${mossCan(mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCan(mossDay()) ? ' ✦' : ''}</button>
@@ -1497,7 +1499,7 @@ function showForest() {
   if (s.queue.length) return talk();
   const back = '<button id="back" class="plain">Вернуться в деревню</button>';
   if (stop.level) {
-    $('panel').innerHTML = `${tale()}<button id="go">Уровень «${stop.title}»</button>${back}`;
+    $('panel').innerHTML = `${tale()}<button id="go">Уровень «${stop.title}»${stop.level.hard ? HARD : ''}</button>${back}`;
     $('text').textContent = s.gift ? GIFTS[s.gift] : 'Сторожевой камень погас и зарос. Пройдите уровень, и он снова засветится.';
     $('go').onclick = startLevel;
   } else if (stop.choices) {
@@ -1541,6 +1543,9 @@ let picked = null;
 let hintTimer = 0;
 let elements = new Map();
 
+// Трудные уровни (hard: true в данных главы): самые низкие победы у бота в главе. Пометка на кнопке и красный край поля –
+// проигрыш на таком не обидный, победа ярче (жанр, совет Gemini 16.12.2026).
+const HARD = ' <small class="hard">трудный</small>';
 const levelName = () => (shard ? 'осколок тумана' : s.inForest ? `${path(s).name.toLowerCase()}, «${path(s)[s.trail].title}»` : `${CHAPTER ? `${VILLAGE.name}, ` : ''}уровень ${s.level + 1}`);
 
 // Враг уровня-боя: { name, face, hp, every, says } в level.enemy; полоска сил – цель «враг» от начального запаса.
@@ -1570,7 +1575,10 @@ function startLevel() {
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
   const streakTip = !shard && streakGift(s) && `Серия побед: ${s.streak}. На поле ${{ 'ракета-': 'стрела', бомба: 'сфера', светлячок: 'светлячок' }[streakGift(s)[0]]}. Не проиграйте её.`;
+  const hard = !shard && (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).hard;
+  $('level').classList.toggle('hard', !!hard);
   if (shard) tip('Осколок тумана. Под ним чьё-то забытое имя.');
+  else if (hard && !(s.seen ||= {})['трудный' + levelName()]) { s.seen['трудный' + levelName()] = true; tip('Трудный уровень. Не жалейте подарков, бонусов и спутников: им самое время.'); }
   else tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.') || streakTip);
   s.seen = s.seen || {};
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
@@ -2128,7 +2136,7 @@ function finish() {
   if (won) react('cheer');
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${!shard && s.streak > 1 ? `Серия побед: ${s.streak}. ` : ''}${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>${$('level').classList.contains('hard') ? 'Трудный уровень пройден' : 'Уровень пройден'}</h2></div><p>${!shard && s.streak > 1 ? `Серия побед: ${s.streak}. ` : ''}${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
     : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? `<button id="extra">${ADS ? 'Посмотреть ролик: +5 ходов' : 'Мох поможет: +5 ходов'}</button>` : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${shard ? 'В книгу' : forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
