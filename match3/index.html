@@ -16,6 +16,8 @@
     --wide: min(100vw, 460px);
     --cell: min(calc((var(--wide) - 24px) / 7.9), 8.2dvh);
   }
+  /* Ниже 600 px с рядом спутников поле ужимается: иначе уровень прокручивался на ~23 px (360×520). */
+  @media (max-height: 600px) { :root:has(#team:not([hidden]):not(:empty)) { --cell: min(calc((var(--wide) - 24px) / 7.9), 7dvh); } }
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none; }
   body { font: 17px/1.45 Alice, Georgia, serif; -webkit-user-select: none; user-select: none; }
