@@ -59,27 +59,33 @@ function drawPlace(place, look, extra) {
       ${has('plates') ? pic('plate' + look.plates, 37, 176, 30) + pic('plate' + look.plates, 365, 176, 30) : ''}
       ${one('rope', ['', pic('rope1', 212, 216, 150)])}
       ${has('stall') ? pic('tea' + look.stall, 108, 288, 118) : ''}
-      ${extra.includes('tea') ? pic('basket', 300, 290, 50) : ''}`,
+      ${extra.includes('tea') ? pic('basket', 300, 290, 50) : ''}
+      ${has('stall') ? pic('pp_shroom', 176, 294, 34) : ''}
+      ${pic('pp_nisa', 330, 296, 30)}`,
 
     () => `${has('forge') ? pic('forge' + look.forge, 140, 200, 50) : ''}
       ${has('tower') ? pic('door' + look.tower, 256, 128, 18) : ''}
       ${has('tongue') ? pic('tongue' + look.tongue, 300, 214, 14) : ''}
       ${one('oldbell', [pic('bell_new', 342, 288, 62), pic('bell_old', 342, 288, 74)])}
-      ${extra.includes('copper') ? pic('ladle', 205, 290, 46) : ''}`,
+      ${extra.includes('copper') ? pic('ladle', 205, 290, 46) : ''}
+      ${has('oldbell') ? pic('pp_gorn_sit', 64, 298, 46) : pic('pp_gorn', 64, 296, 34)}`,
 
     // Кукольный квартал, лист 56.
     () => `${has('stage') ? pic('stage' + look.stage, 200, 262, 120) : ''}
       ${has('strings') ? pic('strings' + look.strings, 118, 236, 52) : ''}
       ${has('oldman') ? pic('oldman' + look.oldman, 300, 276, 52) : ''}
       ${one('dance', [pic('minibell', 352, 284, 36), pic('pinwheels', 352, 284, 40)])}
-      ${has('dance') ? pic('dancers', 200, 232, 46) : ''}`,
+      ${has('dance') ? pic('dancers', 200, 232, 46) : ''}
+      ${has('dance') ? pic('pp_tilda_sit', 56, 298, 50) : pic('pp_tilda', 56, 296, 26)}
+      ${has('strings') ? pic('pp_yan', 262, 298, 28) : ''}`,
 
     // Городской архив, лист 58. Книга имён пустая до чернил, светится после записи о празднике.
     () => `${has('shelves') ? pic('shelf' + look.shelves, 88, 286, 120) : ''}
       ${has('ink') ? pic('ink' + look.ink, 304, 188, 16) : ''}
       ${has('shelves') ? pic(has('record') ? 'book2' : has('ink') ? 'book1' : 'book0', 266, 190, has('ink') ? 58 : 40) : ''}
       ${has('feast3') ? pic('bunting', 200, 120, 170) + pic('readlamp', 330, 280, 30) : ''}
-      ${extra.includes('quills') ? pic('quills', 300, 290, 34) : ''}`,
+      ${extra.includes('quills') ? pic('quills', 300, 290, 34) : ''}
+      ${has('feast3') ? pic('pp_kids', 200, 298, 60) : ''}`,
   ]][CHAPTER][place]();
   // Над местом есть полоса неба (фон *_tall, 400×400). Рамка 4:3 срезает её по низу, на вытянутых экранах рамка квадратная и небо видно.
   // Обычный фон лежит поверх с мягким верхним краем: если высокий нарисован чуть иначе, стыка не видно, а предметы стоят как раньше.

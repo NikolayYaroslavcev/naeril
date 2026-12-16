@@ -117,6 +117,21 @@ ITEMS["127"] = {name: (n % 4 * 300 + 6, n // 4 * 337 + 6, n % 4 * 300 + 294, n /
 # туман и вспышка остаются полупрозрачными, как эффекты листа 45.
 DARK = {"121": ("firefly", 200, 3.0), "122": ("prism", 200, 3.0), "123": ("fog_tile", 256, 1.0), "126": ("fx_combo", 256, 1.0)}
 BACKS["125"] = "world_map"
+BACKS["63"] = "cg_team"
+# 16.12.2026: Шанти (капля-кот и настоящий кот), жители Звонграда, враги и магия. Рамки найдены по промежуткам фона, 71 – руками.
+ITEMS["62"] = {name: box + (0,) for name, box in zip("shanti shanti_joy shanti_sad shanti_sleep".split(),
+               [(40, 189, 284, 504), (315, 171, 580, 489), (599, 330, 887, 504), (899, 312, 1162, 492)])}
+ITEMS["131"] = {name: box + (0,) for name, box in zip("shanti_turn shanti_cat shanti_bag".split(),
+                [(52, 139, 444, 553), (444, 131, 721, 560), (744, 276, 1161, 549)])}
+ITEMS["132"] = {name: box + (0,) for name, box in zip("pp_gorn pp_gorn_sit pp_tilda pp_tilda_sit pp_nisa pp_yan pp_kids pp_shroom".split(),
+                [(69, 21, 229, 333), (344, 64, 534, 329), (686, 26, 824, 330), (947, 65, 1158, 330), (63, 383, 247, 663), (377, 400, 533, 666), (622, 394, 877, 659), (935, 380, 1161, 663)])}
+ITEMS["70"] = {name: box + (160,) for name, box in zip("e_arrow e_ash e_web e_shield e_sack e_feathers".split(),
+               [(83, 91, 340, 408), (431, 185, 768, 373), (829, 92, 1143, 408), (69, 514, 365, 813), (468, 516, 719, 809), (864, 519, 1123, 813)])}
+ITEMS["71"] = {name: box + (0,) for name, box in zip("cast_naeril cast_vedan cast_gorn cast_daren cast_shanti".split(),
+               [(12, 134, 290, 546), (290, 134, 470, 546), (470, 134, 690, 546), (690, 134, 975, 546), (975, 134, 1190, 546)])}
+ITEMS["68"] = {name: box + (0,) for name, box in zip("skarn_stand skarn_cast skarn_attack skarn_fallen".split(),
+               [(46, 147, 279, 607), (279, 49, 587, 617), (580, 135, 920, 620), (915, 250, 1181, 620)])}
+FX69 = "seal rings flame water thorns ash".split()  # лист 69 на чёрном, сетка 3×2: fx_seal, fx_rings, ...
 CROP = {"72": (0, 230, 1200, 1830)}  # карта чащи нарисована 9:16, карта тропы 3:4
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
@@ -177,6 +192,12 @@ def build(path):
         w, h = im.width / 4, im.height / 3
         for n, name in enumerate(FX):
             x, y = n % 4 * w, n // 4 * h
+            fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
+            screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
+    elif num == "69":
+        w, h = im.width / 3, im.height / 2
+        for n, name in enumerate(FX69):
+            x, y = n % 3 * w, n // 3 * h
             fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
             screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
     elif num in DARK:

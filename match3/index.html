@@ -601,14 +601,15 @@ addEventListener('error', (e) => {
   const m = el.getAttribute?.(attr)?.match(/img\/([^/]+?)(_tall)?\.webp$/);
   if (m && STANDIN[m[1]]) el.setAttribute(attr, `img/${STANDIN[m[1]]}${m[2] || ''}.webp`);
 }, true);
-const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan']);
+const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'vedan', 'vedan_sad', 'vedan_laugh', 'vedan_write', 'daren']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
-const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'slime1',
+const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Шанти: 'shanti',
   Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Ведан: 'vedan', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker', Дарен: 'daren' };
 // В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
 const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Ведан: 'Архивариус', Ниса: 'Девочка', Дарен: 'Почтальон' };
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
-const VEDAN = { грусть: 'vedan_sad', смех: 'vedan_laugh', запись: 'vedan_write' }; // портреты Ведана – новый лист 47, пока заглушка STANDIN
+const VEDAN = { грусть: 'vedan_sad', смех: 'vedan_laugh', запись: 'vedan_write' }; // лист 47
+const SHANTI = { грусть: 'shanti_sad', смех: 'shanti_joy', сон: 'shanti_sleep' }; // лист 62, капля-кот
 
 // Деревня.
 function drawVillage(place, look = s.done) {
@@ -638,7 +639,7 @@ let lastWho = '';
 function talk(place) {
   const [speaker, text, shot] = s.queue[0];
   const [who, mood] = speaker.split('|');
-  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : PORTRAITS[who];
+  const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
     $('places').classList.remove('map');
     if (!$('places').querySelector(`[data-cg="${shot}"]`)) $('places').innerHTML = `<div><img class="cg" data-cg="${shot}" src="img/${shot}.webp" alt="" onerror="this.onerror=null;this.src='img/cg_city.webp'"></div>`;
@@ -1598,7 +1599,7 @@ function remind(delay = 8000) {
 // Спутники под полем (с тропы 3, docs/команда.md): портрет с кольцом заряда, полное кольцо – нажать.
 // Горн ждёт, пока игрок покажет помеху (aim), остальные срабатывают сразу. Ход не тратится.
 const teamOn = () => (s.inForest ? (s.trailOf || 0) >= 2 : CHAPTER >= 3);
-const MATE_FACE = { Ведан: 'vedan', Шанти: 'slime1', Горн: 'gorn', Дарен: 'daren' };
+const MATE_FACE = { Ведан: 'vedan', Шанти: 'shanti', Горн: 'gorn', Дарен: 'daren' };
 const MATE_SAYS = {
   Ведан: ['Записал лучший ход. Вот он.', 'Ещё пишу. Соберите листья.'],
   Шанти: ['Нашли! Твоё? Мр-р.', 'Пусто пока. Капли нужны.'],
