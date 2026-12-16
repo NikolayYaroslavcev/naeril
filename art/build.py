@@ -137,7 +137,7 @@ ITEMS["68"] = {name: box + (0,) for name, box in zip("skarn_stand skarn_cast ska
 BACKS.update({"79": "pier", "81": "stilts", "83": "willow", "90": "map4", "96": "hall0", "97": "hall1", "98": "hall2", "99": "hall3", "100": "hall4",
               "85": "cg_notch", "86": "cg_letter", "87": "cg_raid", "89": "cg_castle", "92": "cg_mercy", "93": "cg_troll", "94": "cg_gate",
               "95": "cg_allies", "66": "cg_wind", "102": "cg_leave", "103": "cg_tower", "104": "cg_song", "105": "cg_shadow",
-              "106": "cg_spring", "107": "cg_lights", "108": "cg_years", "109": "cg_valley"})
+              "106": "cg_spring", "107": "cg_lights", "149": "cg_chord", "108": "cg_years", "109": "cg_valley"})
 def grid_items(names, boxes, width):
     return {n: b + (width,) for n, b in zip(names.split(), boxes)}
 ITEMS["78"] = grid_items("taven oda kaira olh", [(41, 51, 291, 665), (341, 89, 559, 657), (642, 308, 859, 656), (912, 52, 1160, 665)], 0)

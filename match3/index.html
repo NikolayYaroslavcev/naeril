@@ -110,6 +110,7 @@
   #village:has(#talk.tale) #places.map { height: min(calc((var(--wide) - 24px) * 4 / 3), 44dvh); } /* карта тропы ниже: под ней пергамент со словами остановки */
   @media (max-height: 680px) { #talk.tale #text { font-size: 16px; line-height: 1.25; } #talk.tale h2 { font-size: 28px; margin-bottom: 4px; } }
   #places .cg { width: 100%; height: 100%; display: block; object-fit: cover; animation: cg .7s ease-out; }
+  #places .cg[data-cg="cg_chord"] { object-position: 85% 50%; } /* справа Шанти: обрезаем больше слева */
   @keyframes cg { from { opacity: 0; transform: scale(1.04); } }
   #talk img { width: 38%; height: 100%; max-height: 300px; align-self: end; object-fit: contain; object-position: bottom; }
   #talk img.full { height: auto; aspect-ratio: .65; max-height: 100%; object-fit: cover; object-position: 50% 0; mask-image: linear-gradient(#000 85%, #0000); }
@@ -690,12 +691,15 @@ function talk(place, read = false) {
     layer.className = 'act';
     box.append(layer);
     const notes = [0, 2, 4, 6];
+    const spots = TAPS[shot]; // точки на кадре в долях картинки; без них – ряд посередине
     let lit = 0;
     const end = () => { layer.remove(); $('next').onclick(); };
     notes.forEach((n, i) => {
       const d = document.createElement('div');
       d.className = 'spark';
       Object.assign(d.style, { left: `${20 + i * 20}%`, top: `${(i % 2 ? 34 : 48)}%` });
+      const img = box.querySelector('.cg');
+      if (spots && img) img.decode().catch(() => {}).then(() => { const [x, y] = onImg(img, spots[i]); Object.assign(d.style, { left: `${x}px`, top: `${y}px` }); });
       d.onpointerdown = () => {
         if (d.classList.contains('on')) return;
         d.classList.add('on');
@@ -1082,6 +1086,16 @@ function rub(c, k, width, done) {
   };
   c.onpointerup = c.onpointercancel = () => { last = null; if (cleared() > 0.55) finish(); };
   return finish;
+}
+
+// Огоньки аккорда на кадре: голоса спутников (Ведан, Дарен, Горн, Шанти), доли ширины и высоты картинки.
+const TAPS = { cg_chord: [[0.384, 0.44], [0.68, 0.455], [0.791, 0.42], [0.868, 0.77]] };
+// Точка картинки (доли) – в пиксели её рамки с учётом object-fit: cover и object-position.
+function onImg(img, [fx, fy]) {
+  const b = img.getBoundingClientRect(), k = Math.max(b.width / img.naturalWidth, b.height / img.naturalHeight);
+  const w = img.naturalWidth * k, h = img.naturalHeight * k;
+  const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+  return [(b.width - w) * px / 100 + w * fx, (b.height - h) * py / 100 + h * fy];
 }
 
 // Письмо на листе, чернила проступают под пальцем (реплика с меткой «ink:», план Gemini 16.12.2026).
