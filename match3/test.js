@@ -451,6 +451,21 @@ test('Скарн по стадиям: шипы, потом кража, пото�
   assert.equal(g3.foeAct({ hp: 3, max: 5 }), 'щит'); // без act – прежний щит
 });
 
+test('Скарн отвечает на способность: следующим ходом оплетает две фишки цвета спутника', () => {
+  const g = g3.createGame({ moves: 9, colors: 5, goals: { враг: 16 }, map: ['.......', '...e...', '.......', '.......', '.......', '.......', '.......', '.......'], enemy: { hp: 16, every: 99, answer: true } }, seeded(3));
+  g.got['капля'] = 12;
+  g3.useSkill(g, 'Шанти');
+  const hit = (frames) => frames.filter((f) => f.type === 'attack').flatMap((f) => f.struck).filter((x) => x[2] === 'ответ');
+  const first = hit(g3.play(g, ...g3.allMoves(g)[0]));
+  assert.equal(first.length, 2);
+  assert.ok(first.every(([, j, , who]) => who === 'Шанти' && g.cells[j].kind === 'терновник'));
+  assert.equal(hit(g3.play(g, ...g3.allMoves(g)[0])).length, 0); // без новой способности – без ответа
+  const calm = g3.createGame({ moves: 9, colors: 5, goals: { враг: 5 }, map: ['.......', '...e...', '.......', '.......', '.......', '.......', '.......', '.......'], enemy: { hp: 5, every: 99 } }, seeded(3));
+  calm.got['капля'] = 12;
+  g3.useSkill(calm, 'Шанти');
+  assert.equal(hit(g3.play(calm, ...g3.allMoves(calm)[0])).length, 0); // другие враги не отвечают
+});
+
 // Новые бонусы и комбинации (15.12.2026).
 const removed = (frames) => frames.find((f) => f.type === 'clear').cells.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0);
 const kindsAfter = (frames) => frames.find((f) => f.type === 'clear').cells.filter(Boolean).map((p) => p.kind);

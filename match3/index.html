@@ -1799,7 +1799,9 @@ async function move(a, b, ready = null) {
           const look = elements.get(f.cells[from].id).firstElementChild;
           look.classList.remove('strike'); look.offsetWidth; look.classList.add('strike');
         });
-        if (f.struck.some(([, , a]) => a === 'кража')) tip('Моё! В мешок!', enemy.name);
+        const helper = f.struck.find(([, , a]) => a === 'ответ')?.[3]; // Скарн оплёл цвет спутника, который помог (game.js, answer)
+        if (helper) tip(`${helper}. Я запомнил его цвет.`, enemy.name);
+        else if (f.struck.some(([, , a]) => a === 'кража')) tip('Моё! В мешок!', enemy.name);
         else if (enemy.says?.length) tip(enemy.says[taunt++ % enemy.says.length], enemy.name);
       }
       if (f.type === 'grow') f.struck.forEach(([, to]) => puff('leaves', to, 1.6, 480)); // корень пророс

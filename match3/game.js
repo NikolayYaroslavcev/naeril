@@ -23,7 +23,7 @@ const GROW = 3;
 const goalOf = (k) => ({ голем1: 'голем', колокол1: 'колокол', кувшинка1: 'кувшинка' })[k] || k; // какую цель двигает помеха
 let nextId = 1;
 const piece = (kind) => (kind === 'колокол' ? { id: nextId++, kind, ring: RING } : { id: nextId++, kind });
-const foe = ({ hp, every, act }) => ({ id: nextId++, kind: 'враг', hp, max: hp, every, ring: every, act });
+const foe = ({ hp, every, act, answer }) => ({ id: nextId++, kind: 'враг', hp, max: hp, every, ring: every, act, answer });
 // Приёмы врагов: щит – терновник рядом; два щита – два терновника рядом; кража – бонус с поля становится простой фишкой;
 // пепел – два терновника в разных местах поля; дубина – перемешивает цветные фишки своего ряда.
 // act – строка или список по стадиям: стадия выбирается по оставшейся силе (Скарн: шипы → кража → пепел).
@@ -287,6 +287,9 @@ function best(g, rng = () => 0, fresh = () => { let n = 48271; return () => (n =
 const TEAM = [{ who: 'Ведан', color: 'лист' }, { who: 'Шанти', color: 'капля' }, { who: 'Горн', color: 'ягода' }, { who: 'Дарен', color: 'огонёк' }];
 const CHARGE = 12;
 const mate = (who) => TEAM.find((t) => t.who === who);
+// Ответ Скарна (docs/глава5.md, «Механики замка»): враг с answer запоминает, чью способность применили,
+// и следующим ходом оплетает две фишки цвета этого спутника. Заряжать выгоднее всех по очереди, а не одного.
+const answer = (g, who) => { if (g.cells.some((p) => p && p.answer)) (g.grudge = g.grudge || []).push(who); };
 const charge = (g, who) => Math.max(0, Math.min(1, ((g.got[mate(who).color] || 0) - ((g.used || {})[who] || 0)) / CHARGE));
 
 // Ведан – только подсказка (ход ищет best), Шанти ставит сферу или две стрелы по очереди,
@@ -295,7 +298,7 @@ const charge = (g, who) => Math.max(0, Math.min(1, ((g.got[mate(who).color] || 0
 // Возвращает кадры или null, если способность сейчас не сработает (заряд при этом не тратится).
 function useSkill(g, who, i) {
   if (charge(g, who) < 1) return null;
-  const spend = () => { (g.used = g.used || {})[who] = g.got[mate(who).color] || 0; };
+  const spend = () => { (g.used = g.used || {})[who] = g.got[mate(who).color] || 0; answer(g, who); };
   const settle = (frames) => { // как в play: если ходов не осталось, поле перемешивается
     if (status(g) === 'play' && !findMove(g)) { shuffle(g); frames.push(frame(g, 'shuffle')); }
     return frames;
@@ -363,7 +366,7 @@ function pair(g, a, b) {
     placeNear(g, { 'Ведан+Шанти': ['кристалл'], 'Горн+Шанти': ['бомба', 'ракета-', 'ракета|'], 'Дарен+Шанти': ['светлячок', 'светлячок'] }[key]);
     frames = [frame(g, 'clear')];
   }
-  for (const who of [a, b]) (g.used = g.used || {})[who] = g.got[mate(who).color] || 0;
+  for (const who of [a, b]) { (g.used = g.used || {})[who] = g.got[mate(who).color] || 0; answer(g, who); }
   if (status(g) === 'play' && !findMove(g)) { shuffle(g); frames.push(frame(g, 'shuffle')); }
   return frames;
 }
@@ -459,7 +462,15 @@ function stir(g, places) {
 function attack(g) {
   const struck = [];
   const pick = (list) => list.splice(Math.floor(g.rng() * list.length), 1)[0];
-  const thorn = (i, j, act) => { g.cells[j] = piece('терновник'); struck.push([i, j, act]); };
+  const thorn = (i, j, act, who) => { g.cells[j] = piece('терновник'); struck.push([i, j, act, who]); };
+  const grudge = g.grudge || [];
+  delete g.grudge;
+  for (const i of ALL.filter((k) => g.cells[k].answer)) {
+    for (const who of grudge) {
+      const own = ALL.filter((j) => g.cells[j].kind === mate(who).color);
+      for (let n = 0; n < 2 && own.length; n++) thorn(i, pick(own), 'ответ', who);
+    }
+  }
   for (const i of ALL.filter((k) => g.cells[k].kind === 'враг')) {
     const left = g.cells[i].ring - 1;
     g.cells[i] = { ...g.cells[i], ring: left || g.cells[i].every };
