@@ -1,6 +1,8 @@
 """Высокий фон места для вытянутых экранов: python tall.py [--top art/144_….jpeg] [имена фонов]
 С --top сверху встаёт общая полоса (небо, своды – промпты 144–147): берётся её нижняя часть 4:1, средний цвет
-подгоняется к краю фона, у стыка она переходит в цвет края. Без --top – временная заливка, как раньше.
+подгоняется к краю фона, у стыка её встречает зеркало края фона. Без --top – временная заливка, как раньше.
+Группы (16.12.2026): 144 – bridge tea glade; 145 – mills bakery nest market foundry dolls; 146 – pier stilts willow;
+147 – hall0 hall1 hall2 hall3 archive; 148 – hall4. Новое место – добавить его в подходящую группу и прогнать её.
 Над картинкой 1200x900 дорисовывается полоса 300 px: цвет верхнего края, размытый по горизонтали, уходит в цвет неба
 (отражение края давало тёмные пятна от крон).
 Получается img/<имя>_tall.webp 1200x1200. Настоящие высокие фоны – промпты 110–117, их режет build.py."""
@@ -30,7 +32,10 @@ for name in args or PLACES:
     if strip:  # полоса со своим рисунком, средний цвет сдвинут к небу этого фона
         mean = strip.resize((1, 1), Image.LANCZOS).getpixel((0, 0))
         sky_img = Image.merge("RGB", [ch.point(lambda v, d=sky[i] - mean[i]: max(0, min(255, v + d * 0.7))) for i, ch in enumerate(strip.split())])
-        fade = fade.point(lambda v: max(0, (v - 150) * 255 // 105))  # рисунок почти до стыка, переход только у самого края
+        # у стыка – зеркало верхних 60 px фона, оно растворяется в полосе: шов не виден, кроны и крыши не обрезаны ровной линией
+        top = Image.new("RGB", (1200, 300))
+        top.paste(im.crop((0, 0, 1200, 60)).transpose(Image.FLIP_TOP_BOTTOM), (0, 240))
+        fade = Image.linear_gradient("L").resize((1200, 300)).point(lambda v: max(0, (v - 200) * 255 // 55))
     top = Image.composite(top, sky_img, fade)
     out = Image.new("RGB", (1200, 1200))
     out.paste(top, (0, 0))
