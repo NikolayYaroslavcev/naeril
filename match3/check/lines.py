@@ -22,7 +22,7 @@ JS = """async()=>{const bad=[];const T=()=>{if(typeof trNode==="function"&&LANG!
         ...(x.choices||[]).flatMap(c=>[...c[2],...(x.outro||[])].map(([w,t,sh=c[3]||x.pic])=>[[w,t,sh],i+1])),...(x.choices?[]:(x.outro||[]).map(l=>[l,i]))])
       check(n,l,()=>{s.inForest=true;s.trailOf=n;s.trail=Math.min(at,TRAILS[n].length-1);showForest()});});}
   // Просьба задания на главном экране деревни (пергамент ниже: под ним кнопка задания и уровня); ниже 600 px её обрезают 3 строками.
-  for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;s.queue=[];s.sparks=99;s.level=0;
+  for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;s.queue=[];s.sparks=99;s.level=0;s.done={};s.ended=false;
     for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;T();const t=document.querySelector('#text');
       if(!document.querySelector('#do'))bad.push('нет кнопки задания на главном экране');
       if(getComputedStyle(t).webkitLineClamp==='none'&&t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.text.slice(0,50)}`);}}
@@ -34,7 +34,10 @@ JS = """async()=>{const bad=[];const T=()=>{if(typeof trNode==="function"&&LANG!
 with sync_playwright() as p:
     if sys.argv[1:2] == ["phone"]:
         pg = p.chromium.connect_over_cdp("http://localhost:9222").contexts[0].pages[0]
+        if EN:  # язык выбирается при запуске: перезапуск страницы WebView с ?lang=
+            pg.goto(pg.url.split("?")[0] + "?lang=" + EN); pg.click("#start")
         bad = pg.evaluate(JS)
+        if EN: print("язык:", pg.evaluate("LANG"), "| без перевода:", pg.evaluate("[...I18N_MISS].length"))
         sys.exit(print(pg.evaluate("[innerWidth, innerHeight]"), "ok" if not bad else "\n  ".join(["плохо:"] + bad)))
     b = p.chromium.launch()
     # «телефон»: Xiaomi 406×904 с системными отступами (строка состояния 41 px, полоска жестов 16 px): Chromium их не знает,
