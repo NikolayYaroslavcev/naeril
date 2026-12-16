@@ -133,11 +133,25 @@
       "source": "fcsouza/agent-skills",
       "sourceType": "github"
     },
+    "reviewing-translations": {
+      "commit": "f7900fd04a09f111b0b35b29a557420877a4c12b",
+      "computedHash": "d5254e3229cafa6f0abaec0c19a86fbfe068798ae4d3757521983333a3c59b7a",
+      "skillPath": "skills/reviewing-translations/SKILL.md",
+      "source": "BrunoMiguens/translating-products-skill",
+      "sourceType": "github"
+    },
     "save-systems": {
       "commit": "b673603e9cbb12c02bf8efe8f21881bbfeeae2e5",
       "computedHash": "3ec5ef2052ef8b189a7c4ba8e16c807430a2cf8ece9b1de2a4ffce3a0239f43f",
       "skillPath": "skills/disciplines/save-systems/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "turkish-anti-ai-skill": {
+      "commit": "2abf2ffbba4392109dac78d510265859febd2c4e",
+      "computedHash": "a0ccab8832cacd7905b642f4722f956a2709b1b71c7e6d38f701053296d589c1",
+      "skillPath": "SKILL.md",
+      "source": "yucezerey/turkish-anti-ai-skill",
       "sourceType": "github"
     },
     "visual-novel": {

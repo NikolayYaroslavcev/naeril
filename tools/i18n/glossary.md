@@ -13,6 +13,7 @@
 
 ## Игра
 искры – sparks · посох – staff · туман забвения – Mist of Forgetting · туман (помеха) – mist · терновник – thorns · сторожевые камни – watchstones · стрела света – Arrow of Light · сфера – Sphere · светлячок – Firefly · кристалл – Crystal · ягода – berry · лист – leaf · капля – drop · огонёк (фишка-звёздочка) – star · гриб – mushroom · ход/ходы – move/moves · уровень – level · задание/поручение – task/errand · находка – find · воспоминание – memory · Книга пути – Book of the Road · Книга ничейных – Book of the Unclaimed · Осколок тумана – Mist Shard · Пепельная орда – the Ash Horde · ролик – video · Дальше – Next · Пропустить – Skip · Назад – Back · меню – menu · выйти – exit.
+Унифицировано при вычитке 16.12.2026: кукла – puppet · смотритель переправы – Ferryman · платок – kerchief · странница – traveler · взрослые – grown-ups · «Та-а-а» Горна – Ta-a-a · «Вид построек можно сменить в заданиях» – Restyle buildings in tasks · Салют – Fireworks · многоточие только «…».
 
 # Турецкий (tr.js, 16.12.2026)
 
@@ -29,3 +30,4 @@
 
 ## Игра
 искры – kıvılcım · посох – asa · туман забвения – Unutuş Sisi · туман (помеха) – sis · терновник – diken · сторожевые камни – bekçi taşları · стрела света – Işık Oku · сфера – Küre · светлячок – Ateş Böceği · кристалл – Kristal · ягода – meyve · лист – yaprak · капля – damla · огонёк (фишка) – yıldız · ход/ходы – hamle · уровень – seviye · задание/поручение – görev/iş · находка – buluntu · воспоминание – anı · Книга пути – Yol Kitabı · Книга ничейных – Sahipsizler Kitabı · Осколок тумана – Sis Parçası · Пепельная орда – Kül Ordusu · ролик – video · Дальше – İleri · Пропустить – Geç · Назад – Geri · меню – menü · выйти – çık.
+Унифицировано при вычитке 16.12.2026: поле – tahta · ряд – sıra («sıra yap») · странница – Gezgin · росток – filiz · пирог – turta · лилии – zambak · мурчание – Mırr · фырканье Моха – “Fyr” dedi (не fıkırdadı) · платок – yazma (не başörtüsü) · «ПОДАЙ» Горна – VER.
