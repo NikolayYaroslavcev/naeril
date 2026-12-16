@@ -692,8 +692,8 @@ const MOODS = { грусть: 'naeril_sad', смех: 'naeril_laugh', удивл
 let lastWho = '';
 function talk(place, read = false) {
   const [speaker, text, mark] = s.queue[0];
-  const ink = !!mark && mark.startsWith('ink:'), taps = !!mark && mark.startsWith('tap:');
-  const shot = ink || taps ? mark.slice(4) : mark;
+  const ink = !!mark && mark.startsWith('ink:'), taps = !!mark && mark.startsWith('tap:'), thorny = !!mark && mark.startsWith('rub:');
+  const shot = ink || taps || thorny ? mark.slice(4) : mark;
   const [who, mood] = speaker.split('|');
   const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
@@ -715,6 +715,14 @@ function talk(place, read = false) {
     $('next').className = 'plain';
     const box = $('places').querySelector('.cg')?.parentElement || $('places').children[place ?? currentPlace(s)] || $('places').firstElementChild;
     $('next').onclick = letter(text.replace(/^«|»\.?$/g, ''), box, () => talk(place, true));
+    return;
+  }
+  if (thorny && !read && !calm()) { // кадр зарос терновником: игрок сам стирает его пальцем, потом звучит реплика
+    $('text').textContent = 'Терновник ещё держит его. Сотрите колючки пальцем.';
+    $('next').textContent = 'Пропустить';
+    $('next').className = 'plain';
+    const box = $('places').querySelector('.cg')?.parentElement || $('places').firstElementChild;
+    $('next').onclick = bramble(box, () => talk(place, true));
     return;
   }
   if (taps && !calm()) { // огоньки на кадре, каждый – нота; все четыре – аккорд, и реплика уходит сама
@@ -1147,6 +1155,38 @@ function onImg(img, [fx, fy]) {
   const w = img.naturalWidth * k, h = img.naturalHeight * k;
   const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
   return [(b.width - w) * px / 100 + w * fx, (b.height - h) * py / 100 + h * fy];
+}
+
+// Заросли терновника поверх кадра (реплика с меткой «rub:»): стёрто больше половины – тают сами, как туман.
+function bramble(box, done) {
+  const c = document.createElement('canvas');
+  c.className = 'wipe';
+  box.append(c);
+  const k = Math.min(devicePixelRatio || 1, 2);
+  const r = box.getBoundingClientRect();
+  c.width = Math.round(r.width * k);
+  c.height = Math.round(r.height * k);
+  const x = c.getContext('2d');
+  x.fillStyle = '#0b120ecc'; // тень зарослей: кадр под ними едва виден
+  x.fillRect(0, 0, c.width, c.height);
+  // Плети рисуются линиями, без картинки: картинка на холсте под file:// запрещает читать его (rub считает стёртое).
+  const R = Math.random;
+  x.lineCap = 'round';
+  for (let n = 0; n < 26; n++) {
+    let px = R() * c.width, py = R() * c.height, a = R() * Math.PI * 2;
+    x.strokeStyle = n % 3 ? '#3a2a1c' : '#4a5a2c';
+    for (let step = 0; step < 14; step++) { // плеть изгибается, на ней шипы
+      a += (R() - 0.5) * 0.9;
+      const nx = px + Math.cos(a) * 26 * k, ny = py + Math.sin(a) * 26 * k;
+      x.lineWidth = (6 - step * 0.3) * k;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+      const side = step % 2 ? 1 : -1, sa = a + side * 1.1;
+      x.lineWidth = 2 * k;
+      x.beginPath(); x.moveTo(nx, ny); x.lineTo(nx + Math.cos(sa) * 9 * k, ny + Math.sin(sa) * 9 * k); x.stroke();
+      px = nx; py = ny;
+    }
+  }
+  return rub(c, k, 44, () => { sounds.build(); done(); });
 }
 
 // Письмо на листе, чернила проступают под пальцем (реплика с меткой «ink:», план Gemini 16.12.2026).
