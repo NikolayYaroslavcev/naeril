@@ -17,7 +17,7 @@ BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", 
          "42": "cg_prolog1", "43": "cg_prolog2", "44": "cg_prolog3", "48": "meeting2", "49": "cg_city",
          "51": "market", "53": "foundry",
          "55": "dolls", "57": "archive", "59": "cg_record", "60": "cg_bells", "64": "cg_ladder",
-         "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh",
+         "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh", "134": "meeting4",
          # высокие фоны мест 1:1 для вытянутых экранов (village.js кладёт их под обычный фон)
          "110": "bridge_tall", "111": "tea_tall", "112": "glade_tall", "113": "mills_tall", "114": "bakery_tall",
          "115": "nest_tall", "116": "market_tall", "117": "foundry_tall"}
