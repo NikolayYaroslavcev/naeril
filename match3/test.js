@@ -64,7 +64,9 @@ const make = (rows, extra = {}) => ({ cells: board(rows), fog: [], goals: { ли
 const put = (rows, r, text) => rows.map((x, i) => (i === r ? text : x));
 
 test('у каждого фона места есть высокая версия для вытянутых экранов', () => {
-  const missing = st.CHAPTERS.flatMap((c) => c.backs).filter((b) => !require('node:fs').existsSync(`${__dirname}/img/${b}_tall.webp`));
+  // Фон, которого ещё нет (dolls, archive), подменяет заглушка STANDIN в index.html вместе с её *_tall.
+  const has = (name) => require('node:fs').existsSync(`${__dirname}/img/${name}.webp`);
+  const missing = st.CHAPTERS.flatMap((c) => c.backs).filter((b) => has(b) && !has(`${b}_tall`));
   assert.deepStrictEqual(missing, [], 'сделать: python art/tall.py <имя> (временный) или нарисовать по промптам 110–117');
 });
 

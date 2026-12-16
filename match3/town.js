@@ -1,7 +1,7 @@
 // Глава 3, Звонград: уровни, квесты и сюжет. Без DOM. Устроена как hill.js. Черновик и решения – docs/глава3.md.
 const ZVON = {
   name: 'Звонград', dusk: '#3a1a1484',
-  backs: ['market', 'foundry', 'market', 'foundry'], // 2 и 3 – заглушки до листов 55 и 57
+  backs: ['market', 'foundry', 'dolls', 'archive'], // dolls и archive (листы 55 и 57) пока подменяет STANDIN в index.html
   places: ['Рыночная площадь', 'Литейный двор', 'Кукольный квартал', 'Городской архив'],
   acts: {
     forge: { type: 'hold', text: 'Раздуй горн! Держи и не отпускай, пока не загудит.' },

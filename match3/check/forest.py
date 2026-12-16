@@ -2,13 +2,14 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
+from standin import failed  # картинки с заглушкой не считаются ошибкой
 OUT = sys.argv[1]; errors = []; shots = []
 PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()  # игра рядом с проверкой, в любой копии папки
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, h in [(390, 844), (320, 568)]:
         pg = b.new_page(viewport={"width": w, "height": h})
-        pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("requestfailed", lambda r: errors.append(r.url))
+        pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("requestfailed", failed(errors))
         pg.goto(PAGE); pg.wait_for_timeout(500)
         pg.evaluate("QUESTS.forEach(q=>s.done[q.id]=0);s.level=13;s.sparks=0;s.queue=[];s.log=[[0,'x']];save()"); pg.click("#start")
         pg.click("#forest"); bad = []; n = 0

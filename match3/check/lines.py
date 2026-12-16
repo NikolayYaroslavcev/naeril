@@ -12,6 +12,11 @@ JS = """()=>{const bad=[];
     for(const l of [...INTRO.flat(),...QUESTS.flatMap(q=>q.options.flatMap((_,i)=>q.done(i))),...ERRANDS.flatMap(e=>e.done),...(VILLAGE.teaser||[])])check(n,l,()=>talk(0));
     (TRAILS[n]||[]).forEach((x,i)=>{for(const l of [...(x.intro||[]),...(x.after||[]),...(x.outro||[]),...(x.choices||[]).flatMap(c=>c[2])])
       check(n,l,()=>{s.inForest=true;s.trailOf=n;s.trail=i;showForest()});});}
+  // Просьба задания на главном экране деревни (пергамент ниже: под ним кнопка задания и уровня); ниже 600 px её обрезают 3 строками.
+  for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;s.queue=[];s.sparks=99;s.level=0;
+    for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;const t=document.querySelector('#text');
+      if(!document.querySelector('#do'))bad.push('нет кнопки задания на главном экране');
+      if(getComputedStyle(t).webkitLineClamp==='none'&&t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: просьба не влезла ${t.scrollHeight}>${t.clientHeight}: ${q.text.slice(0,50)}`);}}
   s.inForest=false;useChapter(0);return bad}"""
 with sync_playwright() as p:
     b = p.chromium.launch()

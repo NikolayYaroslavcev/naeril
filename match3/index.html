@@ -99,6 +99,8 @@
   #talk.short #text { font-size: 24px; }
   #talk.narr #who { display: none; }
   #talk.hint { flex: 0 1 auto; min-height: min(30dvh, 240px); }
+  /* Просьба задания на главном экране на самых низких экранах – 3 строки: целиком она видна при выборе вида. */
+  @media (max-height: 600px) { #talk.ask #text { flex: 0 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } }
   #talk.narr > div { justify-content: center; text-align: center; }
   #talk.narr #text { flex: 0 1 auto; font-size: 22px; padding: 0 6px; }
   #talk.tale #text { font-size: 20px; }
@@ -161,6 +163,8 @@
   .options.cards button[aria-pressed=true] { transform: translateY(-6px); filter: drop-shadow(0 0 10px #f0b54a); }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
+  #panel > .row button { white-space: nowrap; padding: 3px 4px; } /* Задания, Мох, Книга в один ряд: подпись не уходит под значок */
+  @media (max-width: 350px) { #panel > .row button { font-size: 15px; } #panel > .row .ico { width: 1.2em; height: 1.2em; } }
   .tabs button { padding-inline: 4px; font-size: 15px; }
   #list.book .quest { display: flex; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f4ead30f; }
   #list.book .quest .pic { width: 56px; height: 56px; object-fit: contain; }
@@ -211,6 +215,10 @@
   /* Тихая магия в паузах: стрелы и сферы дышат светом, над полем плывут светлячки, на длинных цепочках края поля разгораются. */
   .p[data-kind^="ракета"] .face img, .p[data-kind="бомба"] .face img, .p[data-kind="светлячок"] .face img, .p[data-kind="кристалл"] .face img { animation: aura 2.6s ease-in-out infinite; }
   .p[data-kind="кристалл"] .face img { filter: drop-shadow(0 0 6px #fff6c8) saturate(1.2); }
+  /* Гриб-бродяга – существо, а не фишка-гриб: переминается с ноги на ногу, под ногами тень. */
+  .p[data-kind="бродяга"] .face img { transform-origin: 50% 92%; animation: waddle 1.6s ease-in-out infinite; filter: drop-shadow(0 calc(var(--cell) * .05) calc(var(--cell) * .03) #000a); }
+  @keyframes waddle { 25% { transform: rotate(-7deg) translateY(-3%); } 75% { transform: rotate(7deg) translateY(-3%); } }
+  @media (prefers-reduced-motion: reduce) { .p[data-kind="бродяга"] .face img { animation: none; } }
   @keyframes aura { 50% { filter: drop-shadow(0 0 calc(var(--cell) * .12) #ffe7a3) brightness(1.12); } }
   #board > .mote { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); border-radius: 50%; background: radial-gradient(#fff8d6, #f3cf72aa 35%, #f3cf7200 70%); pointer-events: none; z-index: 2; opacity: 0;
     animation: mote var(--t) ease-in-out var(--d) infinite; }
@@ -583,6 +591,14 @@ $('restart').onclick = () => {
 };
 
 // Жители глав 2–3 нарисованы в полный рост, Наэриль и жители Брода по колено: у первых показываем верх фигуры в той же пропорции.
+// Заглушки: игра сразу просит окончательные картинки, а пока файла нет – подставляет похожую. Нарезал лист (art/build.py) – картинка встала сама.
+// Ключ – имя окончательной картинки, значение – чем её заменить; для фона места так же подменяется *_tall.
+const STANDIN = { dolls: 'market', archive: 'foundry', meeting3: 'meeting', find: 'slime1', bell0: 'bell_old', bell1: 'bell_new' };
+addEventListener('error', (e) => {
+  const el = e.target, attr = el.tagName === 'image' ? 'href' : 'src';
+  const m = el.getAttribute?.(attr)?.match(/img\/([^/]+?)(_tall)?\.webp$/);
+  if (m && STANDIN[m[1]]) el.setAttribute(attr, `img/${STANDIN[m[1]]}${m[2] || ''}.webp`);
+}, true);
 const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'veta_calm', 'veta_sad', 'veta_laugh', 'veta_write']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
@@ -645,15 +661,23 @@ function talk(place) {
 function home() {
   const ready = openQuests(s).filter((q) => q.cost <= s.sparks).length + openErrands(s).filter((e) => (s.got[e.key] || 0) >= e.need).length;
   const more = s.level < LEVELS.length;
-  // Подсказка в пергаменте с Наэриль: иначе на длинном экране между строкой и кнопками полэкрана пусто.
-  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text"></div></div>${picture('naeril_calm')}</div>
-    <button id="quests" class="${ready ? '' : 'plain'}"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready ? `: можно выполнить ${ready}` : ''}</button>
-    ${more ? `<button id="go" class="${ready ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
+  // Ближайшее задание, которое можно выполнить, – прямо здесь: просьба жителя и кнопка, без захода в список.
+  const errand = openErrands(s).find((e) => (s.got[e.key] || 0) >= e.need);
+  const next = errand || openQuests(s).find((q) => q.cost <= s.sparks);
+  const who = next ? next.who : 'Наэриль';
+  const face = who === 'Наэриль' ? 'naeril_calm' : PORTRAITS[who];
+  const spark = '<img class="ico" src="img/i_spark.webp" alt="искры">';
+  // Подсказка в пергаменте: иначе на длинном экране между строкой и кнопками полэкрана пусто.
+  $('panel').innerHTML = `<div id="talk" class="hint ${next ? 'ask' : ''}"><div><div id="who"></div><div id="text"></div></div>${face ? picture(face, who) : ''}</div>
+    ${next ? `<button id="do">${next.title}${errand ? ': забрать' : ` ${spark}${next.cost}`}</button>` : ''}
+    ${more ? `<button id="go" class="${next ? 'plain' : ''}">Уровень ${s.level + 1}</button>` : ''}
     ${s.ended && TRAILS[CHAPTER] ? `<button id="forest">${TRAILS[CHAPTER].go}</button>` : ''}
-    <div class="row"><button id="moss" class="${mossCanFind(s, mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCanFind(s, mossDay()) ? ' ✦' : ''}</button>
+    <div class="row"><button id="quests" class="plain"><img class="ico" src="img/i_quests.webp" alt="">Задания${ready > 1 ? ` ${ready}` : ''}</button>
+    <button id="moss" class="${mossCanFind(s, mossDay()) ? '' : 'plain'}">${picture('moh', 'Мох').replace('<img', '<img class="ico"')}Мох${mossCanFind(s, mossDay()) ? ' ✦' : ''}</button>
     <button id="book" class="${mailCan(s, mossDay(), isFinished(s)) ? '' : 'plain'}"><img class="ico" src="img/i_book.webp" alt="">Книга${mailCan(s, mossDay(), isFinished(s)) ? ' ✦' : ''}</button></div>`;
-  $('text').textContent = isFinished(s) ? VILLAGE.alive
-    : ready ? 'Жители ждут. Загляните в задания.' : 'Посоху нужна искра. Пройдите уровень.';
+  $('who').textContent = shown(who);
+  $('text').textContent = next ? next.text : isFinished(s) ? VILLAGE.alive : 'Посоху нужна искра. Пройдите уровень.';
+  if (next) $('do').onclick = () => (errand ? claimErrand(errand) : chooser(next.id));
   $('quests').onclick = questList;
   if (more) $('go').onclick = startLevel;
   if (s.ended && TRAILS[CHAPTER]) $('forest').onclick = goForest;
@@ -742,16 +766,15 @@ function questList() {
   </div><button id="back" class="plain">Назад</button>`;
   $('back').onclick = () => showVillage();
   $('panel').querySelectorAll('[data-quest]').forEach((b) => { b.onclick = () => chooser(b.dataset.quest); });
-  $('panel').querySelectorAll('[data-errand]').forEach((b) => {
-    b.onclick = () => {
-      const e = ERRANDS.find((x) => x.id === b.dataset.errand);
-      claim(s, e.id);
-      sounds.build();
-      log(`поручение: ${e.title}`);
-      showVillage(e.place);
-      celebrate();
-    };
-  });
+  $('panel').querySelectorAll('[data-errand]').forEach((b) => { b.onclick = () => claimErrand(ERRANDS.find((x) => x.id === b.dataset.errand)); });
+}
+
+function claimErrand(e) {
+  claim(s, e.id);
+  sounds.build();
+  log(`поручение: ${e.title}`);
+  showVillage(e.place);
+  celebrate();
 }
 
 // Выбор вида: нажатие сразу показывает вариант на месте.
@@ -1153,7 +1176,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'slime1', колокол: 'bell_old', колокол1: 'bell_new', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'spirit', кристалл: 'crystal' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'spirit', кристалл: 'crystal' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -1508,7 +1531,8 @@ function remind(delay = 8000) {
   clearTimeout(hintTimer); hintPaw?.cancel();
   hintTimer = setTimeout(() => {
     if (busy || !g || status(g) !== 'play') return;
-    const [a, b] = allMoves(g)[0];
+    // В бою подсказка учит бить рядом с врагом: лучший ход по целям, а не первый попавшийся.
+    const [a, b] = (g.goals['враг'] && best(g)) || allMoves(g)[0];
     if (calm()) return [a, b].forEach((i) => elements.get(g.cells[i].id).classList.add('hint'));
     paw(a, b);
   }, delay);
