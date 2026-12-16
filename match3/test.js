@@ -23,7 +23,7 @@ function seeded(seed) {
 const left = (g) => Object.values(g.goals).reduce((a, b) => a + b, 0);
 
 // Внимательный игрок: видит ход, который сразу ближе всего к цели, но не знает, что упадёт сверху.
-// Та же функция подсказывает лучший ход в игре (способность Веты).
+// Та же функция подсказывает лучший ход в игре (способность Ведана).
 const careful = (g, rng) => g3.best(g, rng, () => seeded(1));
 const random = (g, rng) => { const m = g3.allMoves(g); return m[Math.floor(rng() * m.length)]; };
 
@@ -435,9 +435,9 @@ test('спутники: заряд от 12 фишек цвета, способн
   assert.equal(g3.useSkill(g, 'Дарен'), null); // кольцо пустое
   assert.equal(g3.best(g3.createGame(st.CHAPTERS[0].levels[0], seeded(3))).length, 2); // как в игре, без своего генератора: не зацикливается
   g.got = { лист: 12, капля: 12, ягода: 12, огонёк: 12 };
-  assert.equal(g3.charge(g, 'Вета'), 1);
-  assert.deepEqual(g3.useSkill(g, 'Вета'), []);
-  assert.equal(g3.charge(g, 'Вета'), 0);
+  assert.equal(g3.charge(g, 'Ведан'), 1);
+  assert.deepEqual(g3.useSkill(g, 'Ведан'), []);
+  assert.equal(g3.charge(g, 'Ведан'), 0);
   g3.useSkill(g, 'Дарен');
   assert.deepEqual(g.fog, [0]); // три нижних клетки
   assert.equal(g.goals['туман'], 1);
