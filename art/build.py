@@ -158,7 +158,9 @@ ITEMS["88"] = grid_items("root0 root1 root2 lily0 lily1 lily2",
     [(36, 107, 363, 394), (414, 77, 783, 428), (827, 91, 1169, 400), (49, 576, 350, 769), (440, 545, 761, 787), (828, 532, 1172, 807)], 160)
 ITEMS["91"] = grid_items("carrier carrier_free keeper", [(49, 176, 348, 652), (453, 171, 742, 653), (825, 40, 1159, 665)], 0)
 ITEMS["101"] = grid_items("yorven0 yorven1 yorven2", [(61, 64, 313, 665), (444, 61, 746, 666), (842, 58, 1147, 666)], 0)
-FX69 = "seal rings flame water thorns ash".split()  # лист 69 на чёрном, сетка 3×2: fx_seal, fx_rings, ...
+FX69 = "seal rings flame water thorns ash".split()
+# Лист 150 на чёрном, сетка 3×2: вспышки парных приёмов спутников (PAIRS в game.js), fx_pair_*.
+FX150 = "aim forge map star drop fireflies".split()  # лист 69 на чёрном, сетка 3×2: fx_seal, fx_rings, ...
 CROP = {"72": (0, 230, 1200, 1830)}  # карта чащи нарисована 9:16, карта тропы 3:4
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
@@ -221,9 +223,9 @@ def build(path):
             x, y = n % 4 * w, n // 4 * h
             fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
             screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
-    elif num == "69":
+    elif num in ("69", "150"):
         w, h = im.width / 3, im.height / 2
-        for n, name in enumerate(FX69):
+        for n, name in enumerate(FX69 if num == "69" else ["pair_" + x for x in FX150]):
             x, y = n % 3 * w, n // 3 * h
             fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
             screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
