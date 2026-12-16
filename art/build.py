@@ -20,7 +20,9 @@ BACKS = {"04": "bridge", "06": "tea", "08": "glade", "12": "map", "14": "hill", 
          "72": "map3", "73": "meeting3", "74": "cg_camp", "75": "cg_seed", "76": "cg_ambush", "77": "cg_marsh", "134": "meeting4",
          # высокие фоны мест 1:1 для вытянутых экранов (village.js кладёт их под обычный фон)
          "110": "bridge_tall", "111": "tea_tall", "112": "glade_tall", "113": "mills_tall", "114": "bakery_tall",
-         "115": "nest_tall", "116": "market_tall", "117": "foundry_tall"}
+         "115": "nest_tall", "116": "market_tall", "117": "foundry_tall",
+         "133": "dolls_tall", "135": "archive_tall", "136": "pier_tall", "137": "stilts_tall", "138": "willow_tall",
+         "139": "hall0_tall", "140": "hall1_tall", "141": "hall2_tall", "142": "hall3_tall", "143": "hall4_tall"}
 # Эффекты на чёрном фоне (лист 45): фон не вырезается, в игре они кладутся с mix-blend-mode: screen. Сетка 4×3.
 FX = "spark fog thorns dust beam ring pollen steps leaves splash halo salute".split()
 # имя: (слева, сверху, справа, снизу, ширина результата)
