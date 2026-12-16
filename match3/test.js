@@ -530,3 +530,16 @@ test('письма помнят выбор игрока: у каждого ва�
     assert.equal(bk.letterText({ done: {} }, l), l.text);
   }
 });
+
+test('подарки ставятся парой: две стрелы и сфера к ним – соседи, комбинация доступна сразу', () => {
+  let n = 3;
+  const rng = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 20; k++) {
+    const g = g3.createGame({ moves: 10, colors: 5, goals: { лист: 5 } }, rng);
+    g3.placeNear(g, ['ракета-', 'ракета|', 'бомба'], rng);
+    const sp = g.cells.map((p, i) => i).filter((i) => g3.BONUSES.includes(g.cells[i].kind));
+    const near = (a, b) => Math.abs((a % 7) - (b % 7)) + Math.abs(Math.floor(a / 7) - Math.floor(b / 7)) === 1;
+    assert.ok(sp.length >= 3);
+    assert.ok(sp.every((a) => sp.some((b) => near(a, b))), String(sp));
+  }
+});

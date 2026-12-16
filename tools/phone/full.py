@@ -70,7 +70,7 @@ def main():
             sig = str(st)
             same = same + 1 if sig == last else 0
             last = sig
-            if same > 6:
+            if same > (60 if kind == "busy" else 6):
                 log("!! экран не меняется:", sig[:200]); shot(f"stuck{step}"); break
             if kind in ("talk", "choose", "do", "go", "forest", "enter", "meet"):
                 for x in pg.evaluate(LINT):

@@ -274,11 +274,7 @@ function useSkill(g, who, i) {
   if (who === 'Ведан') return spend(), [];
   if (who === 'Шанти') {
     spend();
-    const kinds = (g.finds = (g.finds || 0) + 1) % 2 ? ['бомба'] : ['ракета-', 'ракета|'];
-    for (const kind of kinds) {
-      const free = ALL.filter((j) => isColor(g.cells[j]) && !g.fog.includes(j));
-      if (free.length) g.cells[free[Math.floor(g.rng() * free.length)]] = piece(kind);
-    }
+    placeNear(g, (g.finds = (g.finds || 0) + 1) % 2 ? ['бомба'] : ['ракета-', 'ракета|']);
     return [frame(g, 'clear')];
   }
   if (who === 'Горн') {
@@ -413,6 +409,19 @@ function shuffle(g) {
   }
 }
 
+// Подарки (встреча, письмо, Мох, Шанти) ставятся рядом с бонусом на поле или друг с другом: готовая пара для комбинации.
+// Без этого пара бонусов рядом бывала в 1–3% ходов, и комбинаций игрок почти не видел.
+function placeNear(g, kinds, rng = g.rng) {
+  for (const kind of kinds) {
+    const free = ALL.filter((j) => isColor(g.cells[j]) && !g.fog.includes(j));
+    if (!free.length) break;
+    const close = free.filter((j) => g.cells.some((p, a) => isSpecial(p) && near(a, j)));
+    const pool = close.length ? close : free;
+    g.cells[pool[Math.floor(rng() * pool.length)]] = piece(kind);
+  }
+  return g;
+}
+
 // Салют после победы: каждый оставшийся ход (не больше 10) – стрела на случайной фишке, она срабатывает с каскадами.
 // Собранное идёт в поручения деревни. Ходы сгорают: g.left хранит, сколько их было.
 function salute(g) {
@@ -436,5 +445,5 @@ function status(g) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, shuffle, status, ring, attack };
+  module.exports = { COLS, ROWS, SIZE, COLORS, RING, GROW, grow, BONUSES, TEAM, CHARGE, piece, isBlocker, createGame, findGroups, allMoves, best, charge, useSkill, play, salute, placeNear, shuffle, status, ring, attack };
 }

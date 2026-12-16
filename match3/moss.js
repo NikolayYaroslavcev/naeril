@@ -44,13 +44,7 @@ function mossFind(s, day, ad = false) {
   return s.mossGift;
 }
 
-// Кладёт подарок на случайные цветные клетки поля.
-function addGift(g, kinds, rng = Math.random) {
-  for (const kind of kinds) {
-    const free = g.cells.map((p, i) => i).filter((i) => COLORS.includes(g.cells[i].kind));
-    g.cells[free[Math.floor(rng() * free.length)]] = piece(kind);
-  }
-  return g;
-}
+// Кладёт подарок на цветные клетки поля, рядом с другими бонусами.
+const addGift = (g, kinds, rng = Math.random) => placeNear(g, kinds, rng); // рядом с другими бонусами: готовая пара
 
 if (typeof module !== 'undefined') module.exports = { MOSS_GIFTS, MOSS_GIFT_TEXT, MOSS_PETS, MOSS_MEMORIES, mossDay, mossVisit, mossCanFind, mossFind, addGift };

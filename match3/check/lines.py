@@ -6,14 +6,19 @@ from playwright.sync_api import sync_playwright
 
 PAGE = (Path(__file__).resolve().parent.parent / "index.html").as_uri()
 # Реплики тропы показываются на экране тропы (карта выше места в деревне, пергамент ниже), остальные – в деревне.
-JS = """()=>{const bad=[];
+JS = """async()=>{const bad=[];
+  // Портреты загружаются заранее: без них пергамент шире, и реплика, которая на телефоне не влезает, проходила проверку.
+  const faces=[...new Set([...Object.values(PORTRAITS),...Object.values(MOODS),...Object.values(VEDAN),...Object.values(SHANTI)])];
+  await Promise.all(faces.map(f=>{const i=new Image();i.src=`img/${f}.webp`;return i.decode().catch(()=>{})}));
   const check=(n,l,show)=>{s.queue=[l];show();const t=document.querySelector('#text');
     if(t.scrollHeight>t.clientHeight+1)bad.push(`глава ${n+1}: не влезло ${t.scrollHeight}>${t.clientHeight}: ${l[1].slice(0,50)}`);
     const who=l[0].split('|')[0];if(who&&who!=='Голос в тумане'&&!document.querySelector('#talk img'))bad.push('нет портрета: '+who);};
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;
     for(const l of [...INTRO.flat(),...QUESTS.flatMap(q=>q.options.flatMap((_,i)=>q.done(i))),...ERRANDS.flatMap(e=>e.done),...(VILLAGE.teaser||[])])check(n,l,()=>talk(0));
-    (TRAILS[n]||[]).forEach((x,i)=>{for(const l of [...(x.intro||[]),...(x.after||[]),...(x.outro||[]),...(x.choices||[]).flatMap(c=>c[2])])
-      check(n,l,()=>{s.inForest=true;s.trailOf=n;s.trail=i;showForest()});});}
+    // Ответы на встрече идут, как в choose(): с картинкой существа (вид встречи, пергамент ниже) и уже на следующей остановке.
+    (TRAILS[n]||[]).forEach((x,i)=>{for(const [l,at] of [...[...(x.intro||[]),...(x.after||[])].map(l=>[l,i]),
+        ...(x.choices||[]).flatMap(c=>[...c[2],...(x.outro||[])].map(([w,t,sh=c[3]||x.pic])=>[[w,t,sh],i+1])),...(x.choices?[]:(x.outro||[]).map(l=>[l,i]))])
+      check(n,l,()=>{s.inForest=true;s.trailOf=n;s.trail=Math.min(at,TRAILS[n].length-1);showForest()});});}
   // Просьба задания на главном экране деревни (пергамент ниже: под ним кнопка задания и уровня); ниже 600 px её обрезают 3 строками.
   for(let n=0;n<CHAPTERS.length;n++){useChapter(n);s.inForest=false;s.queue=[];s.sparks=99;s.level=0;
     for(const q of [...QUESTS,...ERRANDS]){home();document.querySelector('#text').textContent=q.text;const t=document.querySelector('#text');
@@ -30,10 +35,14 @@ with sync_playwright() as p:
         bad = pg.evaluate(JS)
         sys.exit(print(pg.evaluate("[innerWidth, innerHeight]"), "ok" if not bad else "\n  ".join(["плохо:"] + bad)))
     b = p.chromium.launch()
-    for w, h in [(390, 844), (320, 568), (406, 904), (360, 640)]:
+    # «телефон»: Xiaomi 406×904 с системными отступами (строка состояния 41 px, полоска жестов 16 px): Chromium их не знает,
+    # а на телефоне из-за них пергамент ниже и реплики, прошедшие проверку, не влезали.
+    for w, h, inset in [(390, 844, 0), (320, 568, 0), (406, 904, 0), (360, 640, 0), (406, 904, 1)]:
         pg = b.new_page(viewport={"width": w, "height": h}); errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.goto(PAGE); pg.click("#start")
+        pg.goto(PAGE)
+        if inset: pg.add_style_tag(content="main { padding-top: 41px !important; padding-bottom: 26px !important; }")
+        pg.click("#start")
         bad = pg.evaluate(JS)
-        print(w, h, "ok" if not bad else "\n  ".join(["плохо:"] + bad), "| ошибки:", errors)
+        print(w, h, "телефон" if inset else "", "ok" if not bad else "\n  ".join(["плохо:"] + bad), "| ошибки:", errors)
     b.close()
