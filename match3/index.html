@@ -264,6 +264,8 @@
   .goal.foe .bar i { display: block; height: 100%; background: linear-gradient(#e0604a, #9c2d1f); transition: width .35s ease-out; }
   .p[data-kind="враг"] .face img { filter: drop-shadow(0 0 calc(var(--cell) * .08) #d2452f); }
   .face.hurt { animation: hurt .3s ease-out; }
+  .squish { animation: squish .55s cubic-bezier(.3, 1.6, .5, 1) !important; transform-origin: 50% 90%; }
+  @keyframes squish { 25% { transform: scale(1.18, .8); } 55% { transform: scale(.9, 1.12); } 80% { transform: scale(1.04, .97); } }
   @keyframes hurt { 25% { translate: -8% 0; filter: brightness(2) saturate(.4); } 55% { translate: 6% 0; } }
   .face.strike { animation: strike .45s ease-in-out; }
   @keyframes strike { 40% { scale: 1.25; filter: drop-shadow(0 0 8px #e0604a); } }
@@ -486,6 +488,7 @@ const bellTone = (f, at, vol = 0.07) => [[0.56, 1, 4], [0.92, 0.7, 3], [1.19, 0.
   .forEach(([r, v, d]) => tone(f * r, at, d, { vol: vol * v, attack: 0.002 }));
 const PENTA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]; // пентатоника: любая цепочка звучит без фальши
 const SOUNDS = {
+  rattle: () => [0, 0.07, 0.16].forEach((t) => noise(t, 0.04, { freq: 2200 + Math.random() * 1800, q: 8, vol: 0.12 })), // Шанти: вещи внутри капли
   match: (n) => { const f = PENTA[Math.min(n, 8)]; celesta(f, 0); tone(f * 2, 0.03, 0.25, { vol: 0.02 }); noise(0, 0.08, { freq: 3000, q: 2, vol: 0.05 }); },
   boom: () => {
     tone(140, 0, 0.5, { vol: 0.35, to: 45, wet: 0.3 });
@@ -656,8 +659,8 @@ const MOODS = { грусть: 'naeril_sad', смех: 'naeril_laugh', удивл
 let lastWho = '';
 function talk(place, read = false) {
   const [speaker, text, mark] = s.queue[0];
-  const ink = !!mark && mark.startsWith('ink:');
-  const shot = ink ? mark.slice(4) : mark;
+  const ink = !!mark && mark.startsWith('ink:'), taps = !!mark && mark.startsWith('tap:');
+  const shot = ink || taps ? mark.slice(4) : mark;
   const [who, mood] = speaker.split('|');
   const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
@@ -679,6 +682,33 @@ function talk(place, read = false) {
     $('next').className = 'plain';
     const box = $('places').querySelector('.cg')?.parentElement || $('places').children[place ?? currentPlace(s)] || $('places').firstElementChild;
     $('next').onclick = letter(text.replace(/^«|»\.?$/g, ''), box, () => talk(place, true));
+    return;
+  }
+  if (taps && !calm()) { // огоньки на кадре, каждый – нота; все четыре – аккорд, и реплика уходит сама
+    const box = $('places').querySelector('.cg')?.parentElement || $('places').firstElementChild;
+    const layer = document.createElement('div');
+    layer.className = 'act';
+    box.append(layer);
+    const notes = [0, 2, 4, 6];
+    let lit = 0;
+    const end = () => { layer.remove(); $('next').onclick(); };
+    notes.forEach((n, i) => {
+      const d = document.createElement('div');
+      d.className = 'spark';
+      Object.assign(d.style, { left: `${20 + i * 20}%`, top: `${(i % 2 ? 34 : 48)}%` });
+      d.onpointerdown = () => {
+        if (d.classList.contains('on')) return;
+        d.classList.add('on');
+        sounds.match(n);
+        buzz(15);
+        if (++lit === notes.length) setTimeout(() => { notes.forEach((m, j) => setTimeout(() => sounds.match(m), j * 60)); buzz([30, 40, 60]); setTimeout(end, 900); }, 300);
+      };
+      layer.append(d);
+    });
+    $('next').textContent = 'Пропустить';
+    $('next').className = 'plain';
+    const go = () => { s.queue.shift(); save(); if (s.queue.length && !s.inForest) talk(place); else showVillage(); };
+    $('next').onclick = () => { layer.remove(); go(); };
     return;
   }
   $('next').onclick = () => {
@@ -1438,6 +1468,16 @@ function paint(f) {
 
 // Сок поля: искры от снятых фишек, полёт к цели, тряска от взрывов, слова за цепочки.
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Шанти-капля пружинит от касания, внутри гремят вещи (план Gemini). Кот и превращение не пружинят.
+document.addEventListener('pointerdown', (e) => {
+  const inside = (el) => { const r = el.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; };
+  const im = e.target.closest?.('img') || [...(e.target.closest?.('#talk')?.querySelectorAll('img') || [])].find(inside); // портрет под пергаментом
+  if (!im || !/img\/shanti(?!_cat|_turn)/.test(im.getAttribute('src') || '')) return;
+  im.classList.remove('squish'); im.offsetWidth; im.classList.add('squish');
+  sounds.rattle();
+});
+// Вибрация телефона на сильных моментах (удар Горна, колокол, аккорд). Выключенный звук выключает и её.
+const buzz = (p) => { if (!s.mute && navigator.vibrate) navigator.vibrate(p); };
 const BIT_COLORS = { ягода: '#e0533f', лист: '#79b84f', капля: '#5fb0e6', огонёк: '#f5c64f', гриб: '#a77ad0', терновник: '#8a6a45', голем: '#a9a497', голем1: '#a9a497', бродяга: '#d8b88a', находка: '#9fd8e8', колокол: '#c98b4a', колокол1: '#c98b4a', враг: '#7a9a3c' };
 let wanted = {};
 let impact = 0;
@@ -1491,6 +1531,7 @@ let trauma = 0;
 let shaking = 0;
 let shakeAt = 0;
 function shake(amount) {
+  if (amount >= 0.6) buzz(Math.round(amount * 50)); // взрыв, кристалл, сочетание
   if (calm()) return;
   trauma = Math.min(1, trauma + amount);
   if (!shaking) { shakeAt = performance.now(); shaking = requestAnimationFrame(shakeStep); }
@@ -1597,6 +1638,7 @@ async function move(a, b, ready = null) {
       if (f.type === 'ring') {
         sounds.bell();
         shake(0.25);
+        buzz(25);
         f.rang.forEach((i) => {
           puff('ring', i, 2.4, 560);
           const look = elements.get(f.cells[i].id).firstElementChild;
@@ -1828,6 +1870,7 @@ addEventListener('pointerup', (e) => {
     tip('Металл не врёт.', 'Горн');
     sounds.boom();
     shake(0.4);
+    buzz(60);
     return move(null, null, frames);
   }
   const kind = g.cells[i].kind;
