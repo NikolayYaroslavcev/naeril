@@ -107,8 +107,15 @@ function visitDay(s, day) {
   return { card, gift };
 }
 
+// Серия побед (жанровая находка, совет Gemini 16.12.2026): уровни подряд без проигрыша – бонус на старте следующего,
+// лесенкой: 1 – стрела, 2 – сфера, 3 и больше – светлячок. Проигрыш серию гасит без штрафа; если уровень дожали после +5 ходов,
+// это победа, и серия живёт. Баланс ботами – без серии (test.js balance), чтобы потерявший серию не застрял.
+const STREAK_GIFTS = [null, ['ракета-'], ['бомба'], ['светлячок']];
+const streakGift = (s) => STREAK_GIFTS[Math.min(s.streak || 0, STREAK_GIFTS.length - 1)];
+const streakEnd = (s, won) => { s.streak = won ? (s.streak || 0) + 1 : 0; };
+
 // Все подарки дня по слотам: какие класть на уровень. Мох находит только для уровней деревни.
 const GIFT_SLOTS = ['mossGift', 'mailGift', 'deedGift', 'visitGift', 'shardGift'];
 const dayGifts = (s, forest) => GIFT_SLOTS.filter((k) => s[k] && !(forest && k === 'mossGift'));
 
-if (typeof module !== 'undefined') module.exports = { DEEDS, deedCan, deedDo, NAMELESS, SHARD_LEVELS, shardOpen, shardCan, shardLevel, shardDone, POSTCARDS, visitDay, GIFT_SLOTS, dayGifts };
+if (typeof module !== 'undefined') module.exports = { STREAK_GIFTS, streakGift, streakEnd, DEEDS, deedCan, deedDo, NAMELESS, SHARD_LEVELS, shardOpen, shardCan, shardLevel, shardDone, POSTCARDS, visitDay, GIFT_SLOTS, dayGifts };

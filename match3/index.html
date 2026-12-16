@@ -254,6 +254,12 @@
     background: conic-gradient(#ffd98a calc(var(--c, 0) * 360deg), #ffffff26 0); transition: transform .2s; }
   #team .mate img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: #1d2829; }
   #team .mate:not(.ready) img { filter: saturate(.5) brightness(.8); }
+  /* Реакции спутников на поле (react()): радость – подпрыгнуть, удар врага – вздрогнуть. Двигается картинка, не кнопка. */
+  #team .mate img.cheer { animation: cheer .6s cubic-bezier(.3, .7, .4, 1); }
+  #team .mate img.flinch { animation: flinch .4s ease-out; }
+  @keyframes cheer { 35% { translate: 0 -10px; } 60% { translate: 0 0; } 75% { translate: 0 -4px; } }
+  @keyframes flinch { 25% { translate: -4px 0; filter: brightness(1.4) saturate(.4); } 55% { translate: 3px 0; } }
+  @media (prefers-reduced-motion: reduce) { #team .mate img.cheer, #team .mate img.flinch { animation: none; } }
   #team .mate.ready { animation: beckon 1.4s ease-in-out infinite; box-shadow: 0 0 14px #ffd98a; }
   #team .mate.aim { outline: 3px solid #fff3cf; outline-offset: 2px; animation: none; }
   @media (prefers-reduced-motion: reduce) { #team .mate { animation: none !important; } }
@@ -1543,10 +1549,12 @@ let taunt = 0;
 function startLevel() {
   g = shard ? createGame(shard) : s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
   for (const k of dayGifts(s, s.inForest || !!shard)) addGift(g, s[k]); // Мох, письмо, дело, заходы, осколок (daily.js); Мох – только деревне
+  if (!shard && streakGift(s)) addGift(g, streakGift(s)); // серия побед: рядом с подарками, сразу пара для комбинации
   enemy = shard ? null : (s.inForest ? path(s)[s.trail].level : LEVELS[s.level]).enemy || null;
   FACES['враг'] = enemy?.face;
   enemyMax = g.goals['враг'] || 0;
   taunt = 0;
+  cheered = false;
   elements = new Map();
   busy = false;
   picked = null;
@@ -1559,8 +1567,9 @@ function startLevel() {
     + [...Array(6)].map((_, k) => `<i class="mote" style="left:${8 + k * 15}%;top:${15 + ((k * 37) % 70)}%;--t:${8 + (k % 3) * 2.5}s;--d:${-k * 1.7}s;--dx:${(k % 2 ? 1 : -1) * (20 + k * 6)}px;--dy:${-30 - (k % 3) * 18}px"></i>`).join('');
   $('level').style.setProperty('--dusk', (s.inForest ? path(s) : VILLAGE).dusk);
   show('level');
+  const streakTip = !shard && streakGift(s) && `Серия побед: ${s.streak}. На поле ${{ 'ракета-': 'стрела', бомба: 'сфера', светлячок: 'светлячок' }[streakGift(s)[0]]}. Не проиграйте её.`;
   if (shard) tip('Осколок тумана. Под ним чьё-то забытое имя.');
-  else tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.'));
+  else tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.') || streakTip);
   s.seen = s.seen || {};
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
   for (const a of [...(g.goals['мешок'] ? ['мешок'] : []), ...(g.goals['якорь'] ? ['якорь'] : []), ...[].concat(enemy?.act || [])]) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага и якоря – тоже один раз
@@ -1791,6 +1800,19 @@ function puff(name, i, size = 1.4, ms = 420, cls = '') {
     .onfinish = () => el.remove();
 }
 
+// Спутники под полем живут вместе с полем: радуются комбинации и победе, вздрагивают от удара врага.
+// Раз за уровень на комбинацию кто-то из них говорит своё слово в подсказке.
+const CHEERS = { Ведан: 'Записываю. Красиво вышло.', Шанти: 'Мы видели! Это мы помогали!', Горн: 'Звенит. Хорошо.', Дарен: 'Вот это свет!' };
+let cheered = false;
+function react(how, talkOnce = false) {
+  const mates = [...document.querySelectorAll('#team .mate img')];
+  mates.forEach((im, k) => setTimeout(() => { im.classList.remove(how); im.offsetWidth; im.classList.add(how); }, k * 70)); // волной, не разом
+  if (!talkOnce || cheered || !mates.length) return;
+  cheered = true;
+  const who = TEAM[Math.floor(Math.random() * TEAM.length)].who;
+  tip(CHEERS[who], who);
+}
+
 // Приёмы врагов (game.js, foeAct): что делают и как помешать. Значок приёма – у счётчика ходов над врагом.
 const ACT_TIPS = {
   кража: 'Гоблин ворует бонусы: когда счёт над ним дойдёт до нуля, утащит стрелу или сферу. Тратьте их раньше.',
@@ -1891,6 +1913,7 @@ async function move(a, b, ready = null) {
       if (f.type === 'attack') {
         sounds.boom();
         shake(0.35);
+        react('flinch');
         f.struck.forEach(([from, to, act]) => {
           if (act === 'кража') toss('e_sack', to, from); // мешок уносит бонус к врагу
           else if (act === 'вороны') { toss('e_feathers', to, from); puff('dust', to, 1.4, 420); } // ворона уносит бонус
@@ -1914,6 +1937,7 @@ async function move(a, b, ready = null) {
         shake(0.9);
         puff('combo', f.at, 6.5, 700, 'bright');
         say(f.kinds.includes('кристалл') ? 'Звездопад!' : 'Вместе!');
+        react('cheer', true);
       }
       if (f.type === 'salute') { sounds.swap(); chain = 0; }
       if (f.type === 'clear') {
@@ -2093,20 +2117,23 @@ function finish() {
   const forest = s.inForest && !shard;
   if (won) for (const k of dayGifts(s, s.inForest || !!shard)) delete s[k]; // подарки дня потрачены
   const named = shard && shardDone(s, mossDay(), won); // осколок: имя в «Книгу ничейных» (daily.js)
+  if (won && !shard) streakEnd(s, true);
   if (shard) { if (named && named.gift && noLevels()) delete s.shardGift; }
   else if (forest) finishForestLevel(s, won);
   else finishLevel(s, won, g.got);
   log(won ? `${name}: пройден, осталось ходов ${g.left ?? g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
+  if (won) react('cheer');
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
-    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
+    ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>Уровень пройден</h2></div><p>${!shard && s.streak > 1 ? `Серия побед: ${s.streak}. ` : ''}${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
     : `<div class="ribbon lose"><img class="plaque lose" src="img/lose.webp" alt=""><h2>Ходы закончились</h2></div><div class="short">Не хватило:${Object.entries(g.goals).filter(([, x]) => x).map(([k, x]) => `<span class="goal">${face(k)}${x}</span>`).join('')}</div>${offerAd() ? `<button id="extra">${ADS ? 'Посмотреть ролик: +5 ходов' : 'Мох поможет: +5 ходов'}</button>` : ''}<button id="again" class="${offerAd() ? 'plain' : ''}">Ещё раз</button><button id="home" class="plain">${shard ? 'В книгу' : forest ? 'На тропу' : 'В деревню'}</button>`;
   $('home').onclick = () => {
     leaveLevel();
     $('sparks').classList.toggle('plus', won);
   };
-  if (!won) $('again').onclick = startLevel;
+  if (!won) $('again').onclick = () => { if (!shard) streakEnd(s, false); startLevel(); };
+  if (!won && !shard) { const home = $('home').onclick; $('home').onclick = () => { streakEnd(s, false); save(); home(); }; } // серия гаснет, когда игрок сдался, а не до +5 ходов
   if (!won && offerAd()) $('extra').onclick = watchAd;
 }
 
@@ -2141,7 +2168,7 @@ $('leave').onclick = () => {
     return;
   }
   clearTimeout(leaving); leaving = 0; $('leave').lastChild.textContent = 'выйти';
-  if (g && status(g) === 'play') log(`${levelName()}: вышел`);
+  if (g && status(g) === 'play') { log(`${levelName()}: вышел`); if (!shard) streakEnd(s, false); } // сдался – серия гаснет
   else if (g && $('result').hidden) return; // последний ход ещё доигрывается
   leaveLevel();
 };

@@ -675,6 +675,17 @@ test('осколок тумана: после главы 3, раз в день, 
   for (const level of dl.SHARD_LEVELS) assert.equal(level.goals['туман'], level.map.join('').split('f').length - 1);
 });
 
+test('серия побед: лесенка стрела – сфера – светлячок, проигрыш гасит без штрафа', () => {
+  const dl = require('./daily.js');
+  const s = {};
+  assert.equal(dl.streakGift(s), null);
+  const got = [];
+  for (let k = 0; k < 4; k++) { dl.streakEnd(s, true); got.push(dl.streakGift(s)[0]); }
+  assert.deepEqual(got, ['ракета-', 'бомба', 'светлячок', 'светлячок']);
+  dl.streakEnd(s, false);
+  assert.equal(dl.streakGift(s), null);
+});
+
 test('заходы: каждый 3-й – кристалл, каждый 7-й – открытка, пропуск дней не обнуляет', () => {
   const dl = require('./daily.js');
   const s = {};
