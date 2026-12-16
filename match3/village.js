@@ -15,18 +15,21 @@ function drawPlace(place, look, extra) {
       ${has('rails') ? pic('rails' + look.rails, 207, 198, 166) : ''}
       ${one('lights', [pic('crystal', 118, 226, 22) + pic('crystal', 298, 226, 22), pic('garland', 207, 206, 196), ''])}
       ${one('builder', [pic('board', 338, 262, 62) + '<text x="338" y="222" font-size="11" fill="#3b2616" text-anchor="middle">ЙОРВЕН</text>', pic('notes', 207, 128, 120)])}
-      ${pic(extra.includes('scarf') ? 'moh-scarf' : 'moh', 78, 262, 46)}`,
+      ${pic(extra.includes('scarf') ? 'moh-scarf' : 'moh', 78, 262, 46)}
+      ${has('supper') ? '' : pic('pp_faelan', 32, 298, 48)}`,
 
     () => `${has('roof') ? pic('roof' + look.roof, 200, 226, 206) : pic('roof2', 200, 226, 206, 'opacity=".4" style="filter:grayscale(1)"')}
       ${has('sign') ? pic('sign' + look.sign, 330, 234, 62) : ''}
       ${extra.includes('flowers') ? pic('flowers', 290, 250, 54) : ''}
       ${one('tables', [pic('table0', 118, 276, 112), pic('table1', 92, 268, 62) + pic('table1', 166, 282, 62), pic('table2', 92, 268, 62) + pic('table2', 166, 282, 62)])}
-      ${one('supper', [pic('chair', 246, 284, 32), look.tables ? pic('cups', 92, 224, 40) + pic('cups', 166, 238, 40) : pic('cups', 118, 236, 44)])}`,
+      ${one('supper', [pic('chair', 246, 284, 32), look.tables ? pic('cups', 92, 224, 40) + pic('cups', 166, 238, 40) : pic('cups', 118, 236, 44)])}
+      ${has('supper') ? pic('pp_faelan_sit', 38, 298, 62) + pic('pp_ivenna_sit', 348, 296, 62) : pic('pp_ivenna', 355, 294, 35)}`,
 
     () => `${has('ground') ? pic('ground' + look.ground, 200, 280, 250) : ''}
       ${has('tree') ? pic('tree' + look.tree, 168, 224, 108) : ''}
       ${has('center') ? pic('center' + look.center, 232, 270, 84) : ''}
-      ${one('memory', [pic('stone', 128, 274, 44), pic('lamp', 128, 274, 30)])}`,
+      ${one('memory', [pic('stone', 128, 274, 44), pic('lamp', 128, 274, 30)])}
+      ${pic('pp_liel', 338, 290, 37)}`,
   ], [
     () => `${has('sails') ? pic('sails' + look.sails, 123, 99, 72) : ''}
       ${one('storm', ['', pic('vane', 123, 58, 24)])}
@@ -34,19 +37,22 @@ function drawPlace(place, look, extra) {
       ${has('flight') ? pic('dragon1', 318, 128, 66) : ''}
       ${has('quern') ? pic('quern' + look.quern, 122, 270, 70) : ''}
       ${one('storm', [pic('boot', 290, 288, 64), ''])}
-      ${extra.includes('sheaf') ? pic('sheaf', 58, 292, 58) : ''}`,
+      ${extra.includes('sheaf') ? pic('sheaf', 58, 292, 58) : ''}
+      ${pic('pp_bran', 205, 270, 44)}`,
 
     () => `${has('bsign') ? pic('bsign' + look.bsign, 176, 168, 38) : ''}
       ${has('oven') ? pic('oven' + look.oven, 292, 252, 64) : ''}
       ${has('btable') ? pic('btable' + look.btable, 205, 286, [110, 70, 100][look.btable]) : ''}
       ${one('feast', [pic('bread', 202, 240, 40), pic('pie', 205, 238, 44)])}
       ${extra.includes('flour') ? pic('flour', 95, 288, 36) : ''}
-      ${extra.includes('jug') ? pic('jug', 340, 294, 40) : ''}`,
+      ${extra.includes('jug') ? pic('jug', 340, 294, 40) : ''}
+      ${pic('pp_mira', 44, 294, 46)}`,
 
     () => `${has('hay') ? pic('hay' + look.hay, 200, 174, 110) : ''}
       ${has('flight') ? pic('dragon1', 205, 192, 150) : pic('dragon0', 296, 294, 120)}
       ${has('bands') ? pic('band' + look.bands, 72, 276, 50) : ''}
-      ${has('kite') ? pic('kite' + look.kite, has('flight') ? 330 : 110, has('flight') ? 92 : 292, 44) : ''}`,
+      ${has('kite') ? pic('kite' + look.kite, has('flight') ? 330 : 110, has('flight') ? 92 : 292, 44) : ''}
+      ${pic('pp_sim', 205, 294, 40)}`,
   ], [
     // Глава 3, Звонград. Верёвка через площадь нарисована на фоне 51, поэтому «снять» её пока не видно.
     () => `${has('lanterns') ? pic('lights' + look.lanterns, 200, 112, 150) : ''}
