@@ -156,6 +156,8 @@
   #places .act .glow { border-radius: 50%; background: radial-gradient(#ffcf7aee, #ff9a3c88 40%, transparent 70%); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
   #places .act .ring { width: 78px; height: 78px; border-radius: 50%; background: conic-gradient(#ffd98a calc(var(--p, 0) * 360deg), #ffffff40 0); mask: radial-gradient(farthest-side, transparent 68%, #000 71%); pointer-events: none; }
   #places .act .goal { translate: none; border: 3px dashed #ffd98a; border-radius: 12px; background: #ffd98a22; animation: beckon 1.4s ease-in-out infinite; pointer-events: none; }
+  #places .act .orbit { border-radius: 50%; border: 3px dashed #ffd98a; opacity: calc(.45 + var(--p, 0) * .55); box-shadow: 0 0 calc(var(--p, 0) * 30px) #ffd98a; animation: spin 6s linear infinite; pointer-events: none; }
+  @keyframes spin { to { rotate: 1turn; } }
   #places .act .token { width: 72px; cursor: grab; filter: drop-shadow(0 4px 6px #0008); }
   #places .act .token img { width: 100%; display: block; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { #places .act > div { animation: none !important; } }
@@ -1072,6 +1074,27 @@ function hands(a, box, hrefs, who, done) {
       if (!over) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+  } else if (a.type === 'circle') { // круги пальцем по кольцам, как по поющей чаше: два оборота – и предмет отвечает
+    const r = Math.max(46, Math.min(all.r - all.x, all.b - all.y) * 0.45);
+    const path = add('orbit', mid);
+    path.style.width = path.style.height = `${r * 2}px`;
+    const ring = add('ring', mid);
+    let p = 0, prev = null, notes = 0;
+    layer.onpointerdown = (e) => { layer.setPointerCapture(e.pointerId); prev = Math.atan2(e.clientY - b.top - mid[1], e.clientX - b.left - mid[0]); };
+    layer.onpointermove = (e) => {
+      if (prev === null || over) return;
+      const ang = Math.atan2(e.clientY - b.top - mid[1], e.clientX - b.left - mid[0]);
+      let d = ang - prev;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      prev = ang;
+      p = Math.min(1, p + Math.abs(d) / (4 * Math.PI)); // в любую сторону
+      ring.style.setProperty('--p', p);
+      path.style.setProperty('--p', p);
+      if (p * 6 >= notes + 1) sounds.match(notes++); // нота растёт с каждым полуоборотом
+      if (p >= 1) { sounds.bell(); finish(); }
+    };
+    layer.onpointerup = layer.onpointercancel = () => { prev = null; };
   } else { // перетаскивание: вещь или спутник несут к месту; мелкая цель (дверь башни) растягивается до пальца
     const min = 52;
     if (all.r - all.x < min) { all.x = mid[0] - min / 2; all.r = mid[0] + min / 2; }

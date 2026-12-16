@@ -1,5 +1,6 @@
 # Действия руками после квеста: огоньки, удержание, перетаскивание. Проходит каждое как игрок и проверяет, что квест закрылся.
 # Запуск: PYTHONUTF8=1 python check/acts.py <папка для снимков>
+import math
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -50,6 +51,11 @@ with sync_playwright() as p:
         elif kind == "hold":
             x, y = center(pg.locator("#places .act").bounding_box())
             pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(2000); pg.mouse.up()
+        elif kind == "circle":  # два с лишним оборота пальцем вокруг колец
+            ob = pg.locator("#places .act .orbit").bounding_box(); cx, cy = center(ob); r = ob["width"] / 2
+            pg.mouse.move(cx + r, cy); pg.mouse.down()
+            for k in range(1, 60): pg.mouse.move(cx + r * math.cos(k / 24 * 2 * math.pi), cy + r * math.sin(k / 24 * 2 * math.pi))
+            pg.mouse.up()
         else:
             sx, sy = center(pg.locator("#places .act .token").bounding_box())
             gx, gy = center(pg.locator("#places .act .goal").bounding_box())
