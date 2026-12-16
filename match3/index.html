@@ -156,6 +156,9 @@
   #places .act .token { width: 72px; cursor: grab; filter: drop-shadow(0 4px 6px #0008); }
   #places .act .token img { width: 100%; display: block; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { #places .act > div { animation: none !important; } }
+  .letter { position: absolute; inset: 8% 10%; z-index: 5; display: grid; place-items: center; border: 16px solid transparent; border-image: url(img/dialog.webp) 56 fill / 16px stretch; box-shadow: 0 6px 18px #0007; }
+  .letter p { margin: 0; padding: 4px 10px; color: #2a2238; font: italic 21px/1.35 Georgia, serif; text-align: center; overflow-y: auto; max-height: 100%; }
+  .letter canvas { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); touch-action: none; cursor: grab; border-radius: 6px; }
   #places canvas.wipe { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   /* Выбор воспоминания из двух: карточки «правда» и «надежда» (лист 37). */
   .options.cards button { min-height: 150px; border: 0; border-image: none; background: url(img/card_truth.webp) center / 100% 100%; padding: 14% 12%; font: 19px/1.2 Alice, Georgia, serif; transition: transform .2s; }
@@ -651,8 +654,10 @@ function showVillage(place = currentPlace(s)) {
 // Реплика: [кто, текст, картинка]. «Наэриль|грусть» – настроение портрета. Картинка cg_* – сюжетный кадр вместо места.
 const MOODS = { грусть: 'naeril_sad', смех: 'naeril_laugh', удивление: 'naeril_wow' };
 let lastWho = '';
-function talk(place) {
-  const [speaker, text, shot] = s.queue[0];
+function talk(place, read = false) {
+  const [speaker, text, mark] = s.queue[0];
+  const ink = !!mark && mark.startsWith('ink:');
+  const shot = ink ? mark.slice(4) : mark;
   const [who, mood] = speaker.split('|');
   const portrait = who === 'Наэриль' ? MOODS[mood] || 'naeril_calm' : who === 'Ведан' ? VEDAN[mood] || 'vedan' : who === 'Шанти' ? SHANTI[mood] || 'shanti' : PORTRAITS[who];
   if (shot && shot.startsWith('cg_')) {
@@ -668,7 +673,16 @@ function talk(place) {
   $('panel').innerHTML = `<div id="talk" class="${fresh ? 'fresh' : ''} ${who ? '' : 'narr'} ${text.length < 30 ? 'short' : ''}"><div><div id="who"></div><div id="text"></div></div>${portrait ? picture(portrait) : ''}</div><button id="next">Дальше</button>`;
   $('who').textContent = shown(who);
   $('text').textContent = text;
+  if (ink && !read && !calm()) {
+    $('text').textContent = 'Проведите пальцем по листу: строки проступят.';
+    $('next').textContent = 'Пропустить';
+    $('next').className = 'plain';
+    const box = $('places').querySelector('.cg')?.parentElement || $('places').children[place ?? currentPlace(s)] || $('places').firstElementChild;
+    $('next').onclick = letter(text.replace(/^«|»\.?$/g, ''), box, () => talk(place, true));
+    return;
+  }
   $('next').onclick = () => {
+    $('places').querySelectorAll('.letter').forEach((l) => l.remove());
     s.queue.shift();
     save();
     if (s.queue.length && !s.inForest) talk(place);
@@ -1002,10 +1016,17 @@ function wipe(place, done) {
     x.fillStyle = gr;
     x.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
   }
+  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text">Туман ещё держится за это место. Сотрите его пальцем.</div></div>${picture('naeril_calm')}</div><button id="skipwipe" class="plain">Развеять посохом</button>`;
+  $('skipwipe').onclick = rub(c, k, 48, () => { sounds.build(); done(); });
+}
+
+// Стирание пальцем по холсту (туман над постройкой, пустой лист над письмом). Стёрто больше половины – холст тает сам.
+// Возвращает finish для кнопки «Пропустить».
+function rub(c, k, width, done) {
+  const x = c.getContext('2d');
   x.globalCompositeOperation = 'destination-out';
   x.lineCap = 'round';
-  x.lineWidth = 48 * k;
-  $('panel').innerHTML = `<div id="talk" class="hint"><div><div id="who">Наэриль</div><div id="text">Туман ещё держится за это место. Сотрите его пальцем.</div></div>${picture('naeril_calm')}</div><button id="skipwipe" class="plain">Развеять посохом</button>`;
+  x.lineWidth = width * k;
   let last = null, moves = 0, over = false;
   const at = (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
   const cleared = () => {
@@ -1019,7 +1040,6 @@ function wipe(place, done) {
     over = true;
     c.style.transition = 'opacity .6s';
     c.style.opacity = 0;
-    sounds.build();
     setTimeout(() => { c.remove(); done(); }, 600);
   };
   c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); last = at(e); };
@@ -1031,7 +1051,27 @@ function wipe(place, done) {
     if (++moves % 15 === 0 && cleared() > 0.55) finish();
   };
   c.onpointerup = c.onpointercancel = () => { last = null; if (cleared() > 0.55) finish(); };
-  $('skipwipe').onclick = finish;
+  return finish;
+}
+
+// Письмо на листе, чернила проступают под пальцем (реплика с меткой «ink:», план Gemini 16.12.2026).
+function letter(text, box, done) {
+  const card = document.createElement('div');
+  card.className = 'letter';
+  card.innerHTML = `<p></p><canvas></canvas>`;
+  card.querySelector('p').textContent = text;
+  box.append(card);
+  const c = card.querySelector('canvas');
+  const k = Math.min(devicePixelRatio || 1, 2);
+  const r = card.getBoundingClientRect();
+  c.width = Math.round(r.width * k);
+  c.height = Math.round(r.height * k);
+  const x = c.getContext('2d');
+  x.fillStyle = '#efe0bf'; // цвет листа: строки ещё пустые
+  x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#c9b48a'; // бледные линейки: видно, где будут строки
+  for (let y = c.height * 0.3; y < c.height * 0.75; y += 28 * k) x.fillRect(c.width * 0.15, y, c.width * 0.7, k);
+  return rub(c, k, 30, () => { sounds.match(6); done(); });
 }
 
 // Касание сцены деревни: предметы вздрагивают, Мох открывает свой экран.
