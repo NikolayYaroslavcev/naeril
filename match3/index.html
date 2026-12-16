@@ -258,6 +258,11 @@
   .face.land { animation: land .2s ease-out; transform-origin: 50% 100%; }
   @keyframes pop { 35% { transform: scale(1.25); filter: brightness(1.5); } to { transform: scale(.15); opacity: 0; } }
   @keyframes land { 35% { transform: scale(1.12, .84); } 70% { transform: scale(.96, 1.05); } }
+  #talk > img.nuzzle { animation: nuzzle .5s ease-out; transform-origin: 50% 100%; } /* Мох жмётся к руке, а не прыгает */
+  @keyframes nuzzle { 30% { transform: rotate(-4deg) scale(1.04, .97); } 65% { transform: rotate(2deg) scale(.99, 1.02); } }
+  @media (prefers-reduced-motion: reduce) { #talk > img.nuzzle { animation: none; } }
+  .petheart { position: fixed; z-index: 30; pointer-events: none; font-style: normal; font-size: 22px; color: #f19aa6; text-shadow: 0 0 6px #fff8; translate: -50% -50%; animation: petheart 1s ease-out forwards; }
+  @keyframes petheart { from { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: translate(var(--dx), -70px) scale(.8); } }
   #talk > img.land { animation: land .35s ease-out; transform-origin: 50% 100%; } /* Мох радуется, когда его гладят */
   #board > .bits { pointer-events: none; z-index: 1; }
   .bits i { position: absolute; left: 43%; top: 43%; width: 14%; height: 14%; border-radius: 50%; background: var(--c); animation: bit .4s ease-out forwards; }
@@ -621,6 +626,7 @@ const SOUNDS = {
   bell: () => { bellTone(659, 0, 0.08); bellTone(988, 0.35, 0.05); },
   swap: () => noise(0, 0.16, { freq: 600, to: 2400, q: 1.5, vol: 0.12, wet: 0.2 }),
   wrong: () => { noise(0, 0.06, { freq: 300, q: 5, vol: 0.3, wet: 0.1 }); noise(0.09, 0.06, { freq: 260, q: 5, vol: 0.25, wet: 0.1 }); },
+  purr: () => [0, 0.11, 0.22, 0.33].forEach((t, k) => noise(t, 0.09, { freq: 160 + k * 15, q: 1.5, vol: 0.1, wet: 0.15 })), // Мох мурчит под рукой
   tap: () => { tone(1568, 0, 0.12, { vol: 0.05, wet: 0.3 }); noise(0, 0.03, { freq: 4000, q: 3, vol: 0.05, wet: 0 }); },
   // Живые окна замка: у каждой деревни свой звук (docs/глава5.md, «Механики замка»).
   creak: () => [0, 0.32].forEach((t, i) => noise(t, 0.38, { freq: 380 - i * 60, to: 520, q: 18, vol: 0.22, wet: 0.2 })), // мост Лунного Брода
@@ -937,7 +943,7 @@ function bookScreen(tab = 'mail', said = '') {
       + book(s).read.slice().reverse().map((i) => card(LETTERS[i].from, letterText(s, LETTERS[i]))).join(''),
     fyr: fyr.map((f) => card(f.word, f.text)).join('') + (fyr.length < FYR.length ? `<p class="dim">Ещё ${FYR.length - fyr.length}: Ведан записывает дальше.</p>` : ''),
     beasts: beasts.length ? beasts.map((x) => card(x.name, x.text, x.pic)).join('') : '<p class="dim">Здесь будут те, кого встретим на тропах.</p>',
-    names: (shardCan(s, day) ? '<button id="shard">Осколок тумана: короткий уровень</button>' : '<p class="dim">Следующий осколок – завтра.</p>')
+    names: (shardCan(s, day) ? '<button id="shard">Осколок тумана: короткий уровень</button>' : '<p class="dim">Следующий осколок придёт завтра.</p>')
       + (s.shards?.names || []).slice().reverse().map((i) => card(NAMELESS[i].name, NAMELESS[i].text)).join(''),
   }[tab];
   $('panel').innerHTML = `<div class="row tabs">${[['mail', 'Письма'], ['fyr', '«Фыр»'], ['beasts', 'Существа'], ...(shardOpen(s) ? [['names', 'Ничейные']] : [])].map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? '' : 'plain'}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
@@ -979,7 +985,7 @@ function mossScreen(said, pose) {
     <button id="mem" class="${fresh ? '' : 'plain'}">Воспоминания: ${memories.length}${fresh ? ', новое' : ''}</button>
     <button id="back" class="plain">Назад</button>`;
   // В пергамент влезает фраза до ~60 знаков, поэтому воспоминания – только в списке.
-  $('text').textContent = said || gift || (fresh ? 'Фыр! Мох сегодня кое-что вспомнил.' : MOSS_PETS[0]);
+  $('text').textContent = said || gift || (fresh ? 'Фыр! Мох сегодня кое-что вспомнил.' : 'Проведите пальцем по Моху: он любит, когда гладят.');
   const found = (ad) => {
     const kinds = mossFind(s, day, ad);
     if (!kinds) return;
@@ -990,13 +996,41 @@ function mossScreen(said, pose) {
   };
   if ($('find')) $('find').onclick = () => found(false);
   if ($('adfind')) $('adfind').onclick = () => rewarded($('adfind'), () => found(true)); // кнопка есть только на Яндекс Играх
-  $('pet').onclick = () => {
-    const look = $('talk').querySelector('img');
-    if (look.src.includes('moh_sleep')) look.src = 'img/moh_happy.webp';
-    look.classList.remove('land'); look.offsetWidth; look.classList.add('land');
-    $('text').textContent = MOSS_PETS[Math.floor(Math.random() * MOSS_PETS.length)];
+  // Гладить пальцем: ведёшь по Моху – он мурчит, от пальца летят сердечки, и с каждым поглаживанием новая эмоция (PET_STEPS), в конце засыпает под рукой.
+  const look = $('talk').querySelector('img');
+  look.style.pointerEvents = 'auto'; // портреты в пергаменте касаний не ловят, Мох – ловит
+  look.style.touchAction = 'none';
+  let step = 0, run = 0, from = null;
+  const react = (x, y) => {
+    const [pose, line] = PET_STEPS[Math.min(step, PET_STEPS.length - 1)];
+    step++;
+    look.onerror = () => { look.onerror = null; look.src = 'img/moh_happy.webp'; }; // поза ещё не нарисована (лист 154)
+    if (!look.src.endsWith(`/${pose}.webp`)) look.src = `img/${pose}.webp`;
+    look.classList.remove('nuzzle'); look.offsetWidth; look.classList.add('nuzzle');
+    $('text').textContent = line;
+    sounds.purr();
+    const r = look.getBoundingClientRect();
+    heart(x ?? r.left + r.width / 2, y ?? r.top + r.height * 0.35);
   };
-  Object.assign($('talk').querySelector('img'), { onpointerdown: $('pet').onclick }).style.pointerEvents = 'auto'; // портреты в пергаменте касаний не ловят, Мох – ловит
+  const heart = (x, y) => {
+    if (calm()) return;
+    const h = document.createElement('i');
+    h.className = 'petheart';
+    h.textContent = Math.random() < 0.6 ? '♥' : '❀';
+    Object.assign(h.style, { left: `${x}px`, top: `${y}px`, '--dx': `${Math.random() * 50 - 25}px` });
+    document.body.append(h);
+    setTimeout(() => h.remove(), 1000);
+  };
+  let did = false; // в этом касании Мох уже отозвался
+  look.onpointerdown = (e) => { from = [e.clientX, e.clientY]; run = 0; did = false; look.setPointerCapture?.(e.pointerId); };
+  look.onpointermove = (e) => {
+    if (!from) return;
+    run += Math.hypot(e.clientX - from[0], e.clientY - from[1]);
+    from = [e.clientX, e.clientY];
+    if (run > 90) { run = 0; did = true; react(e.clientX, e.clientY); } // длинное поглаживание – отклик каждые ~90 px
+  };
+  look.onpointerup = look.onpointercancel = (e) => { if (from && !did && e.type === 'pointerup') react(e.clientX, e.clientY); from = null; }; // каждое касание или короткое поглаживание – хотя бы один отклик
+  $('pet').onclick = () => react();
   $('mem').onclick = () => {
     s.moss.read = memories.length;
     save();
@@ -1532,7 +1566,7 @@ function worldScreen(to = null) {
     showVillage();
   };
   const far = $('places').querySelector('#far');
-  if (far) far.onclick = () => { sounds.tap(); $('deed')?.remove(); $('text').textContent = 'За горами – Ключи. Тень ушла туда, в колодец под холмом. Дорога туда ещё не открыта.'; };
+  if (far) far.onclick = () => { sounds.tap(); $('deed')?.remove(); $('text').textContent = 'За горами Ключи. Тень ушла туда, в колодец под холмом. Дорога туда ещё не открыта.'; };
   $('places').querySelectorAll('.spot').forEach((g) => {
     g.onclick = () => {
       const i = +g.dataset.i;
@@ -2245,7 +2279,7 @@ function team() {
     });
   }
   const ready = TEAM.filter((t) => charge(g, t.who) >= 1).length;
-  if (ready >= 2 && !g.pairTip && !busy) { g.pairTip = true; tip('Двое готовы. Перетащите одного на другого – общий приём.'); }
+  if (ready >= 2 && !g.pairTip && !busy) { g.pairTip = true; tip('Двое готовы. Перетащите одного на другого, выйдет общий приём.'); }
   box.querySelectorAll('.mate').forEach((b) => {
     const c = charge(g, b.dataset.who);
     b.style.setProperty('--c', c);
