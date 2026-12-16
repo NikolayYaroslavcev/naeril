@@ -731,3 +731,23 @@ test('вороны уносят бонус, как гоблин', () => {
   const frames = g3.play(g, ...g3.allMoves(g).find(([a, b]) => a !== b && a !== 40 && b !== 40));
   assert.equal(strikes(frames, 'вороны').length, 1);
 });
+
+test('мешок: падает с полем, взрыв его не трогает, на нижнем ряду ложится в цель', () => {
+  const rows = put(plain(), 3, 'ког-лко'); // стрела в ряду 3, мешок над ней
+  const g = make(rows, { goals: { мешок: 1 } });
+  g.cells[17] = g3.piece('мешок'); // ряд 2, столбец 3
+  g3.play(g, 24, 24); // стрела сносит ряд 3 – мешок падает на 1 клетку, но цел
+  assert.equal(g.cells[24].kind, 'мешок');
+  const low = make(plain(), { goals: { мешок: 1 } });
+  low.cells[45] = g3.piece('мешок'); // ряд 6
+  low.cells[52] = g3.piece('ракета-'); // под ним стрела в нижнем ряду
+  g3.play(low, 52, 52);
+  assert.equal(low.goals['мешок'], 0);
+  assert.ok(low.cells.every((p) => p && p.kind !== 'мешок'));
+  // под мешком на картах уровней нет помех: иначе он застрянет не по вине игрока
+  LEVELS.forEach((level, n) => {
+    const map = (level.map || []).join('');
+    [...map].forEach((ch, i) => { if (ch === 'v') for (let j = i + 7; j < 56; j += 7) assert.ok(!'xgbrladTew'.includes(map[j]), `мешок ${n + 1}`); });
+    assert.equal((level.goals['мешок'] || 0), map.split('v').length - 1, `мешок ${n + 1}`);
+  });
+});

@@ -18,7 +18,9 @@ const COLORS = ['ягода', 'лист', 'капля', 'огонёк', 'гри�
 // Терновый якорь (a на карте) снимается двумя ударами; пока на поле есть хоть один, удары по врагам не снимают сил (вожаки).
 // Тело (T на карте – большой враг 2×2, левый верхний угол): три клетки-тела, удар по ним бьёт хозяина, уходят вместе с ним.
 const BLOCKERS = ['терновник', 'голем', 'голем1', 'бродяга', 'находка', 'колокол', 'колокол1', 'враг', 'корень', 'кувшинка', 'кувшинка1', 'якорь', 'якорь1', 'тело'];
-const ON_MAP = { x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка', a: 'якорь' };
+// Мешок (v на карте, с главы 4): чужое горе из мешков носильщиков. Не цвет и не помеха: двигается обменом, если сложится ряд,
+// падает вместе с полем, взрывы его не трогают. Дошёл до нижнего ряда – лёг на землю, цель «мешок».
+const ON_MAP = { v: 'мешок', x: 'терновник', g: 'голем', w: 'бродяга', d: 'находка', b: 'колокол', e: 'враг', r: 'корень', l: 'кувшинка', a: 'якорь' };
 const TWO_HITS = { голем: 'голем1', колокол: 'колокол1', якорь: 'якорь1' }; // первый удар меняет вид, цель двигает второй
 const RING = 4;
 const GROW = 3;
@@ -215,7 +217,7 @@ function resolve(g, seeds, focus, spent = new Set()) {
     const gone = new Set();
 
     for (const i of hit) {
-      if (!g.cells[i]) continue; // тело ушло вместе с врагом
+      if (!g.cells[i] || g.cells[i].kind === 'мешок') continue; // тело ушло вместе с врагом; мешок взрыв пропускает
       if (g.cells[i].web) { const { web, ...rest } = g.cells[i]; g.cells[i] = rest; continue; } // паутина рвётся, фишка остаётся
       if (g.cells[i].kind === 'враг') {
         if (guarded) continue;
@@ -258,19 +260,29 @@ function resolve(g, seeds, focus, spent = new Set()) {
       if (kind.startsWith('ракета')) count(g, 'ракета');
     }
     frames.push(frame(g, 'clear'));
-
-    for (let c = 0; c < COLS; c++) {
-      const column = ALL.filter((i) => col(i) === c);
-      const kept = column.map((i) => g.cells[i]).filter(Boolean);
-      while (kept.length < ROWS) kept.unshift(piece(randomColor(g)));
-      column.forEach((i, r) => { g.cells[i] = kept[r]; });
-    }
+    fall(g);
     frames.push(frame(g, 'fall'));
+    for (let down = landed(g); down.length; down = landed(g)) { // мешки на нижнем ряду ложатся на землю, сверху падают новые фишки
+      down.forEach((i) => { count(g, 'мешок'); g.cells[i] = null; });
+      frames.push(frame(g, 'clear'));
+      fall(g);
+      frames.push(frame(g, 'fall'));
+    }
     seeds = [];
     focus = [];
     spent = new Set();
   }
 }
+
+function fall(g) {
+  for (let c = 0; c < COLS; c++) {
+    const column = ALL.filter((i) => col(i) === c);
+    const kept = column.map((i) => g.cells[i]).filter(Boolean);
+    while (kept.length < ROWS) kept.unshift(piece(randomColor(g)));
+    column.forEach((i, r) => { g.cells[i] = kept[r]; });
+  }
+}
+const landed = (g) => ALL.filter((i) => row(i) === ROWS - 1 && g.cells[i].kind === 'мешок');
 
 function swapped(cells, a, b) {
   const copy = [...cells];
@@ -297,10 +309,12 @@ const findMove = (g) => allMoves(g)[0];
 // fresh – генератор цветов для копий поля; постоянное число зациклило бы падение одноцветных рядов.
 function best(g, rng = () => 0, fresh = () => { let n = 48271; return () => (n = (n * 16807) % 2147483647) / 2147483647; }) {
   const left = (goals) => Object.values(goals).reduce((x, y) => x + y, 0);
+  const deep = (cells) => cells.reduce((n, p, i) => n + (p?.kind === 'мешок' ? row(i) : 0), 0); // мешок ближе к земле – полшага к цели
   let top = null;
   for (const [a, b] of allMoves(g)) {
     const copy = { ...g, cells: [...g.cells], fog: [...g.fog], goals: { ...g.goals }, got: {}, rng: fresh() };
-    const score = left(g.goals) - left(play(copy, a, b).find((f) => f.type === 'clear').goals) + rng() * 0.5;
+    const frames = play(copy, a, b), after = frames.find((f) => f.type === 'clear'), fell = frames.find((f) => f.type === 'fall') || after;
+    const score = left(g.goals) - left(after.goals) + (deep(fell.cells) - deep(g.cells)) * 1.5 + rng() * 0.5;
     if (!top || score > top.score) top = { a, b, score };
   }
   return top && [top.a, top.b];

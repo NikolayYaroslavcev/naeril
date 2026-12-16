@@ -282,6 +282,9 @@
   .p[data-big] .face { inset: 4%; width: 192%; height: 192%; }
   .p[data-big] .hp { right: -88%; }
   .p[data-kind="тело"] { visibility: hidden; }
+  /* Мешок (game.js): опустить на нижний ряд – золотая стрелка вниз под ним. */
+  .p[data-kind="мешок"]::before { content: ''; position: absolute; left: 50%; bottom: -2%; width: 34%; aspect-ratio: 1; translate: -50% 0; z-index: 2; pointer-events: none;
+    background: #f3cf72; clip-path: polygon(0 0, 100% 0, 50% 70%); filter: drop-shadow(0 1px 1px #0008); animation: beckon 1.3s ease-in-out infinite; }
   .toss { position: absolute; width: calc(var(--cell) * .7); translate: -50% -50%; z-index: 7; pointer-events: none; filter: drop-shadow(0 3px 4px #0009); }
   .p .hp { position: absolute; left: 12%; right: 12%; top: 0; display: flex; gap: 2px; z-index: 1; pointer-events: none; }
   .p .hp i { flex: 1; height: calc(var(--cell) * .09); border-radius: 2px; background: #e0604a; box-shadow: 0 0 0 1px #000a; }
@@ -1521,7 +1524,7 @@ function showForest() {
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', рамка: 'fx_seal', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', якорь: 'thorns', якорь1: 'thorns', тело: 'troll', корень: 'root0', кувшинка: 'lily0', кувшинка1: 'lily1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', рамка: 'fx_seal', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', мешок: 'flour', якорь: 'thorns', якорь1: 'thorns', тело: 'troll', корень: 'root0', кувшинка: 'lily0', кувшинка1: 'lily1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -1560,7 +1563,7 @@ function startLevel() {
   else tip(s.inForest ? path(s)[s.trail].level.tip || GIFTS[s.gift] : VILLAGE.tips[s.level + 1] || (s.mossGift && 'На поле ждёт находка Моха. Нажмите на неё в нужный момент.') || (s.mailGift && 'На поле ждёт подарок из письма. Нажмите на него в нужный момент.'));
   s.seen = s.seen || {};
   if (teamOn() && !s.seen.team) { s.seen.team = true; tip(TIPS.team); } // спутники объясняются один раз
-  for (const a of [...(g.goals['якорь'] ? ['якорь'] : []), ...[].concat(enemy?.act || [])]) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага и якоря – тоже один раз
+  for (const a of [...(g.goals['мешок'] ? ['мешок'] : []), ...(g.goals['якорь'] ? ['якорь'] : []), ...[].concat(enemy?.act || [])]) if (ACT_TIPS[a] && !s.seen[a]) { s.seen[a] = true; tip(ACT_TIPS[a]); break; } // свой приём врага и якоря – тоже один раз
   wanted = { ...g.goals };
   paint({ type: 'start', cells: g.cells, fog: g.fog, memo: g.memo, goals: g.goals, moves: g.moves });
   team();
@@ -1797,6 +1800,7 @@ const ACT_TIPS = {
   стрела: 'Лучники на стене прибивают фишки стрелами: два хода их не сдвинуть. Ряд можно сложить вокруг.',
   паутина: 'Паутина держит фишку: её не сдвинуть и в ряд не сложить. Ряд рядом или взрыв её рвёт, фонарь Дарена сжигает.',
   вороны: 'Над троллем кружат вороны: утащат стрелу или сферу. Тратьте бонусы раньше.',
+  мешок: 'Мешки чужого горя. Опустите их на землю, в нижний ряд: убирайте фишки под ними. Стрела и сфера мешок не рвут.',
   якорь: 'Терновые якоря держат щит: пока стоит хоть один, удары не берут. Сначала якоря, по два удара каждый.',
 };
 
