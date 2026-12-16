@@ -92,6 +92,12 @@ ITEMS["54"] = {"forge0": (101, 13, 299, 228, 300), "forge1": (485, 13, 714, 228,
 # Пепельная орда (лист без номера: номера 55–109 заняты промптами), python build.py orcs_a
 ITEMS["orcs_a"] = {"gob": (103, 130, 369, 434, 0), "orc": (461, 49, 765, 434, 0), "shaman": (814, 81, 1123, 434, 0),
                    "troll": (60, 477, 385, 863, 0), "chief": (445, 467, 732, 868, 0), "skarn": (835, 472, 1069, 868, 0)}
+# Одиночные картинки 121–130 (15.12.2026): рамка – весь кадр. На розовом фоне – как обычные предметы.
+ITEMS.update({"129": {"paw": (0, 0, 1200, 1200, 160)}, "130": {"walker": (0, 0, 1200, 1600, 0)}, "128": {"window": (0, 0, 1200, 1600, 600)}})
+# На чёрном фоне: (имя, размер, усиление непрозрачности). Фишкам (светлячок, кристалл) тёмный контур нужен плотным,
+# туман и вспышка остаются полупрозрачными, как эффекты листа 45.
+DARK = {"121": ("firefly", 200, 3.0), "122": ("prism", 200, 3.0), "123": ("fog_tile", 256, 1.0), "126": ("fx_combo", 256, 1.0)}
+BACKS["125"] = "world_map"
 WIPE = {"naeril": (273, 385, 320, 675), "moh": (260, 0, 312, 384)}  # кусочки соседей по листу
 
 
@@ -153,6 +159,16 @@ def build(path):
             x, y = n % 4 * w, n // 4 * h
             fx = im.crop((round(x + w * 0.03), round(y + h * 0.03), round(x + w * 0.97), round(y + h * 0.97))).resize((256, 256), Image.LANCZOS)
             screen_alpha(fx).save(os.path.join(OUT, f"fx_{name}.webp"), quality=85, method=6)
+    elif num in DARK:
+        name, size, boost = DARK[num]
+        p = screen_alpha(im.crop((round(im.width * 0.03), round(im.height * 0.03), round(im.width * 0.97), round(im.height * 0.97))))
+        if boost != 1:
+            p.putalpha(p.getchannel("A").point(lambda v: min(255, round(v * boost))))
+        p = trim(p) if boost != 1 else p
+        n = max(p.size)
+        box = Image.new("RGBA", (n, n))
+        box.paste(p, ((n - p.width) // 2, (n - p.height) // 2))
+        box.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".webp"), quality=88, method=6)
     elif num in BACKS:
         im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS).save(os.path.join(OUT, BACKS[num] + ".webp"), quality=80, method=6)
     for name, (x0, y0, x1, y1, width) in ITEMS.get(num, {}).items():

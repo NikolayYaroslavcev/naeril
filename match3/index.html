@@ -194,9 +194,9 @@
   #board { position: relative; width: calc(var(--cell) * 7); height: calc(var(--cell) * 8); overflow: hidden; touch-action: none; border-radius: 8px;
     background: conic-gradient(#33454400 25%, #334544 0 50%, #33454400 0 75%, #334544 0) 0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2), var(--moss); }
   #board > * { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); }
-  /* Туман: клетка читается сразу, но край мягкий и светится, туман медленно дышит. */
-  .fog { background: radial-gradient(circle at 35% 30%, #f6fbfc, #cddcdf 55%, #aec3c8); opacity: .82; border-radius: 22%; border: calc(var(--cell) * .03) solid transparent; background-clip: padding-box; box-shadow: inset 0 0 calc(var(--cell) * .2) #ffffffb0; animation: mist 6s ease-in-out infinite alternate; }
-  @keyframes mist { to { opacity: .72; } } /* плотный туман: шахматка поля под ним не просвечивает пятнами, свечение внутри клетки, а не на соседях */
+  /* Туман: нарисованное облачко (лист 123) на всю клетку, край мягкий, туман медленно дышит. */
+  .fog { background: url(img/fog_tile.webp) center / 118% no-repeat; filter: brightness(1.15); animation: mist 6s ease-in-out infinite alternate; }
+  @keyframes mist { to { opacity: .8; } } /* плотный туман: шахматка поля под ним не просвечивает пятнами, свечение внутри клетки, а не на соседях */
   .p { transition: transform .14s cubic-bezier(.3, .7, .4, 1); }
   .p.gone { pointer-events: none; }
   .p.gone .face { animation: pop .2s ease-in forwards; }
@@ -234,10 +234,9 @@
   #team .mate.ready { animation: beckon 1.4s ease-in-out infinite; box-shadow: 0 0 14px #ffd98a; }
   #team .mate.aim { outline: 3px solid #fff3cf; outline-offset: 2px; animation: none; }
   @media (prefers-reduced-motion: reduce) { #team .mate { animation: none !important; } }
-  /* Лапа Моха (CSS, пока нет картинки, промпт 129): мшистая лапка со светлыми подушечками. */
-  .paw { position: absolute; z-index: 6; width: calc(var(--cell) * .7); aspect-ratio: 1; translate: -38% -30%; pointer-events: none; opacity: 0; filter: drop-shadow(0 3px 4px #0008);
-    background: radial-gradient(circle at 50% 64%, #f1e3c4 0 19%, #0000 20%), radial-gradient(circle at 24% 38%, #f1e3c4 0 8%, #0000 9%), radial-gradient(circle at 41% 25%, #f1e3c4 0 8%, #0000 9%),
-      radial-gradient(circle at 60% 25%, #f1e3c4 0 8%, #0000 9%), radial-gradient(circle at 77% 38%, #f1e3c4 0 8%, #0000 9%), radial-gradient(ellipse 46% 48% at 50% 52%, #6f9c55 96%, #0000 100%); }
+  /* Лапа Моха (лист 129): мшистая лапка подушечками к игроку. */
+  .paw { position: absolute; z-index: 6; width: calc(var(--cell) * .7); aspect-ratio: 160 / 232; translate: -38% -30%; pointer-events: none; opacity: 0; filter: drop-shadow(0 3px 4px #0008);
+    background: url(img/paw.webp) center / contain no-repeat; }
   .p[data-ring]::after { content: attr(data-ring); position: absolute; right: 4%; bottom: 4%; min-width: 34%; border-radius: 9px; background: #2a1d12e0; color: #ffd98a; font: calc(var(--cell) * .26)/1.3 Alice, serif; text-align: center; pointer-events: none; }
   .p[data-ring="1"]::after { color: #fff3cf; background: #a8462ee8; }
   /* У врага число – ходы до броска колючек, со значком колючек; силы – делениями над головой. */
@@ -284,6 +283,9 @@
   #places .here { fill: #ffd98a33; stroke: #ffd98a; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: here 1.6s ease-in-out infinite; }
   @keyframes here { 50% { opacity: .35; scale: 1.15; } }
   #places .walker { transition: transform 1.2s cubic-bezier(.45, 0, .3, 1); }
+  /* Карта края: туман над следующей деревней тает, пока Мох идёт к ней; места касаются пальцем. */
+  #places .melt { transition: opacity 1.6s ease-in .4s; } #places .melt.gone { opacity: 0; }
+  #places .spot { cursor: pointer; } #places .cloud, #places .walker { pointer-events: none; }
   .glow { position: fixed; pointer-events: none; z-index: 5; translate: -50% -50%; }
   @keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
   #result .spark { width: 96px; height: 96px; margin: auto; animation: spark .7s ease-out; }
@@ -602,7 +604,7 @@ addEventListener('error', (e) => {
 const FULL = new Set(['bran', 'mira', 'sim', 'gorn', 'tilda', 'nisa', 'yan', 'veta_calm', 'veta_sad', 'veta_laugh', 'veta_write']);
 const picture = (name, alt = '') => `<img src="img/${name}.webp" alt="${alt}"${FULL.has(name) ? ' class="full"' : ''}>`;
 const PORTRAITS = { Наэриль: 'naeril', Мох: 'moh', Дух: 'spirit', Фаэлан: 'faelan', Ивенна: 'ivenna', Лиэль: 'liel', Бран: 'bran', Мира: 'mira', Сим: 'sim', Тарвен: 'tarven', Голем: 'golem1', Гриб: 'shroom1', Росинка: 'slime1',
-  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob' }; // Дарен – портрета пока нет
+  Горн: 'gorn', Тильда: 'tilda', Ниса: 'nisa', Ян: 'yan', Вета: 'veta_calm', Волк: 'wolf1', Пень: 'stump1', Доспех: 'armor1', Гоблин: 'gob', Путник: 'walker' }; // Дарен – портрета пока нет
 // В Звонграде туман забрал имена: пока они не проступили в книге архива (задание ink), горожан подписываем по ремеслу.
 const ROLES = { Горн: 'Литейщик', Тильда: 'Кукольница', Ян: 'Мальчик', Вета: 'Архивариус', Ниса: 'Девочка', Дарен: 'Почтальон' };
 const shown = (who) => (CHAPTER === 2 && !isDone(s, 'ink') && ROLES[who]) || who;
@@ -699,8 +701,9 @@ function bookScreen(tab = 'mail', said = '') {
     beasts: beasts.length ? beasts.map((x) => card(x.name, x.text, x.pic)).join('') : '<p class="dim">Здесь будут те, кого встретим на тропах.</p>',
   }[tab];
   $('panel').innerHTML = `<div class="row tabs">${[['mail', 'Письма'], ['fyr', '«Фыр»'], ['beasts', 'Существа']].map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? '' : 'plain'}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
-    <div id="list" class="book">${body}</div><button id="back" class="plain">Назад</button>`;
+    <div id="list" class="book">${body}</div><div class="row"><button id="world" class="plain"><img class="ico" src="img/i_map.webp" alt="">Карта края</button><button id="back" class="plain">Назад</button></div>`;
   $('panel').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => bookScreen(b.dataset.tab); });
+  $('world').onclick = () => worldScreen();
   if ($('open')) $('open').onclick = () => {
     const l = mailRead(s, day, fin);
     if (!l) return;
@@ -1097,6 +1100,61 @@ function celebrate() {
 
 // Тропа к следующей деревне.
 let shownStop = null; // где Мох стоял на карте в прошлый раз: [тропа, остановка]
+// Карта края (лист 125, 600×1067): деревни и тропы по порядку. Пройденное светится, будущее под туманом.
+// В конце тропы Мох идёт к следующей деревне, туман над ней тает, касание деревни – вход. Из Книги – посмотреть путь.
+const WORLD = [[270, 925, 'Лунный Брод'], [300, 815, 'Лесная тропа'], [430, 745, 'Ветряной Холм'], [300, 640, 'Каменистый перевал'],
+  [400, 520, 'Звонград'], [215, 420, 'Тёмная чаща'], [420, 300, 'Камышовый Затон'], [290, 235, 'Туманные топи'], [400, 125, 'Забытый замок']];
+const worldNow = () => (s.inForest ? 2 * (s.trailOf || 0) + 1 : 2 * CHAPTER);
+function drawWorld(now, to = null) {
+  const spot = (i) => {
+    const [x, y] = WORLD[i];
+    if (i > now && i !== to) return `<image class="cloud" href="img/fog_tile.webp" x="${x - 95}" y="${y - 80}" width="190" height="160"/>`;
+    const village = i % 2 === 0;
+    return `<g class="spot" data-i="${i}">${i === to ? `<image class="cloud melt" href="img/fog_tile.webp" x="${x - 95}" y="${y - 80}" width="190" height="160"/><circle class="here" cx="${x}" cy="${y}" r="46"/>` : ''}
+      <circle cx="${x}" cy="${y}" r="${village ? 15 : 10}" fill="${i <= now ? '#f0b54a' : '#fff3cf'}" stroke="#2a1c0e" stroke-width="3"/><circle cx="${x}" cy="${y}" r="44" fill="#0000"/></g>`;
+  };
+  const [x, y] = WORLD[now], [tx, ty] = WORLD[to ?? now];
+  return `<svg viewBox="0 0 600 1067" role="img" aria-label="Карта края"><image href="img/world_map.webp" width="600" height="1067"/>${WORLD.map((_, i) => spot(i)).join('')}
+    <g class="walker" style="transform:translate(${x - tx}px,${y - ty}px)">${pic('moh', tx, ty + 10, 70)}</g></svg>`;
+}
+// to – номер следующей главы (вход в неё), иначе карта для просмотра.
+function worldScreen(to = null) {
+  const now = worldNow(), target = to === null ? null : 2 * to;
+  show('village');
+  $('village').classList.remove('cine');
+  $('where').textContent = 'Карта края';
+  $('sparks').innerHTML = `<img class="ico" src="img/i_map.webp" alt="Деревни:">${Math.floor(now / 2) + 1} из 5`;
+  $('places').classList.add('map');
+  $('places').innerHTML = `<div>${drawWorld(now, target)}</div>`;
+  const top = (i) => WORLD[i][1] / 1067 * $('places').scrollHeight - $('places').clientHeight * 0.55;
+  $('places').scrollTop = top(now);
+  const name = target === null ? '' : WORLD[target][2];
+  $('panel').innerHTML = `${tale()}${target === null ? '' : `<button id="enter">Войти: ${name}</button>`}<button id="back" class="plain">${target === null ? 'Назад' : 'Вернуться на тропу'}</button>`;
+  $('text').textContent = target === null ? 'Коснитесь места на карте. Под туманом то, куда мы ещё не дошли.' : `Туман над картой тает. Впереди ${name}. Коснитесь его.`;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (target === null) return;
+    $('places').querySelector('.walker').style.transform = '';
+    $('places').querySelector('.melt')?.classList.add('gone');
+    $('places').scrollTo({ top: top(target), behavior: calm() ? 'auto' : 'smooth' });
+  }));
+  const enter = () => {
+    startChapter(s, to);
+    log(`глава ${to + 1}: вошёл в ${name}`);
+    sounds.build();
+    showVillage();
+  };
+  $('places').querySelectorAll('.spot').forEach((g) => {
+    g.onclick = () => {
+      const i = +g.dataset.i;
+      if (i === target) return enter();
+      sounds.tap();
+      $('text').textContent = `${WORLD[i][2]}. ${i === now ? 'Мы здесь.' : 'Здесь мы уже были.'}`;
+    };
+  });
+  if ($('enter')) $('enter').onclick = enter;
+  $('back').onclick = () => (s.inForest ? showForest() : bookScreen());
+}
+
 function goForest() {
   s.ended = true;
   enterForest(s);
@@ -1163,20 +1221,17 @@ function showForest() {
     };
   } else {
     const next = CHAPTERS[trail.end.next];
-    $('panel').innerHTML = `${tale('', next ? '' : 'Конец первой части')}${next ? `<button id="enter">Войти в ${next.name}</button>` : ''}${back}`;
+    $('panel').innerHTML = `${tale('', next ? '' : 'Конец первой части')}${next ? `<button id="enter">Войти в ${next.name}</button>` : '<button id="world">Карта края</button>'}${back}`;
     $('text').textContent = trail.end.text;
     log(`дошёл до конца тропы: ${trail.name}`);
-    if (next) $('enter').onclick = () => {
-      startChapter(s, trail.end.next);
-      log(`глава ${trail.end.next + 1}: вошёл в ${next.name}`);
-      showVillage();
-    };
+    if (next) $('enter').onclick = () => worldScreen(trail.end.next); // на карте Мох ведёт к деревне, вход – касанием
+    else $('world').onclick = () => worldScreen();
   }
   $('back').onclick = () => { s.inForest = false; save(); showVillage(); };
 }
 
 // Уровень.
-const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'spirit', кристалл: 'crystal' };
+const FACES = { ягода: 'berry', лист: 'leaf', капля: 'drop', огонёк: 'star', гриб: 'mushroom', терновник: 'thorns', туман: 'fog', голем: 'golem0', голем1: 'golem1', бродяга: 'shroom0', находка: 'find', колокол: 'bell0', колокол1: 'bell1', враг: 'gob', 'ракета-': 'arrow', 'ракета|': 'arrow', бомба: 'sphere', светлячок: 'firefly', кристалл: 'prism' };
 const face = (kind) => `<div class="face ${kind === 'ракета|' ? 'up' : ''}">${picture(FACES[kind], kind)}</div>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (i, lift = 0) => `translate(${(i % COLS) * 100}%, ${(Math.floor(i / COLS) - lift) * 100}%)`;
@@ -1494,7 +1549,7 @@ async function move(a, b, ready = null) {
       if (f.type === 'combo') { // два волшебства вместе: пауза, вспышка, слово
         sounds.boom();
         shake(0.9);
-        puff('ring', f.at, 6.5, 700, 'bright');
+        puff('combo', f.at, 6.5, 700, 'bright');
         say(f.kinds.includes('кристалл') ? 'Звездопад!' : 'Вместе!');
       }
       if (f.type === 'clear') {
@@ -1725,7 +1780,7 @@ showTitle();
 const SCENES = 'naeril_calm naeril_sad naeril_laugh naeril_wow meeting2 cg_city cg_prolog1 cg_prolog2 cg_prolog3 cg_arrive cg_feast cg_storm cg_flight frame levelbg win lose card_truth card_hope dialog btn_main btn_main_down btn_moss btn_moss_down btn_off btn_card btn_card_on bridge tea glade bridge_tall tea_tall glade_tall map meeting hill dragon0 burst ward0 ward1 spirit beast hedgehog mist moh-scarf crystal garland lily board notes boat chair cups flowers stone lamp'.split(' ')
   .concat('mills bakery nest mills_tall bakery_tall nest_tall dragon1 bunting ribbons vane flour sheaf boot bread pie jug'.split(' '))
   .concat(...['deck', 'rails', 'roof', 'sign', 'table', 'tree', 'center', 'ground', 'sails', 'quern', 'oven', 'bsign', 'btable', 'hay', 'band', 'kite'].map((n) => [0, 1, 2].map((i) => n + i)));
-[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
+[...new Set([...SCENES, ...Object.values(FACES), ...Object.values(PORTRAITS), 'orc', 'shaman', 'troll', 'chief', 'skarn', 'spark', 'fog_tile', 'paw', ...'spark fog thorns dust beam ring pollen steps leaves splash halo salute combo'.split(' ').map((n) => `fx_${n}`)])].forEach((name) => { new Image().src = `img/${name}.webp`; });
 </script>
 </body>
 </html>
