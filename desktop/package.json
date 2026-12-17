@@ -1,0 +1,16 @@
+{
+  "name": "naeril",
+  "productName": "Naeril",
+  "version": "1.0.0",
+  "description": "Naeril: A Thousand-Year Journey",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "node build.js && electron .",
+    "dist": "node build.js && node pack.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.1"
+  }
+}
