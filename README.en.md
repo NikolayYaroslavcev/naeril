@@ -2,10 +2,10 @@
 
 [Русский](README.md) · **English**
 
-A story-driven match-3 for the browser, Android and desktop. Naeril the elf and Moss, a little fox spirit, travel from village to village, and every level gives people back something the Mist of Forgetting took from them. The game has 84 levels, four villages the player rebuilds, trails between them and companions with their own magic. Languages: English, Russian, Turkish. No timers, no lives, no ads.
+A story-driven match-3 for the browser, Android and desktop. Naeril the elf and Moss, a little fox spirit, travel from village to village, and every level gives people back something the Mist of Forgetting took from them. The game has 84 levels, four villages the player rebuilds, trails between them and companions with their own magic. Languages: English, Russian, Turkish. No timers, no lives.
 
 - Play: https://yaroslavcevnikolaygames.itch.io/naeril
-- Newgrounds: https://www.newgrounds.com/portal/view/1068482
+- Game Jolt: https://gamejolt.com/games/naeril/1131334
 - Windows, Linux, Android and web builds: [latest release](../../releases/latest)
 
 <p align="center">
@@ -26,8 +26,11 @@ Stack: HTML, CSS and JavaScript with no framework and no build step; Capacitor f
 | Platform | Status |
 |---|---|
 | [itch.io](https://yaroslavcevnikolaygames.itch.io/naeril) | published: browser, Windows, Linux |
-| [Newgrounds](https://www.newgrounds.com/portal/view/1068482) | published |
+| [Game Jolt](https://gamejolt.com/games/naeril/1131334) | published: browser, Windows, Linux |
+| Playgama | qualification: playable by link, catalog and partner sites once the targets are met |
 | CrazyGames | in review |
+| Poki | submitted |
+| APKPure, Uptodown | in review (Android; Uptodown also Windows) |
 | Yandex Games | draft ready, waiting for new submissions to reopen |
 
 ## Running
@@ -61,6 +64,7 @@ Android needs your own signing key: its path and passwords go in `app/android/ke
 - Each platform gets a thin layer, the game itself is one:
   - Yandex Games: SDK, Game Ready, gameplay markers (`tools/yandex/`);
   - CrazyGames: SDK v3, saves through the Data Module, platform language (`tools/crazygames/`);
+  - Playgama: Bridge v2, the game starts after the SDK initializes, saves in platform storage, ads between levels (`tools/playgama/`);
   - Android: Capacitor (`app/`);
   - Windows and Linux: Electron (`desktop/`).
 - Browser checks (`match3/check/`, `tools/yandex/check.py`): desktop and phone layout, touch input, level completability, English text on screens, Yandex Games requirements.
@@ -68,7 +72,7 @@ Android needs your own signing key: its path and passwords go in `app/android/ke
 
 <p align="center"><img src="docs/readme/desktop.jpg" alt="Desktop version" width="720"></p>
 
-The game was made with AI tools: Claude Code wrote the code, the illustrations were drawn in Gemini. Game design, story, and choosing and checking every level and line are mine. Sound effects are synthesized in code; the Alice and Great Vibes fonts are under the OFL.
+The game was made with AI tools: Claude Code wrote the code, the illustrations were drawn in Gemini. Game design, story, and choosing and checking every level and line are mine. Sound effects and music are CC0 recordings from OpenGameArt and Kenney (listed in `match3/snd/CREDITS.txt`); the Alice and Great Vibes fonts are under the OFL.
 
 ## Structure
 
