@@ -17,3 +17,9 @@ store/out/
 
 # Сборки для площадок (tools/yandex/build.py)
 dist/
+
+# Рабочие файлы ИИ-ассистента (остаются только локально)
+.agents/
+skills-lock.json
+НАЧНИ-ЗДЕСЬ.md
+ПРОМПТЫ.md
