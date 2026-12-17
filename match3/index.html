@@ -722,7 +722,7 @@ function showTitle() {
   // Под «Продолжить» мелко – куда вернёшься.
   if (s.log.length) $('start').innerHTML = `Продолжить<small>${s.inForest ? path(s).name : VILLAGE.name}</small>`;
   $('restart').hidden = !s.log.length;
-  $('report').hidden = !s.log.length || !!window.YA; // на Яндекс Играх отчёта нет: модерация считает его следом разработки (п. 1.15)
+  $('report').hidden = !s.log.length || !!(window.YA || window.STORE); // на Яндекс Играх и в магазинах отчёта нет: модерация считает его следом разработки (п. 1.15)
   soundLabel();
   sure = false;
   $('restart').textContent = 'Начать заново';

@@ -1,6 +1,6 @@
 // Язык игры. Игра считает и пишет по-русски (русские слова – ещё и внутренние имена фишек и целей),
 // а на экран попадает перевод: наблюдатель подменяет текст и подписи по словарю (en.js – EN, tr.js – TR) до отрисовки.
-// Язык: ?lang=en или ?lang=tr в адресе, на Яндекс Играх – язык площадки (yandex.js зовёт setLang), иначе русский.
+// Язык: ?lang=en или ?lang=tr в адресе, на Яндекс Играх – язык площадки (yandex.js зовёт setLang), в сборках для магазинов – язык браузера, иначе русский.
 let LANG = 'ru';
 const I18N_MISS = new Set(); // русский текст без перевода: печатают check/lines.py en и check/english.py
 const I18N_ATTRS = ['alt', 'title', 'aria-label', 'placeholder'];
@@ -115,5 +115,6 @@ function setLang(lang) {
 // Язык Яндекса: русский для ru/be/kk/uk/uz, турецкий для tr, иначе английский (так советует Яндекс для языков без перевода).
 const yaLang = (code) => (['ru', 'be', 'kk', 'uk', 'uz'].includes(code) ? 'ru' : code === 'tr' ? 'tr' : 'en');
 
-const askLang = new URLSearchParams(location.search).get('lang');
+// В сборках для магазинов (window.STORE) без ?lang – язык браузера или телефона.
+const askLang = new URLSearchParams(location.search).get('lang') || (window.STORE && !window.YA ? yaLang((navigator.language || 'ru').slice(0, 2)) : null);
 if (askLang) addEventListener('DOMContentLoaded', () => setLang(askLang));
