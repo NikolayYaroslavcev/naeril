@@ -1,6 +1,7 @@
 # Обложки CrazyGames: 1920×1080, 800×1200, 800×800 в art/store/crazygames/. Одна картина (лист 38, приход к мосту) и название
 # в рамке игры: CrazyGames просит единый стиль трёх обложек и из текста только название, без рамок по краю.
-# PYTHONUTF8=1 python tools/crazygames/covers.py
+# PYTHONUTF8=1 python tools/crazygames/covers.py; с аргументом playgama – вертикаль 9:16 для Playgama в art/store/playgama/
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -9,7 +10,9 @@ ART = (ROOT / "art" / "38_cg_arrive.jpeg").as_uri()
 PAGE = GAME / "_cover.html"  # рядом с игрой: шрифты и рамка грузятся по относительным путям
 # размер, кадр картины (object-position), ширина рамки названия. Название справа: левый верхний угол (~40% ширины) CrazyGames
 # закрывает метками «New», «Hot» (Show label zone в форме), туда ничего важного не класть.
-SIZES = [("landscape_1920x1080", 1920, 1080, "50% 60%", 640), ("portrait_800x1200", 800, 1200, "38% 50%", 440), ("square_800x800", 800, 800, "30% 60%", 460)]
+PG = sys.argv[1:] == ["playgama"]
+if PG: OUT = OUT.parent / "playgama"; OUT.mkdir(exist_ok=True)
+SIZES = [("portrait_1080x1920", 1080, 1920, "22% 50%", 600)] if PG else [("landscape_1920x1080", 1920, 1080, "50% 60%", 640), ("portrait_800x1200", 800, 1200, "38% 50%", 440), ("square_800x800", 800, 800, "30% 60%", 460)]
 HTML = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: 'Great Vibes'; src: url(fonts/greatvibes-lat.woff2) format('woff2'); }
 @font-face { font-family: 'Alice'; src: url(fonts/alice-lat.woff2) format('woff2'); }
