@@ -17,6 +17,11 @@ with sync_playwright() as p:
         pg = b.new_page(viewport={"width": w, "height": h})
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(PAGE); pg.wait_for_timeout(300)
+        # слово «Наэриль» – по центру окна рамки: отступы считаются от рамки, а не от колонки (16.12.2026 на ПК уезжало вправо)
+        gap = pg.evaluate("""async () => { await document.fonts.ready; const h = document.querySelector('#title h1'), cs = getComputedStyle(h);
+          const r = h.getBoundingClientRect(), t = h.querySelector('span').getBoundingClientRect();
+          return [t.left - r.left - parseFloat(cs.paddingLeft), r.right - parseFloat(cs.paddingRight) - t.right]; }""")
+        if min(gap) < 0 or abs(gap[0] - gap[1]) > 2: bad.append((w, h, "title", "название не по центру рамки", [round(g) for g in gap]))
         for name, go in [("title", None), ("village", "#start"), ("level", "s.level=0;startLevel()")]:
             if go == "#start": pg.click(go); pg.wait_for_timeout(400)
             elif go: pg.evaluate(go); pg.wait_for_timeout(500)
