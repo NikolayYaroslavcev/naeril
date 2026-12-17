@@ -4,6 +4,10 @@
 // сохранения не видно и касания не проходят. Отметки уровня – window.CG.gameplay (GP в index.html).
 (() => {
   const KEY = 'poka-pomnyat-match3';
+  // Язык – площадки, а не браузера: CrazyGames кладёт его в адрес игры (?__nextLocale=en-US, путь /en_US/).
+  // Нет его – английский (их правило); locale из SDK позже меняет язык, только если игра ещё русская.
+  const q = new URLSearchParams(location.search).get('__nextLocale');
+  window.STORE_LANG = q || (location.pathname.match(/^\/([a-z]{2})_[A-Z]{2}\//) || [])[1] || '';
   const SDK = window.CrazyGames && window.CrazyGames.SDK;
   const root = document.documentElement;
   root.classList.add('cg-wait');

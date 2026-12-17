@@ -116,5 +116,5 @@ function setLang(lang) {
 const yaLang = (code) => (['ru', 'be', 'kk', 'uk', 'uz'].includes(code) ? 'ru' : code === 'tr' ? 'tr' : 'en');
 
 // В сборках для магазинов (window.STORE) без ?lang – язык браузера или телефона.
-const askLang = new URLSearchParams(location.search).get('lang') || (window.STORE && !window.YA ? yaLang((navigator.language || 'ru').slice(0, 2)) : null);
+const askLang = new URLSearchParams(location.search).get('lang') || (window.STORE && !window.YA ? yaLang((window.STORE_LANG ?? navigator.language ?? 'ru').slice(0, 2)) : null); // STORE_LANG – язык площадки (crazygames.js)
 if (askLang) addEventListener('DOMContentLoaded', () => setLang(askLang));
