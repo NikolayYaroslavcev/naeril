@@ -28,8 +28,9 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 390, "height": 844})
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.route("**/sdk.js", lambda r: r.fulfill(content_type="text/javascript", body=MOCK))
-    pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html")
+    pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html", wait_until="domcontentloaded")  # до load: SDK ждёт загрузки, касания ещё закрыты
     if pg.evaluate("document.documentElement.classList.contains('ya-wait')") is not True: bad.append("касания открыты до SDK")
+    pg.wait_for_load_state()
     # Заставка не тратится под загрузкой площадки: появляется только после Game Ready
     if pg.evaluate("!!document.getElementById('splash')"): bad.append("заставка до Game Ready (игрок её не увидит)")
     pg.wait_for_function("__ya.calls.includes('ready')", timeout=10000)

@@ -1711,7 +1711,7 @@ let enemyMax = 0, enemyStage = 0;
 let taunt = 0;
 
 function startLevel() {
-  YA?.gameplay(true);
+  GP?.gameplay(true);
   g = shard ? createGame(shard) : s.inForest ? forestGame(s) : createGame(LEVELS[s.level]);
   for (const k of dayGifts(s, s.inForest || !!shard)) addGift(g, s[k]); // Мох, письмо, дело, заходы, осколок (daily.js); Мох – только деревне
   if (!shard && streakGift(s)) addGift(g, streakGift(s)); // серия побед: рядом с подарками, сразу пара для комбинации
@@ -2359,7 +2359,7 @@ function finish() {
   log(won ? `${name}: пройден, осталось ходов ${g.left ?? g.moves}` : `${name}: ходы кончились, не хватило: ${left}`);
   sounds[won ? 'win' : 'lose']();
   if (won) react('cheer');
-  YA?.gameplay(false);
+  GP?.gameplay(false);
   $('result').hidden = false;
   $('result').firstElementChild.innerHTML = won
     ? `${calm() ? '' : '<img class="salute" src="img/fx_salute.webp" alt="">'}<div class="ribbon"><img class="plaque" src="img/win.webp" alt=""><h2>${$('level').classList.contains('hard') ? 'Трудный уровень пройден' : 'Уровень пройден'}</h2></div><p>${!shard && s.streak > 1 ? `Серия побед: ${s.streak}. ` : ''}${enemy ? 'Враг бежит. ' : ''}${shard ? (named ? `Туман рассеялся. В «Книгу ничейных» вписано имя: ${named.entry.name}.${named.gift && s.shardGift ? ' Сфера ждёт на следующем уровне.' : ''}` : 'Туман рассеялся.') : forest ? 'Камень снова светится. Туман отступил от дороги.' : 'В посохе зажглась искра. На неё можно выполнить задание в деревне.'}</p><button id="home">${shard ? 'В книгу' : forest ? 'Идти дальше' : 'В деревню'}</button>`
@@ -2378,6 +2378,8 @@ function finish() {
 // +5 ходов – подарок Моха, второй находки дня нет.
 const YA = window.YA || null;
 const ADS = !!YA;
+// Отметки «идёт игра» для площадки: Яндекс (yandex.js) или CrazyGames (crazygames.js из tools/crazygames).
+const GP = YA || window.CG || null;
 // Награда – только за засчитанный просмотр (onRewarded), кнопка не жмётся дважды; не показался ролик – награды нет, можно ещё раз.
 function rewarded(btn, grant) {
   if (!ADS) return grant();
@@ -2396,7 +2398,7 @@ function watchAd() { rewarded($('extra'), extraMoves); }
 function extraMoves() {
   if (!g) return;
   log(`${levelName()}: ${ADS ? "ролик" : "Мох"} за +5 ходов`);
-  YA?.gameplay(true);
+  GP?.gameplay(true);
   g.extra = true;
   g.moves += 5;
   g.got = {}; // собранное до проигрыша уже засчитано деревне
@@ -2407,7 +2409,7 @@ function extraMoves() {
 }
 
 function leaveLevel() {
-  YA?.gameplay(false);
+  GP?.gameplay(false);
   g = null;
   clearTimeout(hintTimer); hintPaw?.cancel();
   if (shard) { shard = null; show('village'); if (s.inForest) showForest(); else drawVillage(currentPlace(s)); return bookScreen('names'); }
