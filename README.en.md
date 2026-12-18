@@ -27,10 +27,11 @@ Stack: HTML, CSS and JavaScript with no framework and no build step; Capacitor f
 |---|---|
 | [itch.io](https://yaroslavcevnikolaygames.itch.io/naeril) | published: browser, Windows, Linux |
 | [Game Jolt](https://gamejolt.com/games/naeril/1131334) | published: browser, Windows, Linux |
-| Playgama | qualification: playable by link, catalog and partner sites once the targets are met |
+| [Playgama](https://playgama.com/game/hxr2eu2iyjhdxu) | live in the New section, qualification: catalog and partner sites once the targets are met |
 | CrazyGames | in review |
 | Poki | submitted |
-| APKPure, Uptodown | in review (Android; Uptodown also Windows) |
+| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | live: Android; Windows in review |
+| APKPure | in review (Android) |
 | Yandex Games | draft ready, waiting for new submissions to reopen |
 
 ## Running
@@ -63,8 +64,8 @@ Android needs your own signing key: its path and passwords go in `app/android/ke
 - Texts are written in Russian; English and Turkish are dictionaries in `en.js` and `tr.js`. The language comes from the platform or the browser.
 - Each platform gets a thin layer, the game itself is one:
   - Yandex Games: SDK, Game Ready, gameplay markers (`tools/yandex/`);
-  - CrazyGames: SDK v3, saves through the Data Module, platform language (`tools/crazygames/`);
-  - Playgama: Bridge v2, the game starts after the SDK initializes, saves in platform storage, ads between levels (`tools/playgama/`);
+  - CrazyGames: SDK v3, saves through the Data Module, platform language, rewarded video and ads between levels (`tools/crazygames/`);
+  - Playgama: Bridge v2, the game starts after the SDK initializes, saves in platform storage, rewarded video and ads between levels (`tools/playgama/`);
   - Android: Capacitor (`app/`);
   - Windows and Linux: Electron (`desktop/`).
 - Browser checks (`match3/check/`, `tools/yandex/check.py`): desktop and phone layout, touch input, level completability, English text on screens, Yandex Games requirements.

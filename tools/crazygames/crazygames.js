@@ -12,7 +12,8 @@
   const root = document.documentElement;
   root.classList.add('cg-wait');
   const style = document.createElement('style');
-  style.textContent = 'html.cg-wait body { pointer-events: none; }';
+  // cg-ad – ищем ролик между уровнями: экран чуть темнеет, чтобы блок касаний не выглядел зависанием
+  style.textContent = 'html.cg-wait body { pointer-events: none; } html.cg-ad body { filter: brightness(.75); cursor: progress; transition: filter .3s; }';
   document.head.append(style);
 
   const P = Storage.prototype, get = P.getItem, set = P.setItem, del = P.removeItem;
@@ -29,7 +30,31 @@
       playing = on;
       try { if (on) SDK.game.gameplayStart(); else SDK.game.gameplayStop(); } catch (e) { console.error(e); }
     },
+    // Ролик за награду (+5 ходов, вторая находка Моха): тот же договор, что у yandex.js. Звук гасим только когда
+    // ролик пошёл (adStarted), награда – по adFinished, adError – ролика нет, награды нет. Реклама выключена
+    // на сессию (adsDisabled: Basic Launch, детский режим; или SDK не запустился) – done(false, true): игра даст награду
+    // сама, кнопка без действия по их правилам – отказ в публикации.
+    rewarded({ open, reward, done }) { ad('rewarded', open, () => { reward(); done(true); }, () => done(false, off)); },
+    // Реклама между уровнями: игрок вернулся с уровня в деревню. Частоту (не чаще раза в 3 мин) решает площадка,
+    // слишком рано – adError, игра идёт дальше. Первый возврат – после обучающего уровня – без рекламы.
+    between() {
+      if (++back < 2 || off) return;
+      root.classList.add('cg-wait', 'cg-ad'); // пока площадка ищет ролик, касания не проходят (их требование)
+      const free = () => { background(false, 'ad'); root.classList.remove('cg-wait', 'cg-ad'); };
+      ad('midgame', () => {}, free, free);
+    },
   };
+  let back = 0, off = false;
+  function ad(kind, open, finished, failed) {
+    if (!data) { off = true; return failed(); }
+    try {
+      SDK.ad.requestAd(kind, {
+        adStarted: () => { background(true, 'ad'); open(); },
+        adFinished: finished,
+        adError: (e) => { console.warn('реклама', kind, e); if (e && e.code === 'adsDisabled') off = true; failed(); },
+      });
+    } catch (e) { console.error(e); failed(); }
+  }
 
   // Сохранение появилось после запуска: игра уже на заставке – обновить кнопки «Продолжить» на титуле.
   const reload = () => {

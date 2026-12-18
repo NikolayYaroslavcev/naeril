@@ -1,7 +1,8 @@
 // Playgama Bridge: связь игры с SDK. Подключает только сборка tools/playgama/build.py, сразу после SDK в <head>;
 // скрипты игры там помечены type="text/x-game" и запускаются отсюда, после bridge.initialize() (порядок запуска Bridge).
 // Сохранение – только через bridge.storage (ключ игры перенаправлен), язык – bridge.platform.language,
-// звук и пауза – события площадки, межстраничная реклама – при возврате с уровня в деревню (window.CG.between).
+// звук и пауза – события площадки, межстраничная реклама – при возврате с уровня в деревню (window.CG.between),
+// ролик за награду – по желанию игрока (window.CG.rewarded).
 (() => {
   const KEY = 'poka-pomnyat-match3', PG = 'naeril-save'; // PG – ключ в bridge.storage: другой, ведь Bridge сам может писать в localStorage
   const root = document.documentElement;
@@ -54,6 +55,22 @@
     .then(([data]) => {
       saved = data == null ? null : typeof data === 'string' ? data : JSON.stringify(data);
       window.STORE_LANG = bridge.platform.language || 'en';
+      // Ролик за награду (+5 ходов, вторая находка Моха): тот же договор, что у yandex.js. Задаём до запуска игры –
+      // index.html решает по window.CG.rewarded, показывать ли кнопки роликов. Награда – только в состоянии rewarded.
+      if (bridge.advertisement.isRewardedSupported) {
+        let ad = null;
+        bridge.advertisement.on(bridge.EVENT_NAME.REWARDED_STATE_CHANGED, (st) => {
+          if (!ad) return;
+          if (st === 'opened') ad.open();
+          else if (st === 'rewarded' && !ad.got) { ad.got = true; ad.reward(); }
+          else if (st === 'closed' || st === 'failed') { const a = ad; ad = null; a.done(a.got); }
+        });
+        window.CG.rewarded = ({ open, reward, done }) => {
+          if (ad) return done(false);
+          ad = { open, reward, done, got: false };
+          try { bridge.advertisement.showRewarded('extra'); } catch (e) { console.error(e); ad = null; done(false); }
+        };
+      }
       scripts = [...document.querySelectorAll('script[type="text/x-game"]')];
       return scripts.reduce((p, el, i) => p.then(() => run(el, i)), Promise.resolve());
     })

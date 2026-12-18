@@ -27,10 +27,11 @@
 |---|---|
 | [itch.io](https://yaroslavcevnikolaygames.itch.io/naeril) | опубликована: браузер, Windows, Linux |
 | [Game Jolt](https://gamejolt.com/games/naeril/1131334) | опубликована: браузер, Windows, Linux |
-| Playgama | квалификация: играется по ссылке, после набора целей – каталог и партнёрские сайты |
+| [Playgama](https://playgama.com/game/hxr2eu2iyjhdxu) | опубликована в разделе New, квалификация: после набора целей – каталог и партнёрские сайты |
 | CrazyGames | на проверке |
 | Poki | заявка отправлена |
-| APKPure, Uptodown | на проверке (Android; Uptodown ещё и Windows) |
+| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | опубликована: Android; Windows на проверке |
+| APKPure | на проверке (Android) |
 | Яндекс Игры | черновик готов, ждёт открытия приёма новых игр |
 
 ## Запуск
@@ -63,8 +64,8 @@ cd app && npm install && npm run release     # Android → app/naeril-1.0.apk и
 - Тексты написаны по-русски, английский и турецкий лежат словарями в `en.js` и `tr.js`. Язык берётся с площадки или из браузера.
 - Под каждую площадку есть тонкая прослойка, сама игра одна:
   - Яндекс Игры: SDK, Game Ready, отметки игрового процесса (`tools/yandex/`);
-  - CrazyGames: SDK v3, сохранение через Data Module, язык площадки (`tools/crazygames/`);
-  - Playgama: Bridge v2, запуск игры после инициализации SDK, сохранение в хранилище площадки, реклама между уровнями (`tools/playgama/`);
+  - CrazyGames: SDK v3, сохранение через Data Module, язык площадки, ролик за награду и реклама между уровнями (`tools/crazygames/`);
+  - Playgama: Bridge v2, запуск игры после инициализации SDK, сохранение в хранилище площадки, ролик за награду и реклама между уровнями (`tools/playgama/`);
   - Android: Capacitor (`app/`);
   - Windows и Linux: Electron (`desktop/`).
 - Проверки в браузере (`match3/check/`, `tools/yandex/check.py`): раскладка на ПК и телефоне, касания, проходимость уровней, английский текст на экранах, требования Яндекс Игр.

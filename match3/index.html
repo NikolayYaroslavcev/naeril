@@ -924,7 +924,7 @@ function mossScreen(said, pose) {
     mossScreen(`Фыр! Мох принёс ${MOSS_GIFT_TEXT[kinds[0]]}. Находка ждёт на уровне.`, 'moh_find');
   };
   if ($('find')) $('find').onclick = () => found(false);
-  if ($('adfind')) $('adfind').onclick = () => rewarded($('adfind'), () => found(true)); // кнопка есть только на Яндекс Играх
+  if ($('adfind')) $('adfind').onclick = () => rewarded($('adfind'), () => found(true)); // кнопка есть только в сборках с рекламой (ADS)
   // Гладить пальцем: ведёшь по Моху – он мурчит, от пальца летят сердечки, и с каждым поглаживанием новая эмоция (PET_STEPS), в конце засыпает под рукой.
   const look = $('talk').querySelector('img');
   look.style.pointerEvents = 'auto'; // портреты в пергаменте касаний не ловят, Мох – ловит
@@ -2302,21 +2302,25 @@ function finish() {
 }
 
 // Игра бесплатная, реклама только по желанию: ролик за +5 ходов после проигрыша, один на попытку, во всей игре.
-// Ролики есть только на Яндекс Играх (их сборка подключает yandex.js, window.YA). В приложении и браузере рекламы нет:
-// +5 ходов – подарок Моха, второй находки дня нет.
+// Ролики есть только в сборках для площадок с рекламой: Яндекс Игры (yandex.js, window.YA), Playgama и CrazyGames
+// (их адаптеры дают window.CG.rewarded). В приложении и обычном браузере рекламы нет: +5 ходов – подарок Моха, второй находки дня нет.
 const YA = window.YA || null;
-const ADS = !!YA;
-// Отметки «идёт игра» для площадки: Яндекс (yandex.js) или CrazyGames (crazygames.js из tools/crazygames).
+const AD = YA || (window.CG?.rewarded ? window.CG : null);
+let ADS = !!AD;
+// Отметки «идёт игра» и реклама между уровнями: Яндекс (yandex.js), CrazyGames или Playgama (их адаптеры в tools/).
 const GP = YA || window.CG || null;
-// Награда – только за засчитанный просмотр (onRewarded), кнопка не жмётся дважды; не показался ролик – награды нет, можно ещё раз.
+// Награда – только за засчитанный просмотр, кнопка не жмётся дважды; не показался ролик – награды нет, можно ещё раз.
+// off – площадка сама выключила рекламу на эту сессию (CrazyGames в Basic Launch): кнопка без действия запрещена,
+// поэтому награда даётся как подарок Моха и до перезапуска игра живёт как сборка без рекламы.
 function rewarded(btn, grant) {
   if (!ADS) return grant();
   btn.disabled = true;
-  YA.rewarded({
+  AD.rewarded({
     open: () => background(true, 'ad'),
     reward: grant,
-    done: (got) => {
+    done: (got, off) => {
       background(false, 'ad');
+      if (off) { ADS = false; return grant(); }
       if (!got && btn.isConnected) { btn.disabled = false; btn.textContent = 'Ролик не загрузился. Ещё раз'; }
     },
   });
