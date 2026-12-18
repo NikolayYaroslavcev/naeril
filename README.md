@@ -30,7 +30,7 @@
 | [Playgama](https://playgama.com/game/hxr2eu2iyjhdxu) | опубликована в разделе New, квалификация: после набора целей – каталог и партнёрские сайты |
 | CrazyGames | на проверке |
 | Poki | заявка отправлена |
-| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | опубликована: Android; Windows на проверке |
+| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | опубликована: Android и Windows |
 | APKPure | на проверке (Android) |
 | Яндекс Игры | черновик готов, ждёт открытия приёма новых игр |
 

@@ -30,7 +30,7 @@ Stack: HTML, CSS and JavaScript with no framework and no build step; Capacitor f
 | [Playgama](https://playgama.com/game/hxr2eu2iyjhdxu) | live in the New section, qualification: catalog and partner sites once the targets are met |
 | CrazyGames | in review |
 | Poki | submitted |
-| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | live: Android; Windows in review |
+| [Uptodown](https://naeril-a-thousand-year-journey.en.uptodown.com/android) | live: Android and Windows |
 | APKPure | in review (Android) |
 | Yandex Games | draft ready, waiting for new submissions to reopen |
 
